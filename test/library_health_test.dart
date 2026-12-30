@@ -45,6 +45,12 @@ void main() {
         downloadSong('yt-ok', 'Saved Song', '/music/downloaded.m4a'),
         downloadSong('yt-missing', 'Missing Download', '/music/lost.m4a'),
         downloadSong('yt-failed', 'Failed Download', '', status: 'FAILED'),
+        downloadSong(
+          'yt-deleted',
+          'Deleted Download',
+          '/music/deleted.m4a',
+          status: 'DELETED',
+        ),
       ],
       playlists: {
         'CSTMPL1': {
@@ -82,11 +88,18 @@ void main() {
     expect(report.brokenDownloads.map((item) => item.title).toSet(), {
       'Missing Download',
       'Failed Download',
+      'Deleted Download',
     });
     expect(
       report.brokenDownloads
           .firstWhere((item) => item.key == 'yt-failed')
           .isFailed,
+      true,
+    );
+    expect(
+      report.brokenDownloads
+          .firstWhere((item) => item.key == 'yt-deleted')
+          .isRetryable,
       true,
     );
     expect(report.playlistsWithMissingSongs.map((item) => item.title).toSet(), {
@@ -101,6 +114,24 @@ void main() {
       (item) => item.title == 'Broken Download List',
     );
     expect(brokenList.missing.single.reason, 'Downloaded file is missing.');
+    expect(report.isHealthy, false);
+  });
+
+  test('reports cached missing local songs as removable', () async {
+    final service = LibraryHealthService(
+      localSongs: const [],
+      missingLocalSongs: [localSong('gone', 'Cached Gone', '/music/gone.mp3')],
+      downloads: const [],
+      playlists: const {},
+      fileExists: (path) async => false,
+    );
+
+    final report = await service.check();
+    expect(report.missingLocalFiles, hasLength(1));
+    final missing = report.missingLocalFiles.single;
+    expect(missing.title, 'Cached Gone');
+    expect(missing.isCached, true);
+    expect(missing.path, '/music/gone.mp3');
     expect(report.isHealthy, false);
   });
 

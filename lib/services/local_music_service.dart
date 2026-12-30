@@ -137,6 +137,51 @@ class LocalMusicService extends ChangeNotifier {
         .toList();
   }
 
+  /// Songs whose files are missing but whose metadata is still cached.
+  List<Map<String, dynamic>> get missingSongs {
+    final index = _readIndex('missingIndex');
+    final result = <Map<String, dynamic>>[];
+    for (final entry in index.values) {
+      final song = entry['song'];
+      if (song is Map) result.add(Map<String, dynamic>.from(song));
+    }
+    return result;
+  }
+
+  /// Removes cached missing songs for [paths] and their unused cover art.
+  Future<void> removeMissingSongs(Iterable<String> paths) async {
+    final targets = paths
+        .map((path) => path.trim())
+        .where((path) => path.isNotEmpty)
+        .map(p.normalize)
+        .toSet();
+    if (targets.isEmpty) return;
+    final index = _readIndex('missingIndex');
+    var changed = false;
+    index.removeWhere((key, entry) {
+      final song = entry['song'];
+      final songPath = song is Map ? (song['filePath']?.toString() ?? '') : '';
+      final match =
+          targets.contains(p.normalize(key)) ||
+          targets.contains(p.normalize(songPath));
+      if (match) changed = true;
+      return match;
+    });
+    if (!changed) return;
+    await _box.put('missingIndex', index);
+    await _deleteUnusedArt(songs, _missingSongMaps(index));
+    notifyListeners();
+  }
+
+  Iterable<Map<String, dynamic>> _missingSongMaps(
+    Map<String, Map<String, dynamic>> index,
+  ) sync* {
+    for (final entry in index.values) {
+      final song = entry['song'];
+      if (song is Map) yield Map<String, dynamic>.from(song);
+    }
+  }
+
   /// Scans [folder] and its subfolders for audio files and reads their tags.
   /// Stores the folder and its songs, and returns the song count.
   ///
@@ -217,15 +262,14 @@ class LocalMusicService extends ChangeNotifier {
         songs.add(song);
       }
 
-      // Keep metadata for files that disappeared for a short time, but remove
-      // their cover art and remove them from the active song list.
+      // Keep metadata and cover art for files that disappeared for a short
+      // time, but remove them from the active song list.
       final missingAt = DateTime.now().millisecondsSinceEpoch;
       for (final entry in previousIndex.entries) {
         if (foundKeys.contains(entry.key)) continue;
         final oldSong = entry.value['song'];
         if (oldSong is! Map) continue;
-        final cachedSong = Map<String, dynamic>.from(oldSong)
-          ..remove('localArtPath');
+        final cachedSong = Map<String, dynamic>.from(oldSong);
         nextMissing[entry.key] = <String, dynamic>{
           'modifiedMs': entry.value['modifiedMs'] ?? 0,
           'size': entry.value['size'] ?? 0,
@@ -248,7 +292,7 @@ class LocalMusicService extends ChangeNotifier {
       await _box.put('songs', songs);
       await _box.put('fileIndex', nextIndex);
       await _box.put('missingIndex', nextMissing);
-      await _deleteUnusedArt(songs);
+      await _deleteUnusedArt(songs, _missingSongMaps(nextMissing));
       if (_autoRefresh) _watchFolder(folder);
       return songs.length;
     } finally {
@@ -422,14 +466,21 @@ class LocalMusicService extends ChangeNotifier {
     return trimmed.isEmpty ? null : trimmed;
   }
 
-  /// Deletes saved cover images that are not used by any song in [songs].
-  Future<void> _deleteUnusedArt(List<Map<String, dynamic>> songs) async {
+  /// Deletes saved cover images that are not used by any song in [songs] or
+  /// in the cached missing song list.
+  Future<void> _deleteUnusedArt(
+    List<Map<String, dynamic>> songs, [
+    Iterable<Map<String, dynamic>> missingSongs = const [],
+  ]) async {
     final artDir = _artDirectory;
     if (artDir == null) return;
     try {
       if (!await artDir.exists()) return;
       final keep = <String>{
         for (final song in songs)
+          if ((song['localArtPath']?.toString() ?? '').isNotEmpty)
+            p.normalize(song['localArtPath'].toString()),
+        for (final song in missingSongs)
           if ((song['localArtPath']?.toString() ?? '').isNotEmpty)
             p.normalize(song['localArtPath'].toString()),
       };

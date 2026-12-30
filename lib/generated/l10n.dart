@@ -1987,6 +1987,26 @@ class S {
   String get Now_Playing {
     return Intl.message('Now playing', name: 'Now_Playing', desc: '', args: []);
   }
+
+  /// `Remove this missing local song from the cache?`
+  String get Remove_Missing_Local_Confirm {
+    return Intl.message(
+      'Remove this missing local song from the cache?',
+      name: 'Remove_Missing_Local_Confirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Missing local song removed.`
+  String get Missing_Local_Removed {
+    return Intl.message(
+      'Missing local song removed.',
+      name: 'Missing_Local_Removed',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

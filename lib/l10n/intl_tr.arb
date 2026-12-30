@@ -349,5 +349,7 @@
   "Edit_Playlist": "Çalma listesini düzenle",
   "Select_Playlist_Icon": "Çalma listesi simgesini seç",
   "Top_Results": "En iyi sonuçlar",
-  "Other_Results": "Diğer sonuçlar"
+  "Other_Results": "Diğer sonuçlar",
+  "Remove_Missing_Local_Confirm": "Bu eksik yerel şarkı önbellekten kaldırılsın mı?",
+  "Missing_Local_Removed": "Eksik yerel şarkı kaldırıldı."
 }

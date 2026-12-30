@@ -237,7 +237,8 @@ void main() {
       await file.delete();
       expect(await service.scanFolder(musicDir.path), 0);
       expect(service.songs, isEmpty);
-      expect(File(artPath).existsSync(), false);
+      expect(service.missingSongs.single['title'], 'Cached Song');
+      expect(File(artPath).existsSync(), true);
 
       final restored = await writeFile('gone.mp3', 'one');
       await restored.setLastModified(savedStat.modified);
@@ -245,7 +246,8 @@ void main() {
 
       expect(tagReads, isEmpty);
       expect(service.songs.single['title'], 'Cached Song');
-      expect(File(artPath).existsSync(), false);
+      expect(service.missingSongs, isEmpty);
+      expect(File(artPath).existsSync(), true);
     },
   );
 
@@ -325,7 +327,11 @@ void main() {
     tags['untagged.mp3'] = const LocalTrackInfo(title: 'Lost Art');
     expect(await service.scanFolder(musicDir.path), 2);
 
-    expect(File(removedArt as String).existsSync(), false);
+    expect(File(removedArt as String).existsSync(), true);
+    expect(
+      service.missingSongs.any((song) => song['title'] == 'Removed Art'),
+      true,
+    );
     expect(File(lostArt as String).existsSync(), false);
     expect(File(keptArt as String).existsSync(), true);
     expect(File('${artDir.path}/notes.txt').existsSync(), true);
@@ -333,6 +339,10 @@ void main() {
       songByTitle(service.songs, 'Lost Art').containsKey('localArtPath'),
       false,
     );
+
+    await service.removeMissingSongs([removed.path]);
+    expect(service.missingSongs, isEmpty);
+    expect(File(removedArt).existsSync(), false);
   });
 
   test('filters songs by title, artist or album', () {

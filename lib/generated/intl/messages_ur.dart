@@ -289,6 +289,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Mini_Player": MessageLookupByLibrary.simpleMessage("منی پلیئر"),
     "Missing_Local_Files_Section": m4,
+    "Missing_Local_Removed": MessageLookupByLibrary.simpleMessage(
+      "غائب مقامی گانا ہٹا دیا گیا۔",
+    ),
     "Missing_Songs_Removed_From_Playlist": MessageLookupByLibrary.simpleMessage(
       "پلے لسٹ سے غائب گانے ہٹا دیے گئے۔",
     ),
@@ -380,6 +383,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Remove_Missing": MessageLookupByLibrary.simpleMessage("غائب ہٹائیں"),
     "Remove_Missing_From_Playlist": m11,
+    "Remove_Missing_Local_Confirm": MessageLookupByLibrary.simpleMessage(
+      "یہ غائب مقامی گانا کیش سے ہٹائیں؟",
+    ),
     "Remove_Missing_One_From_Playlist": m12,
     "Removed_Broken_Downloads": m13,
     "Removed_Duplicate_Downloads": m14,

@@ -12,8 +12,13 @@ typedef LibraryFileExists = Future<bool> Function(String path);
 class MissingLocalFile {
   final Map<String, dynamic> song;
   final String path;
+  final bool isCached;
 
-  const MissingLocalFile({required this.song, required this.path});
+  const MissingLocalFile({
+    required this.song,
+    required this.path,
+    this.isCached = false,
+  });
 
   String get title => song['title']?.toString() ?? 'Unknown title';
 }
@@ -33,6 +38,9 @@ class BrokenDownload {
   });
 
   bool get isFailed => status == 'FAILED';
+
+  bool get isRetryable =>
+      DownloadManager.isRetryableStatus(status) || status == 'DOWNLOADED';
 
   String get title => song['title']?.toString() ?? 'Unknown title';
 
@@ -156,12 +164,14 @@ class LibraryHealthReport {
 class LibraryHealthService {
   LibraryHealthService({
     required this.localSongs,
+    this.missingLocalSongs = const [],
     required this.downloads,
     required this.playlists,
     this.fileExists = _defaultFileExists,
   });
 
   final List<Map<String, dynamic>> localSongs;
+  final List<Map<String, dynamic>> missingLocalSongs;
   final List<Map<String, dynamic>> downloads;
   final Map playlists;
   final LibraryFileExists fileExists;
@@ -177,6 +187,7 @@ class LibraryHealthService {
         .toList();
     return LibraryHealthService(
       localSongs: local.songs,
+      missingLocalSongs: local.missingSongs,
       downloads: rawDownloads,
       playlists: library.playlists,
     );
@@ -199,11 +210,23 @@ class LibraryHealthService {
     };
 
     final missingLocalFiles = <MissingLocalFile>[];
+    final missingLocalPaths = <String>{};
     for (final song in localSongs) {
       final path = song['filePath']?.toString() ?? '';
       if (!await exists(path)) {
         missingLocalFiles.add(MissingLocalFile(song: song, path: path));
+        if (path.trim().isNotEmpty) missingLocalPaths.add(path.trim());
       }
+    }
+    for (final song in missingLocalSongs) {
+      final path = song['filePath']?.toString() ?? '';
+      if (path.trim().isNotEmpty && missingLocalPaths.contains(path.trim())) {
+        continue;
+      }
+      missingLocalFiles.add(
+        MissingLocalFile(song: song, path: path, isCached: true),
+      );
+      if (path.trim().isNotEmpty) missingLocalPaths.add(path.trim());
     }
 
     final brokenDownloads = <BrokenDownload>[];
@@ -217,7 +240,7 @@ class LibraryHealthService {
         brokenDownloads.add(
           BrokenDownload(key: videoId, song: song, path: path, status: status),
         );
-      } else if (status == 'FAILED') {
+      } else if (DownloadManager.isRetryableStatus(status)) {
         brokenDownloads.add(
           BrokenDownload(key: videoId, song: song, path: path, status: status),
         );

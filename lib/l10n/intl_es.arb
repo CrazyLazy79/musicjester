@@ -349,5 +349,7 @@
   "Edit_Playlist": "Editar lista",
   "Select_Playlist_Icon": "Seleccionar icono de la lista",
   "Top_Results": "Mejores resultados",
-  "Other_Results": "Otros resultados"
+  "Other_Results": "Otros resultados",
+  "Remove_Missing_Local_Confirm": "¿Quitar esta canción local faltante de la caché?",
+  "Missing_Local_Removed": "Se quitó la canción local faltante."
 }

@@ -349,5 +349,7 @@
   "Edit_Playlist": "प्लेलिस्ट संपादित करें",
   "Select_Playlist_Icon": "प्लेलिस्ट आइकन चुनें",
   "Top_Results": "शीर्ष परिणाम",
-  "Other_Results": "अन्य परिणाम"
+  "Other_Results": "अन्य परिणाम",
+  "Remove_Missing_Local_Confirm": "इस गुम स्थानीय गाने को कैश से हटाएँ?",
+  "Missing_Local_Removed": "गुम स्थानीय गाना हटा दिया गया।"
 }

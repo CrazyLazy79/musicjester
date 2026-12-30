@@ -285,6 +285,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "Made_In_Kashmir": MessageLookupByLibrary.simpleMessage("कश्मीर में बना"),
     "Mini_Player": MessageLookupByLibrary.simpleMessage("मिनी प्लेयर"),
     "Missing_Local_Files_Section": m4,
+    "Missing_Local_Removed": MessageLookupByLibrary.simpleMessage(
+      "गुम स्थानीय गाना हटा दिया गया।",
+    ),
     "Missing_Songs_Removed_From_Playlist": MessageLookupByLibrary.simpleMessage(
       "प्लेलिस्ट से गुम गाने हटा दिए गए।",
     ),
@@ -374,6 +377,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Remove_Missing": MessageLookupByLibrary.simpleMessage("गुम गाने हटाएँ"),
     "Remove_Missing_From_Playlist": m11,
+    "Remove_Missing_Local_Confirm": MessageLookupByLibrary.simpleMessage(
+      "इस गुम स्थानीय गाने को कैश से हटाएँ?",
+    ),
     "Remove_Missing_One_From_Playlist": m12,
     "Removed_Broken_Downloads": m13,
     "Removed_Duplicate_Downloads": m14,

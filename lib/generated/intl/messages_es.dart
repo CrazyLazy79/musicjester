@@ -294,6 +294,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Mini_Player": MessageLookupByLibrary.simpleMessage("Mini reproductor"),
     "Missing_Local_Files_Section": m4,
+    "Missing_Local_Removed": MessageLookupByLibrary.simpleMessage(
+      "Se quitó la canción local faltante.",
+    ),
     "Missing_Songs_Removed_From_Playlist": MessageLookupByLibrary.simpleMessage(
       "Se quitaron las canciones faltantes de la lista.",
     ),
@@ -387,6 +390,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Remove_Missing": MessageLookupByLibrary.simpleMessage("Quitar faltantes"),
     "Remove_Missing_From_Playlist": m11,
+    "Remove_Missing_Local_Confirm": MessageLookupByLibrary.simpleMessage(
+      "¿Quitar esta canción local faltante de la caché?",
+    ),
     "Remove_Missing_One_From_Playlist": m12,
     "Removed_Broken_Downloads": m13,
     "Removed_Duplicate_Downloads": m14,

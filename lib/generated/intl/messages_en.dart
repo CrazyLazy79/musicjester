@@ -273,6 +273,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "Made_In_Kashmir": MessageLookupByLibrary.simpleMessage("Made in Kashmir"),
     "Mini_Player": MessageLookupByLibrary.simpleMessage("Mini player"),
     "Missing_Local_Files_Section": m4,
+    "Missing_Local_Removed": MessageLookupByLibrary.simpleMessage(
+      "Missing local song removed.",
+    ),
     "Missing_Songs_Removed_From_Playlist": MessageLookupByLibrary.simpleMessage(
       "Missing songs removed from playlist.",
     ),
@@ -360,6 +363,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Remove_Missing": MessageLookupByLibrary.simpleMessage("Remove missing"),
     "Remove_Missing_From_Playlist": m11,
+    "Remove_Missing_Local_Confirm": MessageLookupByLibrary.simpleMessage(
+      "Remove this missing local song from the cache?",
+    ),
     "Remove_Missing_One_From_Playlist": m12,
     "Removed_Broken_Downloads": m13,
     "Removed_Duplicate_Downloads": m14,

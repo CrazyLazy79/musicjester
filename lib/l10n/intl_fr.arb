@@ -373,5 +373,7 @@
   "Edit_Playlist": "Modifier la playlist",
   "Select_Playlist_Icon": "Choisir l’icône de la playlist",
   "Top_Results": "Meilleurs résultats",
-  "Other_Results": "Autres résultats"
+  "Other_Results": "Autres résultats",
+  "Remove_Missing_Local_Confirm": "Retirer cette chanson locale manquante du cache ?",
+  "Missing_Local_Removed": "Chanson locale manquante retirée."
 }

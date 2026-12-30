@@ -17,11 +17,18 @@ import 'package:provider/provider.dart';
 
 class _FakeLocalMusicService extends ChangeNotifier
     implements LocalMusicService {
-  _FakeLocalMusicService(this._songs);
+  _FakeLocalMusicService(
+    this._songs, {
+    List<Map<String, dynamic>> missingSongs = const [],
+  }) : _missingSongs = missingSongs;
   final List<Map<String, dynamic>> _songs;
+  final List<Map<String, dynamic>> _missingSongs;
 
   @override
   List<Map<String, dynamic>> get songs => _songs;
+
+  @override
+  List<Map<String, dynamic>> get missingSongs => _missingSongs;
 
   @override
   String? get folderPath => '/music';
@@ -174,15 +181,26 @@ void main() {
   for (final code in const ['es', 'fr', 'hi', 'tr', 'ur']) {
     testWidgets('library health page fits large text in $code', (tester) async {
       await GetIt.I.reset();
-      final local = _FakeLocalMusicService([
-        {
-          'videoId': 'local:missing-1',
-          'local': true,
-          'title': 'Una cancion local con un titulo muy largo para probar',
-          'artist': 'Artista',
-          'filePath': '/music/missing-1.mp3',
-        },
-      ]);
+      final local = _FakeLocalMusicService(
+        [
+          {
+            'videoId': 'local:missing-1',
+            'local': true,
+            'title': 'Una cancion local con un titulo muy largo para probar',
+            'artist': 'Artista',
+            'filePath': '/music/missing-1.mp3',
+          },
+        ],
+        missingSongs: [
+          {
+            'videoId': 'local:cached-missing',
+            'local': true,
+            'title': 'Una cancion local en cache con un titulo muy largo',
+            'artist': 'Artista',
+            'filePath': '/music/cached-missing.mp3',
+          },
+        ],
+      );
       final downloads = _FakeDownloadManager(
         ValueNotifier([
           {
@@ -195,6 +213,11 @@ void main() {
             'videoId': 'yt-failed',
             'title': 'Una descarga fallida',
             'status': 'FAILED',
+          },
+          {
+            'videoId': 'yt-deleted',
+            'title': 'Una descarga marcada como borrada',
+            'status': 'DELETED',
           },
           {
             'videoId': 'yt-dup',
@@ -240,6 +263,14 @@ void main() {
       );
       expect(
         find.byKey(const ValueKey('health-remove-playlist-list-1')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(
+          const ValueKey(
+            'health-remove-missing-local-/music/cached-missing.mp3',
+          ),
+        ),
         findsOneWidget,
       );
       expect(

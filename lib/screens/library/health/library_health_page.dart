@@ -137,7 +137,7 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
   Future<void> _retryFailedDownloads() async {
     final failed =
         _report?.brokenDownloads
-            .where((item) => item.isFailed)
+            .where((item) => item.isRetryable)
             .map((item) => Map<String, dynamic>.from(item.song))
             .toList() ??
         const [];
@@ -151,6 +151,20 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
             ? S.of(context).Retrying_One_Failed_Download
             : S.of(context).Retrying_Failed_Downloads(failed.length),
       );
+      await _load();
+    });
+  }
+
+  Future<void> _removeCachedLocalSong(MissingLocalFile item) async {
+    final ok = await _confirm(
+      S.of(context).Remove_Missing_Local_Confirm,
+      S.of(context).Remove,
+    );
+    if (!ok || !mounted) return;
+    await _runAction(() async {
+      await GetIt.I<LocalMusicService>().removeMissingSongs([item.path]);
+      if (!mounted) return;
+      BottomMessage.showText(context, S.of(context).Missing_Local_Removed);
       await _load();
     });
   }
@@ -350,11 +364,33 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
             ),
             for (final item in report.missingLocalFiles)
               ExpressiveListTile(
+                key: ValueKey('health-missing-local-${item.path}'),
                 title: Text(_healthTitle(context, item.title)),
-                subtitle: Text(
-                  item.path.isEmpty ? S.of(context).No_File_Path : item.path,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.path.isEmpty
+                          ? S.of(context).No_File_Path
+                          : item.path,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (item.isCached)
+                      TextButton(
+                        key: ValueKey(
+                          'health-remove-missing-local-${item.path}',
+                        ),
+                        onPressed: _busy
+                            ? null
+                            : () => _removeCachedLocalSong(item),
+                        child: Text(
+                          S.of(context).Remove_Missing,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
                 ),
                 leading: const Icon(Icons.music_off_outlined),
               ),
@@ -365,7 +401,7 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
 
     if (report.brokenDownloads.isNotEmpty) {
       final failedCount = report.brokenDownloads
-          .where((item) => item.isFailed)
+          .where((item) => item.isRetryable)
           .length;
       sections.add(
         _section(

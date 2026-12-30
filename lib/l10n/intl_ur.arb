@@ -349,5 +349,7 @@
   "Edit_Playlist": "پلے لسٹ میں ترمیم کریں",
   "Select_Playlist_Icon": "پلے لسٹ کا آئیکن منتخب کریں",
   "Top_Results": "بہترین نتائج",
-  "Other_Results": "دیگر نتائج"
+  "Other_Results": "دیگر نتائج",
+  "Remove_Missing_Local_Confirm": "یہ غائب مقامی گانا کیش سے ہٹائیں؟",
+  "Missing_Local_Removed": "غائب مقامی گانا ہٹا دیا گیا۔"
 }

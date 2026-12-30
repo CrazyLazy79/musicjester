@@ -382,5 +382,7 @@
   "Play": "Riproduci",
   "Next": "Avanti",
   "Previous": "Precedente",
-  "Now_Playing": "In riproduzione"
+  "Now_Playing": "In riproduzione",
+  "Remove_Missing_Local_Confirm": "Rimuovere questa canzone locale mancante dalla cache?",
+  "Missing_Local_Removed": "Canzone locale mancante rimossa."
 }

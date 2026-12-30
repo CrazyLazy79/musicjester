@@ -382,5 +382,7 @@
   "Play": "Play",
   "Next": "Next",
   "Previous": "Previous",
-  "Now_Playing": "Now playing"
+  "Now_Playing": "Now playing",
+  "Remove_Missing_Local_Confirm": "Remove this missing local song from the cache?",
+  "Missing_Local_Removed": "Missing local song removed."
 }
