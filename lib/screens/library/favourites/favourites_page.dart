@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_swipe_action_cell/core/cell.dart';
 import 'package:get_it/get_it.dart';
 import 'package:gyawun/core/widgets/expressive_app_bar.dart';
+import 'package:gyawun/core/widgets/play_all_button.dart';
 import 'package:gyawun/core/widgets/song_tile.dart';
 import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/themes/text_styles.dart';
@@ -84,7 +85,10 @@ class _FavouritesBody extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.start,
                 children: [
-                  FilledButton.icon(
+                  PlayAllButton(
+                    songs: songs,
+                    queueId: 'favourites',
+                    label: 'Play it',
                     style: const ButtonStyle(
                       padding: WidgetStatePropertyAll(
                         .symmetric(horizontal: 24, vertical: 16),
@@ -100,12 +104,6 @@ class _FavouritesBody extends StatelessWidget {
                         ),
                       ),
                     ),
-                    onPressed: () {
-                      if (songs.isEmpty) return;
-                      GetIt.I<MediaPlayer>().playAll(songs);
-                    },
-                    icon: const Icon(FluentIcons.play_24_filled),
-                    label: const Text('Play it'),
                   ),
                   SizedBox(width: 4),
                   FilledButton.tonalIcon(
@@ -130,7 +128,10 @@ class _FavouritesBody extends StatelessWidget {
                       final shuffled = List.from(songs);
                       shuffled.shuffle();
 
-                      GetIt.I<MediaPlayer>().playAll(shuffled);
+                      GetIt.I<MediaPlayer>().playAll(
+                        shuffled,
+                        queueId: 'favourites:shuffle',
+                      );
                     },
                     icon: const Icon(FluentIcons.arrow_shuffle_24_filled),
                     label: const Text('Shuffle'),

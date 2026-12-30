@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_swipe_action_cell/core/cell.dart';
 import 'package:get_it/get_it.dart';
 import 'package:gyawun/core/widgets/expressive_app_bar.dart';
+import 'package:gyawun/core/widgets/play_all_button.dart';
 import 'package:gyawun/core/widgets/song_tile.dart';
 import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/themes/text_styles.dart';
@@ -90,19 +91,11 @@ class _PlaylistView extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.start,
                   children: [
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        shape: const CircleBorder(),
-                        padding: const EdgeInsets.all(14),
-                        minimumSize: const Size(56, 56),
-                      ),
-                      onPressed: () {
-                        GetIt.I<MediaPlayer>().playAll(playlist['songs']);
-                      },
-                      child: Tooltip(
-                        message: 'Play it',
-                        child: const Icon(FluentIcons.play_24_filled, size: 28),
-                      ),
+                    PlayAllButton(
+                      circle: true,
+                      songs: playlist['songs'],
+                      queueId: 'playlist:$playlistKey',
+                      iconSize: 28,
                     ),
                     const SizedBox(width: 12),
                     OutlinedButton.icon(
@@ -117,7 +110,10 @@ class _PlaylistView extends StatelessWidget {
                         final shuffled = List.from(playlist['songs']);
                         shuffled.shuffle();
 
-                        GetIt.I<MediaPlayer>().playAll(shuffled);
+                        GetIt.I<MediaPlayer>().playAll(
+                          shuffled,
+                          queueId: 'playlist:$playlistKey:shuffle',
+                        );
                       },
                       icon: const Icon(FluentIcons.arrow_shuffle_24_filled),
                       label: const Text('Shuffle'),

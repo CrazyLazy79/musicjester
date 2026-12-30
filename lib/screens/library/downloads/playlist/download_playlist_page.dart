@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_swipe_action_cell/core/cell.dart';
 import 'package:get_it/get_it.dart';
+import 'package:gyawun/core/widgets/play_all_button.dart';
 import 'package:gyawun/core/widgets/song_tile.dart';
 import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/themes/text_styles.dart';
@@ -200,7 +201,10 @@ class _PlaylistView extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.start,
                       children: [
-                        FilledButton.icon(
+                        PlayAllButton(
+                          songs: downloadedSongs ?? const [],
+                          queueId: 'downloads:$playlistId',
+                          label: S.of(context).Play_All,
                           style: const ButtonStyle(
                             padding: WidgetStatePropertyAll(
                               .symmetric(horizontal: 24, vertical: 16),
@@ -216,19 +220,6 @@ class _PlaylistView extends StatelessWidget {
                               ),
                             ),
                           ),
-                          onPressed: () {
-                            if (downloadedSongs == null ||
-                                downloadedSongs.isEmpty) {
-                              BottomMessage.showText(
-                                context,
-                                S.of(context).No_Offline_Songs,
-                              );
-                            } else {
-                              GetIt.I<MediaPlayer>().playAll(downloadedSongs);
-                            }
-                          },
-                          icon: const Icon(FluentIcons.play_24_filled),
-                          label: Text(S.of(context).Play_All),
                         ),
                         SizedBox(width: 4),
                         FilledButton.tonalIcon(
@@ -258,7 +249,10 @@ class _PlaylistView extends StatelessWidget {
                             } else {
                               final shuffled = List.from(downloadedSongs);
                               shuffled.shuffle();
-                              GetIt.I<MediaPlayer>().playAll(shuffled);
+                              GetIt.I<MediaPlayer>().playAll(
+                                shuffled,
+                                queueId: 'downloads:$playlistId:shuffle',
+                              );
                             }
                           },
                           icon: const Icon(FluentIcons.arrow_shuffle_24_filled),

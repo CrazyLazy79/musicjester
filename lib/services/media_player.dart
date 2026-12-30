@@ -39,6 +39,7 @@ class MediaPlayer extends ChangeNotifier {
   late final SleepTimer _sleepTimer;
 
   final ValueNotifier<LoopMode> _loopMode = ValueNotifier(LoopMode.off);
+  final ValueNotifier<String?> _activeQueueId = ValueNotifier(null);
 
   final ValueNotifier<ProgressBarState> _progressBarState = ValueNotifier(
     ProgressBarState(),
@@ -104,13 +105,20 @@ class MediaPlayer extends ChangeNotifier {
   ValueNotifier<ProgressBarState> get progressBarState => _progressBarState;
   bool get shuffleModeEnabled => _shuffleModeEnabled;
   ValueNotifier<LoopMode> get loopMode => _loopMode;
+
+  /// ID of the list that started the current queue (for example a playlist
+  /// page). Null when another source started the queue.
+  ValueNotifier<String?> get activeQueueId => _activeQueueId;
   ValueNotifier<Duration?> get timerDuration => _sleepTimer.duration;
   SavedPlayback? get pendingSavedPlayback =>
       _pendingSavedPlaybacks.isEmpty ? null : _pendingSavedPlaybacks.first;
   List<SavedPlayback> get pendingSavedPlaybacks =>
       List.unmodifiable(_pendingSavedPlaybacks);
   List<SavedPlayback> get savedPlaybacks => List.unmodifiable(_savedSessions);
-  Object _startSession() => _activeSession = Object();
+  Object _startSession() {
+    _activeQueueId.value = null;
+    return _activeSession = Object();
+  }
   bool _isSessionValid(Object? session) => _activeSession == session;
 
   Stream<
@@ -959,7 +967,11 @@ class MediaPlayer extends ChangeNotifier {
     }
   }
 
-  Future<void> playAll(List songs, {int index = 0}) async {
+  Future<void> playAll(
+    List songs, {
+    int index = 0,
+    String? queueId,
+  }) async {
     final session = _startSession();
     try {
       await _player.clearAudioSources();
@@ -976,6 +988,7 @@ class MediaPlayer extends ChangeNotifier {
         if (!_isSessionValid(session)) return;
         await _player.seek(Duration.zero, index: startIndex);
         if (!_player.playing) await _player.play();
+        if (_isSessionValid(session)) _activeQueueId.value = queueId;
       } catch (e, s) {
         AppLogger.error(
           'playback',
@@ -1092,6 +1105,7 @@ class MediaPlayer extends ChangeNotifier {
 
   Future<void> stop() async {
     _activeSession = null;
+    _activeQueueId.value = null;
     _savedSessions.clear();
     _pendingSavedPlaybacks.clear();
     await _sessionStore.clear();

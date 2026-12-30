@@ -27,12 +27,15 @@ class _FakeMediaPlayer extends ChangeNotifier implements MediaPlayer {
   );
 
   @override
+  final ValueNotifier<String?> activeQueueId = ValueNotifier(null);
+
+  @override
   Future<void> playSong(Map<String, dynamic> song) async {
     played.add(song);
   }
 
   @override
-  Future<void> playAll(List songs, {int index = 0}) async {
+  Future<void> playAll(List songs, {int index = 0, String? queueId}) async {
     lastIndex = index;
     playedAll.add(songs.cast<Map<String, dynamic>>());
   }
