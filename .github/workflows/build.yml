@@ -94,6 +94,49 @@ jobs:
           $version = (Select-String -Path pubspec.yaml -Pattern '^version: ([^+]+)').Matches[0].Groups[1].Value
           & $iscc "/DMyAppVersion=$version" windows\installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check SignPath configuration
+        id: signpath
+        shell: pwsh
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+        run: |
+          if ($env:SIGNPATH_API_TOKEN -and $env:SIGNPATH_ORGANIZATION_ID) {
+            "enabled=true" >> $env:GITHUB_OUTPUT
+          } else {
+            "enabled=false" >> $env:GITHUB_OUTPUT
+            Write-Host 'SignPath is not configured. Keeping the unsigned installer.'
+          }
+      - name: Upload unsigned installer for signing
+        if: steps.signpath.outputs.enabled == 'true'
+        id: upload-unsigned-artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer-unsigned
+          path: dist/*windows-x64-setup.exe
+          archive: false
+          retention-days: 1
+      - name: Sign Windows installer
+        if: steps.signpath.outputs.enabled == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'music-jester' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.upload-unsigned-artifact.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: 'dist/signed'
+      - name: Check signed installer and replace unsigned file
+        if: steps.signpath.outputs.enabled == 'true'
+        shell: pwsh
+        run: |
+          $signed = Get-ChildItem -Path dist/signed -Filter '*windows-x64-setup.exe' -Recurse | Select-Object -First 1
+          if (-not $signed) { throw 'SignPath did not return a signed installer.' }
+          $sig = Get-AuthenticodeSignature -FilePath $signed.FullName
+          if ($sig.Status -ne 'Valid') { throw "Signed installer check failed: $($sig.Status)" }
+          Copy-Item -Path $signed.FullName -Destination (Join-Path dist $signed.Name) -Force
+          Remove-Item -Recurse -Force dist/signed
       - uses: actions/upload-artifact@v4
         with:
           name: music-jester-windows
