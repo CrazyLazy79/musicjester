@@ -67,9 +67,12 @@ class _FakeLocalMusicService extends ChangeNotifier
 
 class _FakeDownloadManager implements DownloadManager {
   final List<Map<String, dynamic>> downloadedSongs = [];
+  final Set<String> downloadedIds = {};
 
   @override
-  Map? getDownload(String songId) => null;
+  Map? getDownload(String songId) => downloadedIds.contains(songId)
+      ? {'videoId': songId, 'status': 'DOWNLOADED'}
+      : null;
 
   @override
   List? getDownloadedSongs(String? playlistId) => downloadedSongs;
@@ -134,10 +137,12 @@ class _FakeHistoryManager implements HistoryManager {
 
 void main() {
   late _FakeYTMusic ytmusic;
+  late _FakeDownloadManager downloads;
 
   setUp(() async {
     await GetIt.I.reset();
     ytmusic = _FakeYTMusic();
+    downloads = _FakeDownloadManager();
     GetIt.I.registerSingleton<YTMusic>(ytmusic);
     GetIt.I.registerSingleton<LocalMusicService>(
       _FakeLocalMusicService([
@@ -151,7 +156,7 @@ void main() {
         },
       ]),
     );
-    GetIt.I.registerSingleton<DownloadManager>(_FakeDownloadManager());
+    GetIt.I.registerSingleton<DownloadManager>(downloads);
     GetIt.I.registerSingleton<MediaPlayer>(_FakeMediaPlayer());
     GetIt.I.registerSingleton<SettingsManager>(_FakeSettingsManager());
     GetIt.I.registerSingleton<HistoryManager>(_FakeHistoryManager());
@@ -236,6 +241,42 @@ void main() {
     expect(find.text('No matches in Local files.'), findsNothing);
     expect(find.text('No matches in Streaming.'), findsNothing);
   });
+
+  testWidgets('shows a Downloaded badge on downloaded streaming results', (
+    tester,
+  ) async {
+    ytmusic.streamingSong = {
+      'videoId': 'yt-1',
+      'title': 'Blue Stream',
+      'subtitle': 'Stream Artist',
+    };
+    downloads.downloadedIds.add('yt-1');
+    await tester.pumpWidget(wrap());
+    await tester.pumpAndSettle();
+
+    await submitSearch(tester, 'blue');
+
+    expect(find.text('Downloaded'), findsOneWidget);
+    expect(find.text('Blue Stream'), findsOneWidget);
+  });
+
+  testWidgets(
+    'does not show a Downloaded badge for streaming songs not saved',
+    (tester) async {
+      ytmusic.streamingSong = {
+        'videoId': 'yt-2',
+        'title': 'Blue Stream',
+        'subtitle': 'Stream Artist',
+      };
+      await tester.pumpWidget(wrap());
+      await tester.pumpAndSettle();
+
+      await submitSearch(tester, 'blue');
+
+      expect(find.text('Blue Stream'), findsOneWidget);
+      expect(find.text('Downloaded'), findsNothing);
+    },
+  );
 
   testWidgets('turning off a source removes its section after the search', (
     tester,

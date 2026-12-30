@@ -11,6 +11,7 @@ import 'package:gyawun/core/utils/service_locator.dart';
 import 'package:gyawun/core/widgets/library_tile.dart';
 import 'package:gyawun/generated/l10n.dart';
 import 'package:gyawun/screens/search/cubit/search_cubit.dart';
+import 'package:gyawun/services/download_manager.dart';
 import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/services/unified_search_service.dart';
 import 'package:gyawun/utils/adaptive_widgets/adaptive_widgets.dart';
@@ -339,6 +340,14 @@ class _UnifiedSongTile extends StatelessWidget {
   bool get _showStreamingMenu =>
       source == SearchSource.streaming && item['videoId'] != null;
 
+  bool get _isDownloaded {
+    if (source != SearchSource.streaming) return false;
+    final id = item['videoId']?.toString();
+    if (id == null || id.isEmpty) return false;
+    final download = GetIt.I<DownloadManager>().getDownload(id);
+    return download?['status'] == 'DOWNLOADED';
+  }
+
   void _openStreamingMenu(BuildContext context) {
     if (_showStreamingMenu) Modals.showSongBottomModal(context, item);
   }
@@ -399,11 +408,46 @@ class _UnifiedSongTile extends StatelessWidget {
               ),
             ),
       trailing: _showStreamingMenu
-          ? IconButton(
-              onPressed: () => _openStreamingMenu(context),
-              color: theme.colorScheme.onSurfaceVariant,
-              iconSize: 20,
-              icon: const Icon(FluentIcons.more_vertical_24_filled),
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_isDownloaded)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.download_done_rounded,
+                          size: 14,
+                          color: theme.colorScheme.onPrimaryContainer,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          'Downloaded',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: theme.colorScheme.onPrimaryContainer,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                IconButton(
+                  onPressed: () => _openStreamingMenu(context),
+                  color: theme.colorScheme.onSurfaceVariant,
+                  iconSize: 20,
+                  icon: const Icon(FluentIcons.more_vertical_24_filled),
+                ),
+              ],
             )
           : null,
     );
