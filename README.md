@@ -20,6 +20,18 @@ Music Jester is a music player for Android and Linux desktop. It plays music fro
 
 It is a fork of [Gyawun Music](https://github.com/sheikhhaziq/gyawun_music) by Sheikh Haziq. Music Jester has its own app name, package ID, icon and settings. It does not share data with Gyawun, and it can be installed next to Gyawun.
 
+## 🖼️ Screenshots
+
+| Home | Genre page |
+| --- | --- |
+| ![Home](docs/screenshots/home.png) | ![Jazz genre page](docs/screenshots/genre-jazz.png) |
+| **Player** | **Library** |
+| ![Player](docs/screenshots/player.png) | ![Library](docs/screenshots/library.png) |
+| **Free Music** | **Radio** |
+| ![Free Music](docs/screenshots/free-music.png) | ![Radio](docs/screenshots/radio.png) |
+
+These screenshots show the Linux desktop build in the dark theme. The Android build uses the same layout.
+
 ## 🚀 Features
 
 ### Core Experience
