@@ -10,9 +10,10 @@ final class HomeLoading extends HomeState {
 }
 
 final class HomeError extends HomeState {
-  final String? message;
-  final String? stackTrace;
-  const HomeError([this.message, this.stackTrace]);
+  final String message;
+  const HomeError([
+    this.message = 'Could not load this page. Check your connection and try again.',
+  ]);
 }
 
 final class HomeSuccess extends HomeState {

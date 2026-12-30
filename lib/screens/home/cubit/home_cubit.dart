@@ -18,8 +18,8 @@ class HomeCubit extends Cubit<HomeState> {
         continuation: feed['continuation'],
         loadingMore: false,
       ));
-    } catch (e, st) {
-      emit(HomeError(e.toString(), st.toString()));
+    } catch (_) {
+      emit(const HomeError());
     }
   }
 
@@ -32,8 +32,8 @@ class HomeCubit extends Cubit<HomeState> {
         continuation: feed['continuation'],
         loadingMore: false,
       ));
-    } catch (e, st) {
-      emit(HomeError(e.toString(), st.toString()));
+    } catch (_) {
+      emit(const HomeError());
     }
   }
 
@@ -53,8 +53,8 @@ class HomeCubit extends Cubit<HomeState> {
           loadingMore: false,
         ),
       );
-    } catch (e, st) {
-      emit(HomeError(e.toString(), st.toString()));
+    } catch (_) {
+      emit(current.copyWith(loadingMore: false));
     }
   }
 }

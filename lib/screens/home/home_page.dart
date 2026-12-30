@@ -105,7 +105,24 @@ class _HomePageState extends State<_HomePage> {
                 case HomeLoading():
                   return Center(child: LoadingIndicatorM3E());
                 case HomeError():
-                  return Center(child: Text(state.message ?? ''));
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.error_outline, size: 48),
+                          const SizedBox(height: 12),
+                          Text(state.message, textAlign: TextAlign.center),
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            onPressed: () => context.read<HomeCubit>().fetch(),
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
                 case HomeSuccess():
                   return SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(vertical: 8),
