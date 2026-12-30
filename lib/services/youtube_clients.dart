@@ -27,7 +27,26 @@ const YoutubeApiClient visionOsClient = YoutubeApiClient(
   'https://www.youtube.com/youtubei/v1/player?prettyPrint=false',
 );
 
-const List<YoutubeApiClient> kYouTubeClients = [
-  visionOsClient,
-  YoutubeApiClient.androidSdkless,
-];
+/// Resolves the stream manifest of [videoId] for audio playback.
+///
+/// The library loops over every client it gets and merges the results. That
+/// doubles the wait, and the android client often fails with a 403. Use the
+/// visionOS client alone, and try the android client only if it fails.
+Future<StreamManifest> getAudioManifest(
+  YoutubeExplode ytExplode,
+  String videoId,
+) async {
+  try {
+    return await ytExplode.videos.streams.getManifest(
+      videoId,
+      requireWatchPage: true,
+      ytClients: const [visionOsClient],
+    );
+  } catch (_) {
+    return ytExplode.videos.streams.getManifest(
+      videoId,
+      requireWatchPage: true,
+      ytClients: const [YoutubeApiClient.androidSdkless],
+    );
+  }
+}

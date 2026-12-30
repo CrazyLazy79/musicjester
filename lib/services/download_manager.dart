@@ -751,12 +751,7 @@ class DownloadManager {
     String quality = 'high',
   }) async {
     try {
-      StreamManifest manifest = await ytExplode.videos.streamsClient
-          .getManifest(
-            videoId,
-            requireWatchPage: true,
-            ytClients: kYouTubeClients,
-          );
+      StreamManifest manifest = await getAudioManifest(ytExplode, videoId);
       List<AudioOnlyStreamInfo> streamInfos = manifest.audioOnly
           .where((a) => a.container == StreamContainer.mp4)
           .sortByBitrate()

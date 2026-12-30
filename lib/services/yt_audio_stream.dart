@@ -61,11 +61,7 @@ Future<AudioOnlyStreamInfo> _loadAudioStream(
   required String key,
 }) async {
   // Some videos return 403 without the watch page, so keep this lookup.
-  final manifest = await ytExplode.videos.streams.getManifest(
-    videoId,
-    requireWatchPage: true,
-    ytClients: kYouTubeClients,
-  );
+  final manifest = await getAudioManifest(ytExplode, videoId);
   final supportedStreams = manifest.audioOnly.sortByBitrate();
   final audioStream = _qualityKey(quality) == 'low'
       ? supportedStreams.lastOrNull

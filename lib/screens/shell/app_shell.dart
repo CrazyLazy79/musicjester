@@ -99,7 +99,8 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _maybeOfferSavedPlayback() {
-    if (!mounted || _resumePromptShown) return;
+    // No startup popup on Android. Saved queues stay under Settings > Player.
+    if (!mounted || _resumePromptShown || Platform.isAndroid) return;
     final mediaPlayer = GetIt.I<MediaPlayer>();
     if (mediaPlayer.pendingSavedPlaybacks.isEmpty) return;
     _resumePromptShown = true;
