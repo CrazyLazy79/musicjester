@@ -35,6 +35,7 @@ class SettingsManager extends ChangeNotifier {
   bool _loudnessEnabled = false;
   double _loudnessTargetGain = 0.0;
   bool _searchHistory = true;
+  Set<String>? _savedSearchSources;
   bool _translateLyrics = false;
   bool _playbackHistory = true;
   bool _personalisedContent = true;
@@ -83,6 +84,12 @@ class SettingsManager extends ChangeNotifier {
       [];
 
   bool get searchHistory => _searchHistory;
+
+  /// Saved search source names. Null when the user has not changed them yet.
+  Set<String>? get savedSearchSources => _savedSearchSources == null
+      ? null
+      : Set.unmodifiable(_savedSearchSources!);
+
   bool get translateLyrics => _translateLyrics;
   bool get playbackHistory => _playbackHistory;
   bool get personalisedContent => _personalisedContent;
@@ -162,6 +169,10 @@ class SettingsManager extends ChangeNotifier {
     _loudnessTargetGain = _box.get('LOUDNESS_TARGET_GAIN', defaultValue: 0.0);
     _equalizerParameters = _box.get('EQUALIZER_PARAMETERS', defaultValue: {});
     _searchHistory = _box.get('SEARCH_HISTORY', defaultValue: true);
+    final savedSources = _box.get('SEARCH_SOURCES');
+    _savedSearchSources = savedSources is List
+        ? savedSources.whereType<String>().toSet()
+        : null;
     _translateLyrics = _box.get('TRANSLATE_LYRICS', defaultValue: false);
     _playbackHistory = _box.get('PLAYBACK_HISTORY', defaultValue: true);
     _personalisedContent = _box.get('PERSONALISED_CONTENT', defaultValue: true);
@@ -203,6 +214,12 @@ class SettingsManager extends ChangeNotifier {
   set searchHistory(bool value) {
     _box.put('SEARCH_HISTORY', value);
     _searchHistory = value;
+    notifyListeners();
+  }
+
+  void setSearchSources(Set<String> names) {
+    _savedSearchSources = Set.of(names);
+    _box.put('SEARCH_SOURCES', names.toList());
     notifyListeners();
   }
 

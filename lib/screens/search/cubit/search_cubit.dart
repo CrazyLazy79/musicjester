@@ -1,6 +1,7 @@
 import 'package:bloc/bloc.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
+import 'package:gyawun/services/settings_manager.dart';
 import 'package:gyawun/services/unified_search_service.dart';
 import 'package:yt_music/ytmusic.dart';
 
@@ -9,14 +10,25 @@ import '../../../services/history_manager.dart';
 part 'search_state.dart';
 
 class SearchCubit extends Cubit<SearchState> {
-  SearchCubit(this._ytmusic, {UnifiedSearchService? unifiedSearch})
-    : _unifiedSearch = unifiedSearch ?? UnifiedSearchService.fromApp(),
-      super(const SearchInitial()) {
+  SearchCubit(
+    this._ytmusic, {
+    UnifiedSearchService? unifiedSearch,
+    SettingsManager? settings,
+  }) : _unifiedSearch = unifiedSearch ?? UnifiedSearchService.fromApp(),
+       _settings = settings ?? GetIt.I<SettingsManager>(),
+       super(const SearchInitial()) {
     _searchHistory = GetIt.I<HistoryManager>().searches;
+    final saved = _settings.savedSearchSources;
+    if (saved != null) {
+      _enabledSources
+        ..clear()
+        ..addAll(SearchSource.values.where((s) => saved.contains(s.name)));
+    }
   }
 
   final YTMusic _ytmusic;
   final UnifiedSearchService _unifiedSearch;
+  final SettingsManager _settings;
   late final SearchHistory _searchHistory;
   final Set<SearchSource> _enabledSources = {...SearchSource.values};
   String _query = '';
@@ -42,6 +54,7 @@ class SearchCubit extends Cubit<SearchState> {
     } else {
       _enabledSources.remove(source);
     }
+    _settings.setSearchSources(_enabledSources.map((s) => s.name).toSet());
     if (_query.isEmpty) {
       if (!isClosed) emit(const SearchInitial());
       return;
