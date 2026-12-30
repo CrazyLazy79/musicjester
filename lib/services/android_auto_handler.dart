@@ -37,10 +37,8 @@ class MusicJesterAudioHandler extends BaseAudioHandler
     player.currentIndexStream.listen((_) => _updateMediaItem());
     mediaPlayer.currentSongNotifier.addListener(() {
       final item = mediaPlayer.currentSongNotifier.value;
-      if (item != null) {
-        mediaItem.add(item);
-        _lastItem = item;
-      }
+      mediaItem.add(item);
+      if (item != null) _lastItem = item;
     });
   }
 
@@ -102,7 +100,11 @@ class MusicJesterAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> stop() async {
-    await _player?.stop();
+    if (GetIt.I.isRegistered<MediaPlayer>()) {
+      await GetIt.I<MediaPlayer>().stop();
+    } else {
+      await _player?.stop();
+    }
     await super.stop();
   }
 
@@ -202,6 +204,7 @@ class MusicJesterAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> onTaskRemoved() async {
-    // Keep music playing when the phone app is swiped away.
+    // Swiping the app away closes it: stop the music and the service.
+    await stop();
   }
 }
