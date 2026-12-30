@@ -7,7 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:gyawun/generated/l10n.dart';
 import 'package:gyawun/services/network_status.dart';
+import 'package:gyawun/screens/search/cubit/search_cubit.dart';
 import 'package:gyawun/screens/search/search_page.dart';
+import 'package:gyawun/services/unified_search_service.dart';
 import 'package:gyawun/services/download_manager.dart';
 import 'package:gyawun/services/history_manager.dart';
 import 'package:gyawun/services/local_music_service.dart';
@@ -30,6 +32,7 @@ class _FakeYTMusic extends YTMusic {
       );
 
   Map<String, dynamic>? streamingSong;
+  Map<String, dynamic>? streamingVideo;
   int searchCalls = 0;
 
   @override
@@ -49,11 +52,14 @@ class _FakeYTMusic extends YTMusic {
     Map<String, dynamic>? endpoint,
   }) async {
     searchCalls++;
+    final item = filter == 'videos'
+        ? (streamingVideo ?? streamingSong)
+        : streamingSong;
     return {
       'sections': [
-        if (streamingSong != null)
+        if (item != null)
           {
-            'contents': [streamingSong],
+            'contents': [item],
           },
       ],
     };
@@ -356,7 +362,7 @@ void main() {
 
     expect(find.text('Blue Stream'), findsOneWidget);
     expect(find.text('Skipped while offline.'), findsNothing);
-    expect(ytmusic.searchCalls, 1);
+    expect(ytmusic.searchCalls, 2);
   });
 
   testWidgets('filters results by source, type and duration', (tester) async {
@@ -405,6 +411,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Blue Moon'), findsOneWidget);
     expect(find.text('Blue Stream'), findsNothing);
+  });
+
+  testWidgets('video results appear and match type and length filters', (
+    tester,
+  ) async {
+    ytmusic.streamingSong = {
+      'videoId': 'yt-song',
+      'title': 'Blue Song',
+      'subtitle': 'Stream Artist • 2:00',
+      'duration_seconds': 120,
+    };
+    ytmusic.streamingVideo = {
+      'videoId': 'yt-video',
+      'title': 'Blue Video',
+      'subtitle': 'Video Artist • 4:00',
+    };
+    await tester.pumpWidget(wrap());
+    await tester.pumpAndSettle();
+    await submitSearch(tester, 'blue');
+
+    expect(find.text('Blue Song'), findsOneWidget);
+    expect(find.text('Blue Video'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('search-filter-type')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Videos').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Blue Video'), findsOneWidget);
+    expect(find.text('Blue Song'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('search-filter-type')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All types').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('search-filter-duration')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('3-10 min').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Blue Video'), findsOneWidget);
+    expect(find.text('Blue Song'), findsNothing);
   });
 
   testWidgets('Play all uses only the filtered results', (tester) async {
@@ -640,4 +686,67 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  test('keeps the newest search when an older search returns late', () async {
+    final slow = Completer<List<Map<String, dynamic>>>();
+    final fast = Completer<List<Map<String, dynamic>>>();
+    final cubit = SearchCubit(
+      ytmusic,
+      unifiedSearch: UnifiedSearchService(
+        localSearch: (query) => query == 'old' ? slow.future : fast.future,
+        offlineCheck: () async => false,
+      ),
+      settings: GetIt.I<SettingsManager>(),
+    );
+    addTearDown(cubit.close);
+
+    final oldSearch = cubit.search('old');
+    await Future<void>.delayed(Duration.zero);
+    final newSearch = cubit.search('new');
+    fast.complete([
+      {'videoId': 'new-1', 'title': 'New'},
+    ]);
+    await newSearch;
+    expect(
+      (cubit.state as SearchSuccess).results
+          .itemsFor(SearchSource.local)
+          .single['videoId'],
+      'new-1',
+    );
+
+    slow.complete([
+      {'videoId': 'old-1', 'title': 'Old'},
+    ]);
+    await oldSearch;
+    expect(
+      (cubit.state as SearchSuccess).results
+          .itemsFor(SearchSource.local)
+          .single['videoId'],
+      'new-1',
+    );
+  });
+
+  test('clearing the box ignores a late search result', () async {
+    final slow = Completer<List<Map<String, dynamic>>>();
+    final cubit = SearchCubit(
+      ytmusic,
+      unifiedSearch: UnifiedSearchService(
+        localSearch: (query) => slow.future,
+        offlineCheck: () async => false,
+      ),
+      settings: GetIt.I<SettingsManager>(),
+    );
+    addTearDown(cubit.close);
+
+    final search = cubit.search('old');
+    await Future<void>.delayed(Duration.zero);
+    cubit.clearSearch();
+    expect(cubit.state, isA<SearchInitial>());
+
+    slow.complete([
+      {'videoId': 'old-1', 'title': 'Old'},
+    ]);
+    await search;
+    expect(cubit.state, isA<SearchInitial>());
+  });
 }

@@ -87,6 +87,7 @@ void main() {
           artist: 'The Lights',
           album: 'Dawn',
           picture: cover,
+          durationSeconds: 205,
         ),
         '02 Second.flac': const LocalTrackInfo(artist: 'Solo'),
         '03 Third.M4A': null,
@@ -112,6 +113,7 @@ void main() {
     expect(firstSong['artist'], 'The Lights');
     expect(firstSong['albumName'], 'Dawn');
     expect(firstSong['subtitle'], 'The Lights • Dawn');
+    expect(firstSong['duration_seconds'], 205);
     expect(firstSong['videoId'], startsWith('local:'));
     final artPath = firstSong['localArtPath'] as String;
     expect(File(artPath).existsSync(), true);
@@ -120,6 +122,7 @@ void main() {
     final secondSong = songByTitle(songs, '02 Second');
     expect(secondSong['filePath'], endsWith('02 Second.flac'));
     expect(secondSong['subtitle'], 'Solo');
+    expect(secondSong.containsKey('duration_seconds'), false);
     expect(secondSong.containsKey('localArtPath'), false);
 
     final thirdSong = songByTitle(songs, '03 Third');

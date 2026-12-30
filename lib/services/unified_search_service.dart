@@ -80,6 +80,7 @@ int? searchDurationSeconds(Map song) {
     'duration_seconds',
     'durationSeconds',
     'lengthSeconds',
+    'lengthText',
   ]) {
     final value = _parseSeconds(song[key]);
     if (value != null) return value;
@@ -97,6 +98,19 @@ int? searchDurationSeconds(Map song) {
     }
     final value = _parseSeconds(raw);
     if (value != null) return value;
+  }
+  final subtitle = song['subtitle'];
+  if (subtitle is String) {
+    for (final part in subtitle.split('•').reversed) {
+      final text = part.trim();
+      if (!text.contains(':')) continue;
+      final value = _parseSeconds(text);
+      if (value != null) return value;
+    }
+    final match = RegExp(
+      r'(\d{1,2}:\d{2}(?::\d{2})?)\s*$',
+    ).firstMatch(subtitle);
+    if (match != null) return _parseSeconds(match.group(1));
   }
   return null;
 }
@@ -270,22 +284,39 @@ List<Map<String, dynamic>> filterSongsByQuery(
   return matches.take(limit).map((match) => match.song).toList();
 }
 
-/// Pulls the playable songs out of a YouTube Music search feed.
-List<Map<String, dynamic>> songsFromYouTubeSearch(Map feed, {int limit = 20}) {
-  final songs = <Map<String, dynamic>>[];
+List<Map<String, dynamic>> _itemsFromYouTubeSearch(
+  Map feed, {
+  int limit = 20,
+  String? defaultType,
+}) {
+  final items = <Map<String, dynamic>>[];
   final sections = feed['sections'];
-  if (sections is! List) return songs;
+  if (sections is! List) return items;
   for (final section in sections) {
     if (section is! Map) continue;
     final contents = section['contents'];
     if (contents is! List) continue;
     for (final item in contents) {
       if (item is! Map || item['videoId'] == null) continue;
-      songs.add(Map<String, dynamic>.from(item));
-      if (songs.length >= limit) return songs;
+      final song = Map<String, dynamic>.from(item);
+      if ((song['type']?.toString() ?? '').isEmpty && defaultType != null) {
+        song['type'] = defaultType;
+      }
+      items.add(song);
+      if (items.length >= limit) return items;
     }
   }
-  return songs;
+  return items;
+}
+
+/// Pulls the playable songs out of a YouTube Music search feed.
+List<Map<String, dynamic>> songsFromYouTubeSearch(Map feed, {int limit = 20}) {
+  return _itemsFromYouTubeSearch(feed, limit: limit, defaultType: 'SONG');
+}
+
+/// Pulls playable video results out of a YouTube Music search feed.
+List<Map<String, dynamic>> videosFromYouTubeSearch(Map feed, {int limit = 20}) {
+  return _itemsFromYouTubeSearch(feed, limit: limit, defaultType: 'VIDEO');
 }
 
 String _artistsText(Map song) {
@@ -399,6 +430,21 @@ List<Map<String, dynamic>> deduplicateLocalSongs(
 typedef UnifiedSearchCallback =
     Future<List<Map<String, dynamic>>> Function(String query);
 
+Future<({List<Map<String, dynamic>> items, Object? error})>
+_searchYouTubeFilter(
+  YTMusic yt,
+  String query, {
+  required String filter,
+  required List<Map<String, dynamic>> Function(Map feed) fromFeed,
+}) async {
+  try {
+    final feed = await yt.search(query, filter: filter, limit: 20);
+    return (items: fromFeed(feed), error: null);
+  } catch (error) {
+    return (items: const <Map<String, dynamic>>[], error: error);
+  }
+}
+
 /// Searches several Music Jester sources at the same time.
 ///
 /// Each source runs on its own. A failure in one source does not stop the
@@ -434,12 +480,35 @@ class UnifiedSearchService {
       },
       streamingSearch: (query) async {
         if (!GetIt.I.isRegistered<YTMusic>()) return const [];
-        final feed = await GetIt.I<YTMusic>().search(
-          query,
-          filter: 'songs',
-          limit: 20,
-        );
-        return songsFromYouTubeSearch(feed);
+        final yt = GetIt.I<YTMusic>();
+        final found = await Future.wait([
+          _searchYouTubeFilter(
+            yt,
+            query,
+            filter: 'songs',
+            fromFeed: songsFromYouTubeSearch,
+          ),
+          _searchYouTubeFilter(
+            yt,
+            query,
+            filter: 'videos',
+            fromFeed: videosFromYouTubeSearch,
+          ),
+        ]);
+        final items = <Map<String, dynamic>>[];
+        Object? firstError;
+        for (final result in found) {
+          if (result.error != null) firstError ??= result.error;
+          items.addAll(result.items);
+        }
+        if (items.isEmpty && firstError != null) throw firstError;
+        final seen = <String>{};
+        return [
+          for (final item in items)
+            if ((item['videoId']?.toString() ?? '').isEmpty ||
+                seen.add(item['videoId'].toString()))
+              item,
+        ];
       },
       remoteSearch: (query) async {
         if (!GetIt.I.isRegistered<RemoteMusicService>()) return const [];

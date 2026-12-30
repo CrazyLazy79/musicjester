@@ -39,6 +39,7 @@ class SearchCubit extends Cubit<SearchState> {
   late final SearchHistory _searchHistory;
   final Set<SearchSource> _enabledSources = {...SearchSource.values};
   String _query = '';
+  int _searchRequestId = 0;
   bool _hasSkipped = false;
   StreamSubscription<void>? _reconnectSubscription;
   SearchSourceFilter _sourceFilter = SearchSourceFilter.all;
@@ -66,6 +67,7 @@ class SearchCubit extends Cubit<SearchState> {
   }
 
   void clearSearch() {
+    _searchRequestId++;
     _query = '';
     _hasSkipped = false;
     if (!isClosed) emit(const SearchInitial());
@@ -103,6 +105,7 @@ class SearchCubit extends Cubit<SearchState> {
 
   Future<void> search(String query) async {
     _query = query.trim();
+    final requestId = ++_searchRequestId;
     if (_query.isNotEmpty) {
       try {
         await _searchHistory.add(_query);
@@ -110,7 +113,8 @@ class SearchCubit extends Cubit<SearchState> {
         // Search must still work when history cannot be saved.
       }
     }
-    await _runSearch();
+    if (isClosed || requestId != _searchRequestId) return;
+    await _runSearch(requestId);
   }
 
   /// Turns one search source on or off and runs the last query again.
@@ -122,32 +126,35 @@ class SearchCubit extends Cubit<SearchState> {
     }
     _settings.setSearchSources(_enabledSources.map((s) => s.name).toSet());
     if (_query.isEmpty) return;
-    await _runSearch();
+    final requestId = ++_searchRequestId;
+    await _runSearch(requestId);
   }
 
-  Future<void> _runSearch() async {
+  Future<void> _runSearch(int requestId) async {
+    if (isClosed || requestId != _searchRequestId) return;
+    final query = _query;
     emit(const SearchLoading());
     final results = await _unifiedSearch.search(
-      _query,
+      query,
       enabled: _enabledSources,
     );
+    if (isClosed || requestId != _searchRequestId) return;
     _hasSkipped = results.skipped.isNotEmpty;
-    if (!isClosed) {
-      emit(
-        SearchSuccess(
-          results,
-          sourceFilter: _sourceFilter,
-          typeFilter: _typeFilter,
-          durationFilter: _durationFilter,
-        ),
-      );
-    }
+    emit(
+      SearchSuccess(
+        results,
+        sourceFilter: _sourceFilter,
+        typeFilter: _typeFilter,
+        durationFilter: _durationFilter,
+      ),
+    );
   }
 
   Future<void> _refreshSkippedOnReconnect() async {
     if (isClosed || _query.isEmpty || !_hasSkipped) return;
     _hasSkipped = false;
-    await _runSearch();
+    final requestId = ++_searchRequestId;
+    await _runSearch(requestId);
   }
 
   @override

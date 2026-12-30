@@ -600,6 +600,7 @@ void main() {
       expect(song['artist'], 'The Tests');
       expect(song['albumName'], 'Blue Album');
       expect(song['subtitle'], 'The Tests • Blue Album');
+      expect(song['duration_seconds'], 185);
       expect(song['thumbnails'], [
         {'url': album.coverUrl},
       ]);
@@ -619,6 +620,7 @@ void main() {
         const RemoteTrack(id: 's-9', title: 'Lonely Track'),
       );
       expect(song['subtitle'], 'Server music');
+      expect(song.containsKey('duration_seconds'), false);
       expect(song.containsKey('thumbnails'), false);
       expect(song.containsKey('artist'), false);
     });

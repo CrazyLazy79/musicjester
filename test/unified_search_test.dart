@@ -100,6 +100,22 @@ void main() {
       ]);
       expect(songsFromYouTubeSearch(const {}), isEmpty);
     });
+
+    test('converts video results and marks them as videos', () {
+      final feed = {
+        'sections': [
+          {
+            'contents': [
+              {'videoId': 'yt-video', 'title': 'Live Video'},
+            ],
+          },
+        ],
+      };
+      final videos = videosFromYouTubeSearch(feed);
+      expect(videos.single['type'], 'VIDEO');
+      expect(videos.single['videoId'], 'yt-video');
+      expect(songsFromYouTubeSearch(feed).single['type'], 'SONG');
+    });
   });
 
   group('UnifiedSearchService', () {
@@ -478,6 +494,12 @@ void main() {
       expect(searchDurationSeconds({'duration_seconds': '3:45'}), 225);
       expect(searchDurationSeconds({'duration': 90}), 90);
       expect(searchDurationSeconds({'duration': 'bad'}), isNull);
+      expect(searchDurationSeconds({'subtitle': 'Artist • Album • 4:05'}), 245);
+      expect(
+        searchDurationSeconds({'subtitle': 'Artist • 1M views • 12:00'}),
+        720,
+      );
+      expect(searchDurationSeconds({'subtitle': 'Artist • 2020'}), isNull);
       expect(searchDurationSeconds(const {}), isNull);
     });
 

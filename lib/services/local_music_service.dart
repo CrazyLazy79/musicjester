@@ -24,8 +24,15 @@ class LocalTrackInfo {
   final String? artist;
   final String? album;
   final Uint8List? picture;
+  final int? durationSeconds;
 
-  const LocalTrackInfo({this.title, this.artist, this.album, this.picture});
+  const LocalTrackInfo({
+    this.title,
+    this.artist,
+    this.album,
+    this.picture,
+    this.durationSeconds,
+  });
 }
 
 /// Reads the tags of one local audio file. Returns null when there are none.
@@ -53,11 +60,13 @@ Future<LocalTrackInfo?> readAudioTags(String path) async {
   if (tag.pictures.isNotEmpty && tag.pictures.first.bytes.isNotEmpty) {
     picture = tag.pictures.first.bytes;
   }
+  final duration = tag.duration;
   return LocalTrackInfo(
     title: tag.title,
     artist: tag.trackArtist,
     album: tag.album,
     picture: picture,
+    durationSeconds: duration != null && duration > 0 ? duration : null,
   );
 }
 
@@ -457,6 +466,7 @@ class LocalMusicService extends ChangeNotifier {
       if (artist.isNotEmpty) 'artist': artist,
       if (album.isNotEmpty) 'albumName': album,
       'subtitle': subtitle.isEmpty ? 'Unknown artist' : subtitle,
+      'duration_seconds': ?info?.durationSeconds,
       'localArtPath': ?artPath,
     };
   }

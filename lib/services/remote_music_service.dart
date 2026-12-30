@@ -786,6 +786,8 @@ class RemoteMusicService extends ChangeNotifier {
       'title': track.title,
       if (track.artist.isNotEmpty) 'artist': track.artist,
       if (track.albumName.isNotEmpty) 'albumName': track.albumName,
+      if (track.duration != null && track.duration!.inSeconds > 0)
+        'duration_seconds': track.duration!.inSeconds,
       'subtitle': details.isEmpty ? 'Server music' : details.join(' • '),
       if (cover.isNotEmpty)
         'thumbnails': [
