@@ -1,15 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ -n "${PUB_CACHE:-}" ]; then
-  PUB="$PUB_CACHE"
-elif [ -d "$HOME/.pub-cache" ]; then
-  PUB="$HOME/.pub-cache"
-elif [ -n "${LOCALAPPDATA:-}" ] && [ -d "$LOCALAPPDATA/Pub/Cache" ]; then
-  PUB="$LOCALAPPDATA/Pub/Cache"
-else
-  PUB="$HOME/.pub-cache"
-fi
+source "$(dirname "$0")/find_pub_cache.sh"
 
 python3 - "$PUB" <<'PY'
 import glob
@@ -22,8 +14,7 @@ pub = pathlib.Path(sys.argv[1])
 def patch(path, pairs, add_kotlin_plugin=False):
     p = pathlib.Path(path)
     if not p.exists():
-        print(f"missing: {p}")
-        return
+        raise SystemExit(f"patch target missing: {p}")
     text = p.read_text()
     original = text
     for old, new in pairs:
@@ -33,6 +24,14 @@ def patch(path, pairs, add_kotlin_plugin=False):
         text = text.replace(
             'plugins {\n    id("com.android.library")',
             'plugins {\n    id("com.android.library")\n    id("org.jetbrains.kotlin.android")',
+        )
+    # Fail the build if a plugin changed and the patch no longer applies.
+    missing = [new for _, new in pairs if new not in text]
+    if add_kotlin_plugin and 'id("org.jetbrains.kotlin.android")' not in text:
+        missing.append('id("org.jetbrains.kotlin.android")')
+    if missing:
+        raise SystemExit(
+            f"patch failed: {p}\n  new text not found: {missing[0][:100]!r}"
         )
     if text != original:
         p.write_text(text)

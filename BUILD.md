@@ -135,8 +135,10 @@ package and adds `vlc` as a dependency.
 - App ID: `app.musicjester.MusicJester`. Runtime: `org.freedesktop.Platform//26.08`.
 - Modules: `mpv` with `libmpv` (plus luajit, libass, uchardet, libplacebo), the Flutter 3.50.3 SDK (`flatpak/flutter-sdk-3.50.3.json`), and the app.
 - Flathub has no Flutter SDK extension, so the Flutter SDK is a pinned module that uses the `org.freedesktop.Sdk.Extension.llvm22` extension for clang.
-- `flatpak/pubspec-sources.json` holds all pub packages from `pubspec.lock` for offline builds. Regenerate it after a dependency change.
-- The script needs `flatpak-builder` or `org.flatpak.Builder`. It writes `dist/music-jester-<version>-x86_64.flatpak`.
+- `flatpak/pubspec-sources.json` holds all pub packages from `pubspec.lock` and the Flutter tool's `flutter_tools/pubspec.lock` for offline builds.
+- After a dependency change, run `python3 tool/update_flatpak_sources.py`. It rebuilds `pubspec-sources.json` and updates the mimalloc and audiotags URL and SHA-256 in the manifest from the plugin files in the pub cache. Add `--check` to test without writing. It needs PyYAML and the Flutter SDK (`FLUTTER_ROOT` or `flutter` on `PATH`).
+- The Flatpak app ID is `app.musicjester.MusicJester`, the same as the Linux package name and the desktop file.
+- The script needs `flatpak-builder` or `org.flatpak.Builder`. It clears `repo/` and writes `dist/music-jester-v<version>-x86_64.flatpak`.
 
 ## Windows build
 
@@ -145,6 +147,7 @@ bash tool/build_windows.sh
 ```
 
 - The Windows runner is in `windows/`. The app is 64-bit (`music-jester.exe`).
+- `tool/build_windows.sh` finds the audiotags plugin in the pub cache, reads its version from the plugin's `CMakeLists.txt`, downloads `windows.tar.gz` and unpacks the DLL before the build.
 - Zip `build/windows/x64/runner/Release` to share it.
 - CI builds it on `windows-latest` and adds `music-jester-v<version>-windows-x64.zip` to each release.
 

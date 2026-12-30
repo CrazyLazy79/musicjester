@@ -13,7 +13,9 @@ finish-args:
   - --socket=pulseaudio
   - --share=network
   - --device=dri
-  - --filesystem=home:ro
+  - --filesystem=xdg-music:ro
+  - --filesystem=xdg-download:ro
+  - --filesystem=xdg-pictures:ro
   - --talk-name=org.freedesktop.Notifications
   - --talk-name=org.freedesktop.secrets
   - --system-talk-name=org.freedesktop.NetworkManager
@@ -96,8 +98,13 @@ modules:
     build-commands:
       - setup-flutter.sh
       - bash tool/patch_plugins.sh
+      - cp audiotags-linux.tar.gz "$PUB_CACHE"/hosted/pub.dev/audiotags-*/linux/linux.tar.gz
       - flutter build linux --release --no-pub
       - cp -a ${BUNDLE_PATH}/bundle/. /app/bin/
+      - >-
+        sed -i "s|<release version=\"[^\"]*\"|<release version=\"$(sed -n
+        's/^version: \([^+]*\).*/\1/p' pubspec.yaml)\"|"
+        flatpak/app.musicjester.MusicJester.metainfo.xml
       - install -Dm644 flatpak/app.musicjester.MusicJester.desktop /app/share/applications/${FLATPAK_ID}.desktop
       - install -Dm644 flatpak/app.musicjester.MusicJester.metainfo.xml /app/share/metainfo/${FLATPAK_ID}.metainfo.xml
       - install -Dm644 assets/images/icon_512.png /app/share/icons/hicolor/512x512/apps/${FLATPAK_ID}.png
@@ -107,6 +114,9 @@ modules:
         path: ..
         skip:
           - .git
+          - .secrets
+          - .env
+          - .fvm
           - .dart_tool
           - .flatpak-builder
           - .github
@@ -127,14 +137,17 @@ modules:
       - pubspec-sources.json
       # media_kit_libs_linux downloads mimalloc during the CMake step. Give it
       # the archive ahead of time, because the build sandbox has no network.
+      # tool/update_flatpak_sources.py updates this URL and hash from the plugin.
       - type: file
         url: https://github.com/microsoft/mimalloc/archive/refs/tags/v2.1.2.tar.gz
         sha256: 2b1bff6f717f9725c70bf8d79e4786da13de8a270059e4ba0bdd262ae7be46eb
         dest: build/linux/x64/release
         dest-filename: mimalloc-2.1.2.tar.gz
       # audiotags downloads its prebuilt Linux library during the CMake step.
+      # The build copies this file into the pub cache before flutter build.
+      # tool/update_flatpak_sources.py updates this URL and hash from the plugin.
       - type: file
         url: https://github.com/erikas-taroza/audiotags/releases/download/v1.4.5/linux.tar.gz
         sha256: 7a3863d55abb696a10d9d23e8b8fe060b56479a619c283d07bf17b35b05d33b3
-        dest: .pub-cache/hosted/pub.dev/audiotags-1.4.5/linux
-        dest-filename: linux.tar.gz
+        dest: .
+        dest-filename: audiotags-linux.tar.gz

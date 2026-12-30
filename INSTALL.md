@@ -5,7 +5,7 @@
 
 ## Linux Mint (64-bit)
 
-[Download the Debian package](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester7/music-jester_2.0.18-jester7_amd64.deb) and install it:
+[Download the Debian package](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester_2.0.18-jester7_amd64.deb) and install it:
 
 ```sh
 sudo apt install ./music-jester_2.0.18-jester7_amd64.deb
@@ -31,33 +31,34 @@ sudo apt remove music-jester
 
 ## Flatpak (Linux, 64-bit)
 
-[Download the Flatpak bundle](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester7/music-jester-v2.0.18-jester7-x86_64.flatpak) and install it:
+[Download the Flatpak bundle](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester-v2.0.18-jester8-x86_64.flatpak) and install it:
 
 ```sh
-flatpak install --user ./music-jester-v2.0.18-jester7-x86_64.flatpak
+flatpak install --user ./music-jester-v2.0.18-jester8-x86_64.flatpak
 flatpak run app.musicjester.MusicJester
 ```
 
 - Flatpak app ID: `app.musicjester.MusicJester`
 - It uses the Flathub runtime `org.freedesktop.Platform//26.08`.
-- It can read your home folder to scan local music. Downloads and settings stay in the app's own data folder.
+- It can read your Music, Downloads and Pictures folders (read-only) to scan local music. Downloads and settings stay in the app's own data folder.
+- "Play in VLC" is hidden in the Flatpak build, because the sandbox has no VLC.
 
 Flatpak SHA-256:
 `feb299f552646b5cc87021772680bf9dae1381f857e0348be7a6d243366d6b4a`
 
 ## Windows (64-bit)
 
-[Download the Windows ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester7/music-jester-v2.0.18-jester7-windows-x64.zip). Unzip the whole folder and run `music-jester.exe` inside it. The file is not signed, so Windows SmartScreen may show a warning.
+[Download the Windows ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester-v2.0.18-jester8-windows-x64.zip). Unzip the whole folder and run `music-jester.exe` inside it. The file is not signed, so Windows SmartScreen may show a warning.
 
 Windows ZIP SHA-256:
 `d18a4c3eb85723f01d4d1f4f787809f93b68da9eef10bfc9f623dd13a7df8fd7`
 
 ## Android (arm64)
 
-[Download the Android APK](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester7/music-jester-v2.0.18-jester7-arm64-v8a.apk). It is built from source and signed with the Music Jester release key:
+[Download the Android APK](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester-v2.0.18-jester8-arm64-v8a.apk). It is built from source and signed with the Music Jester release key:
 
 ```sh
-adb install music-jester-v2.0.18-jester7-arm64-v8a.apk
+adb install music-jester-v2.0.18-jester8-arm64-v8a.apk
 ```
 
 - Package ID: `app.musicjester`

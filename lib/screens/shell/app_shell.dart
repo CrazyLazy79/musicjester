@@ -46,11 +46,14 @@ class _AppShellState extends State<AppShell> {
     if (!Platform.isAndroid && !Platform.isIOS) {
       HardwareKeyboard.instance.addHandler(_onDesktopKey);
     }
-    final mediaPlayer = GetIt.I<MediaPlayer>();
-    mediaPlayer.addListener(_onMediaPlayerChanged);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _maybeOfferSavedPlayback();
-    });
+    // Android has no startup playback popup. Saved queues stay in Settings.
+    if (!Platform.isAndroid) {
+      final mediaPlayer = GetIt.I<MediaPlayer>();
+      mediaPlayer.addListener(_onMediaPlayerChanged);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _maybeOfferSavedPlayback();
+      });
+    }
   }
 
   bool _isEditingText() {
@@ -99,8 +102,7 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _maybeOfferSavedPlayback() {
-    // No startup popup on Android. Saved queues stay under Settings > Player.
-    if (!mounted || _resumePromptShown || Platform.isAndroid) return;
+    if (!mounted || _resumePromptShown) return;
     final mediaPlayer = GetIt.I<MediaPlayer>();
     if (mediaPlayer.pendingSavedPlaybacks.isEmpty) return;
     _resumePromptShown = true;

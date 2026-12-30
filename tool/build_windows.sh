@@ -10,22 +10,24 @@ bash tool/patch_plugins.sh
 # audiotags downloads its Windows DLL during the CMake step. Do it here
 # instead, because CMake cannot extract the archive through the plugin
 # symlink folder.
-if [ -n "${PUB_CACHE:-}" ]; then
-  PUB="$PUB_CACHE"
-elif [ -d "$HOME/.pub-cache" ]; then
-  PUB="$HOME/.pub-cache"
-elif [ -n "${LOCALAPPDATA:-}" ] && [ -d "$LOCALAPPDATA/Pub/Cache" ]; then
-  PUB="$LOCALAPPDATA/Pub/Cache"
-else
-  PUB="$HOME/.pub-cache"
-fi
-AUDIOTAGS="$PUB/hosted/pub.dev/audiotags-1.4.5/windows"
-if [ -d "$AUDIOTAGS" ] && [ ! -f "$AUDIOTAGS/audiotags.dll" ]; then
-  if [ ! -f "$AUDIOTAGS/windows.tar.gz" ]; then
-    curl -fL -o "$AUDIOTAGS/windows.tar.gz" \
-      "https://github.com/erikas-taroza/audiotags/releases/download/v1.4.5/windows.tar.gz"
+source "$(dirname "$0")/find_pub_cache.sh"
+AUDIOTAGS_DIR=""
+for dir in "$PUB"/hosted/pub.dev/audiotags-*; do
+  if [ -d "$dir/windows" ]; then
+    AUDIOTAGS_DIR="$dir/windows"
   fi
-  (cd "$AUDIOTAGS" && tar -xzf windows.tar.gz)
+done
+if [ -n "$AUDIOTAGS_DIR" ] && [ ! -f "$AUDIOTAGS_DIR/audiotags.dll" ]; then
+  VERSION="$(sed -n 's/^set(Version "\(.*\)")$/\1/p' "$AUDIOTAGS_DIR/CMakeLists.txt")"
+  if [ -z "$VERSION" ]; then
+    echo "Could not read the audiotags version from $AUDIOTAGS_DIR/CMakeLists.txt" >&2
+    exit 1
+  fi
+  if [ ! -f "$AUDIOTAGS_DIR/windows.tar.gz" ]; then
+    curl -fL -o "$AUDIOTAGS_DIR/windows.tar.gz" \
+      "https://github.com/erikas-taroza/audiotags/releases/download/v${VERSION}/windows.tar.gz"
+  fi
+  (cd "$AUDIOTAGS_DIR" && tar -xzf windows.tar.gz)
 fi
 
 "$FLUTTER_BIN" build windows --release

@@ -8,12 +8,14 @@ void main() {
         version: '2.0.18-jester7',
         buildNumber: '2226',
         platform: 'android',
+        device: 'Google Pixel 8, Android 15 (SDK 35)',
         osVersion: 'Android 15',
         log: '2026-12-30 [playback] first\n2026-12-30 [playback] second\n',
       );
       expect(text, contains('Music Jester 2.0.18-jester7'));
       expect(text, contains('Build: 2226'));
       expect(text, contains('Platform: android'));
+      expect(text, contains('Device: Google Pixel 8, Android 15 (SDK 35)'));
       expect(text, contains('OS: Android 15'));
       expect(text, contains('last 2 of 2'));
       expect(text, contains('first'));
@@ -26,7 +28,8 @@ void main() {
         version: '1.0',
         buildNumber: '',
         platform: 'linux',
-        osVersion: 'Linux',
+        device: 'Linux Mint 22',
+        osVersion: 'Linux 6.8',
         log: log,
         maxLines: 3,
       );
@@ -42,6 +45,7 @@ void main() {
         version: '1.0',
         buildNumber: '1',
         platform: 'android',
+        device: 'Pixel 8',
         osVersion: 'Android',
         log: '\n  \n',
       );

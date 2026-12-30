@@ -57,7 +57,7 @@ class LibraryService extends ChangeNotifier {
     if (title.trim().isEmpty) {
       return "Playlist name can't be empty";
     }
-    await _box.put("CSTMPL${DateTime.now().millisecondsSinceEpoch}", {
+    await _box.put(_newPlaylistId(), {
       'title': title,
       'iconId': iconId,
       'isPredefined': false,
@@ -72,8 +72,18 @@ class LibraryService extends ChangeNotifier {
     }
   }
 
+  /// Builds a playlist key that is not used yet. Two playlists made in the
+  /// same millisecond must not overwrite each other.
+  String _newPlaylistId() {
+    var stamp = DateTime.now().millisecondsSinceEpoch;
+    while (_box.containsKey('CSTMPL$stamp')) {
+      stamp++;
+    }
+    return 'CSTMPL$stamp';
+  }
+
   Future<String> createPlaylistFromSongs(String title, List songs) async {
-    final id = "CSTMPL${DateTime.now().millisecondsSinceEpoch}";
+    final id = _newPlaylistId();
     await _box.put(id, {
       'title': title.trim().isEmpty ? 'Imported Playlist' : title.trim(),
       'iconId': 'musicNoteList',
@@ -200,7 +210,7 @@ class LibraryService extends ChangeNotifier {
   Future<String> duplicatePlaylist(String playlistId) async {
     Map? playlist = await _box.get(playlistId);
     if (playlist == null) return 'Playlist does not exist';
-    await _box.put('CSTMPL${DateTime.now().millisecondsSinceEpoch}', {
+    await _box.put(_newPlaylistId(), {
       'title': '${playlist['title']} (Copy)',
       'iconId': playlist['iconId'] ?? 'musicNoteList',
       'isPredefined': false,

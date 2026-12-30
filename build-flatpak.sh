@@ -7,7 +7,7 @@ MANIFEST="flatpak/${APP_ID}.yml"
 VERSION="$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)"
 BUILD_DIR="build-dir"
 REPO_DIR="repo"
-OUT_FILE="dist/music-jester-${VERSION}-x86_64.flatpak"
+OUT_FILE="dist/music-jester-v${VERSION}-x86_64.flatpak"
 
 if command -v flatpak-builder >/dev/null 2>&1; then
   FB=(flatpak-builder)
@@ -21,6 +21,8 @@ else
 fi
 
 echo "Building Flatpak ${APP_ID} ${VERSION}"
+# Start with a clean repo so old builds do not pile up.
+rm -rf "$REPO_DIR"
 "${FB[@]}" --force-clean --disable-rofiles-fuse --repo="$REPO_DIR" "$BUILD_DIR" "$MANIFEST"
 
 mkdir -p dist

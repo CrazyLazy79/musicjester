@@ -10,7 +10,9 @@ import 'package:gyawun/services/yt_audio_stream.dart';
 class VlcPlayerService {
   static Process? _process;
 
-  static bool get isSupported => Platform.isLinux;
+  /// Flatpak has no VLC inside the sandbox, so the option is hidden there.
+  static bool get isSupported =>
+      Platform.isLinux && Platform.environment['FLATPAK_ID'] == null;
 
   static bool get isInstalled {
     if (!isSupported) return false;

@@ -626,7 +626,7 @@ class NameAndControls extends StatelessWidget {
                   children: [
                     if (song != null &&
                         songSourceOf(song!.extras).supportsVlc &&
-                        Platform.isLinux &&
+                        VlcPlayerService.isSupported &&
                         VlcPlayerService.isInstalled)
                       Tooltip(
                         message: 'Play in VLC',
