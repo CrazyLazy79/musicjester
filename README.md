@@ -30,7 +30,7 @@ It is a fork of [Gyawun Music](https://github.com/sheikhhaziq/gyawun_music) by S
 | **Free Music** | **Radio** |
 | ![Free Music](docs/screenshots/free-music.png) | ![Radio](docs/screenshots/radio.png) |
 
-These screenshots show the Linux desktop build in the dark theme. The Android build uses the same layout.
+These screenshots come from the Linux build, so Android may look a little different on small screens.
 
 ## 🚀 Features
 
