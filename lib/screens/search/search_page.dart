@@ -9,42 +9,35 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gyawun/core/utils/service_locator.dart';
 import 'package:gyawun/core/widgets/library_tile.dart';
+import 'package:gyawun/generated/l10n.dart';
 import 'package:gyawun/screens/search/cubit/search_cubit.dart';
+import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/services/unified_search_service.dart';
+import 'package:gyawun/utils/adaptive_widgets/adaptive_widgets.dart';
+import 'package:gyawun/utils/bottom_modals.dart';
 import 'package:gyawun/utils/song_thumbnail.dart';
 import 'package:loading_indicator_m3e/loading_indicator_m3e.dart';
 
-import 'package:gyawun/generated/l10n.dart';
-import 'package:gyawun/services/media_player.dart';
-import 'package:gyawun/utils/adaptive_widgets/adaptive_widgets.dart';
-import 'package:gyawun/utils/bottom_modals.dart';
-import 'package:gyawun/core/widgets/tiles/section_list_tile.dart';
-
 class SearchPage extends StatelessWidget {
-  const SearchPage({super.key, this.endpoint, this.isMore = false});
-  final Map<String, dynamic>? endpoint;
-  final bool isMore;
+  const SearchPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => SearchCubit(sl(), endpoint: endpoint),
-      child: _SearchPage(title: endpoint?['query'], isMore: isMore),
+      create: (_) => SearchCubit(sl()),
+      child: const _SearchPage(),
     );
   }
 }
 
 class _SearchPage extends StatefulWidget {
-  const _SearchPage({this.title, this.isMore = false});
-  final String? title;
-  final bool isMore;
+  const _SearchPage();
 
   @override
   State<_SearchPage> createState() => _SearchPageState();
 }
 
 class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
-  late ScrollController _scrollController;
   final TextEditingController _textEditingController = TextEditingController();
   final SuggestionsController _suggestionsController = SuggestionsController();
   final FocusNode _focusNode = FocusNode();
@@ -52,8 +45,6 @@ class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    _scrollController = ScrollController();
-    _scrollController.addListener(_scrollListener);
     WidgetsBinding.instance.addObserver(this);
     _focusNode.requestFocus();
   }
@@ -61,7 +52,6 @@ class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _scrollController.dispose();
     _textEditingController.dispose();
     _suggestionsController.dispose();
     _focusNode.dispose();
@@ -77,13 +67,6 @@ class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
           _suggestionsController.resize();
         }
       });
-    }
-  }
-
-  Future<void> _scrollListener() async {
-    if (_scrollController.position.pixels ==
-        _scrollController.position.maxScrollExtent) {
-      await context.read<SearchCubit>().fetchNext();
     }
   }
 
@@ -129,109 +112,102 @@ class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
         child: LayoutBuilder(
           builder: (context, constraints) {
             return AdaptiveAppBar(
-              title: widget.title != null
-                  ? Text(widget.title!)
-                  : Material(
-                      color: Colors.transparent,
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: TypeAheadField(
-                              focusNode: _focusNode,
-                              controller: _textEditingController,
-                              suggestionsController: _suggestionsController,
-                              suggestionsCallback: (query) => context
-                                  .read<SearchCubit>()
-                                  .getSuggestions(query),
-                              loadingBuilder: (context) => Container(
-                                height: 60,
-                                alignment: Alignment.center,
-                                child: ExpressiveLoadingIndicator(),
-                              ),
-                              builder: (context, controller, focusNode) {
-                                return AdaptiveTextField(
-                                  focusNode: focusNode,
-                                  controller: controller,
-                                  onSubmitted: onSubmit,
-                                  keyboardType: TextInputType.text,
-                                  maxLines: 1,
-                                  autofocus: true,
-                                  textInputAction: TextInputAction.search,
-                                  fillColor: Theme.of(
-                                    context,
-                                  ).colorScheme.surfaceContainer,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    vertical: 2,
-                                    horizontal: 8,
-                                  ),
-                                  borderRadius: BorderRadius.circular(
-                                    Platform.isWindows ? 4.0 : 35,
-                                  ),
-                                  hintText: S.of(context).Search_Gyawun,
-                                  prefix: constraints.maxWidth > 400
-                                      ? null
-                                      : const AdaptiveBackButton(),
-                                  suffix: GestureDetector(
-                                    onTap: () {
-                                      setState(() {
-                                        _textEditingController.text = '';
-                                      });
-                                    },
-                                    child: const Icon(
-                                      FluentIcons.dismiss_24_filled,
-                                    ),
-                                  ),
-                                );
-                              },
-                              decorationBuilder: (context, child) {
-                                if (Platform.isWindows) {
-                                  return Ink(
-                                    padding: EdgeInsets.zero,
-                                    decoration: BoxDecoration(
-                                      color: AdaptiveTheme.of(
-                                        context,
-                                      ).inactiveBackgroundColor,
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: child,
-                                  );
-                                } else {
-                                  return Material(
-                                    elevation: 5,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.surfaceContainerLowest,
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: child,
-                                  );
-                                }
-                              },
-                              itemBuilder: (context, value) {
-                                if (value['type'] == 'TEXT') {
-                                  return AdaptiveListTile(
-                                    leading: value['isHistory'] != null
-                                        ? const Icon(Icons.history)
-                                        : null,
-                                    title: Text(value['query']),
-                                    onTap: () {
-                                      setState(() {
-                                        _textEditingController.text =
-                                            value['query'];
-                                      });
-                                      onSubmit(value['query']);
-                                    },
-                                  );
-                                }
-                                return _SearchListTile(item: value);
-                              },
-                              onSelected: (value) => (),
-                              hideOnEmpty: true,
+              title: Material(
+                color: Colors.transparent,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TypeAheadField(
+                        focusNode: _focusNode,
+                        controller: _textEditingController,
+                        suggestionsController: _suggestionsController,
+                        suggestionsCallback: (query) =>
+                            context.read<SearchCubit>().getSuggestions(query),
+                        loadingBuilder: (context) => Container(
+                          height: 60,
+                          alignment: Alignment.center,
+                          child: ExpressiveLoadingIndicator(),
+                        ),
+                        builder: (context, controller, focusNode) {
+                          return AdaptiveTextField(
+                            focusNode: focusNode,
+                            controller: controller,
+                            onSubmitted: onSubmit,
+                            keyboardType: TextInputType.text,
+                            maxLines: 1,
+                            autofocus: true,
+                            textInputAction: TextInputAction.search,
+                            fillColor: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainer,
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 2,
+                              horizontal: 8,
                             ),
-                          ),
-                        ],
+                            borderRadius: BorderRadius.circular(
+                              Platform.isWindows ? 4.0 : 35,
+                            ),
+                            hintText: S.of(context).Search_Gyawun,
+                            prefix: constraints.maxWidth > 400
+                                ? null
+                                : const AdaptiveBackButton(),
+                            suffix: GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _textEditingController.text = '';
+                                });
+                              },
+                              child: const Icon(FluentIcons.dismiss_24_filled),
+                            ),
+                          );
+                        },
+                        decorationBuilder: (context, child) {
+                          if (Platform.isWindows) {
+                            return Ink(
+                              padding: EdgeInsets.zero,
+                              decoration: BoxDecoration(
+                                color: AdaptiveTheme.of(
+                                  context,
+                                ).inactiveBackgroundColor,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: child,
+                            );
+                          }
+                          return Material(
+                            elevation: 5,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerLowest,
+                            borderRadius: BorderRadius.circular(10),
+                            child: child,
+                          );
+                        },
+                        itemBuilder: (context, value) {
+                          if (value['type'] == 'TEXT') {
+                            return AdaptiveListTile(
+                              leading: value['isHistory'] != null
+                                  ? const Icon(Icons.history)
+                                  : null,
+                              title: Text(value['query']),
+                              onTap: () {
+                                setState(() {
+                                  _textEditingController.text = value['query'];
+                                });
+                                onSubmit(value['query']);
+                              },
+                            );
+                          }
+                          return _SearchListTile(item: value);
+                        },
+                        onSelected: (value) => (),
+                        hideOnEmpty: true,
                       ),
                     ),
-              automaticallyImplyLeading: (constraints.maxWidth <= 400)
+                  ],
+                ),
+              ),
+              automaticallyImplyLeading: constraints.maxWidth <= 400
                   ? false
                   : true,
             );
@@ -240,59 +216,17 @@ class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
       ),
       body: Column(
         children: [
-          if (widget.title == null) _sourceChips(context),
+          _sourceChips(context),
           Expanded(
             child: BlocBuilder<SearchCubit, SearchState>(
               builder: (context, state) {
-                switch (state) {
-                  case SearchInitial():
-                    return SizedBox.shrink();
-                  case SearchLoading():
-                    return Center(child: LoadingIndicatorM3E());
-                  case SearchError():
-                    return Center(child: Text(state.message ?? ''));
-                  case SearchSuccess():
-                    return SingleChildScrollView(
-                      controller: _scrollController,
-                      child: Center(
-                        child: Container(
-                          constraints: const BoxConstraints(maxWidth: 1000),
-                          padding: const EdgeInsets.all(8),
-                          child: Column(
-                            children: [
-                              ...state.sections.asMap().entries.map((entry) {
-                                int index = entry.key;
-                                var section = entry.value;
-                                if (Platform.isWindows) {
-                                  return Center(
-                                    child: Adaptivecard(
-                                      borderRadius: BorderRadius.circular(8),
-                                      child: _SearchSectionItem(
-                                        section: section,
-                                        isFirst: index == 0,
-                                        isMore: widget.isMore,
-                                      ),
-                                    ),
-                                  );
-                                }
-                                return _SearchSectionItem(
-                                  section: section,
-                                  isFirst: index == 0,
-                                  isMore: widget.isMore,
-                                );
-                              }),
-                              if (state.loadingMore)
-                                const Center(
-                                  child: ExpressiveLoadingIndicator(),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  case UnifiedSearchSuccess():
-                    return _UnifiedResultsView(state: state);
-                }
+                return switch (state) {
+                  SearchInitial() => const SizedBox.shrink(),
+                  SearchLoading() => const Center(child: LoadingIndicatorM3E()),
+                  SearchSuccess() => _UnifiedResultsView(
+                    results: state.results,
+                  ),
+                };
               },
             ),
           ),
@@ -303,8 +237,8 @@ class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
 }
 
 class _UnifiedResultsView extends StatelessWidget {
-  const _UnifiedResultsView({required this.state});
-  final UnifiedSearchSuccess state;
+  const _UnifiedResultsView({required this.results});
+  final UnifiedSearchResults results;
 
   @override
   Widget build(BuildContext context) {
@@ -315,8 +249,8 @@ class _UnifiedResultsView extends StatelessWidget {
     final blocks = <Widget>[];
     for (final source in SearchSource.values) {
       if (!enabled.contains(source)) continue;
-      final items = state.results.itemsFor(source);
-      final error = state.results.errorFor(source);
+      final items = results.itemsFor(source);
+      final error = results.errorFor(source);
       if (items.isEmpty && error == null) continue;
       blocks.add(
         Padding(
@@ -342,21 +276,15 @@ class _UnifiedResultsView extends StatelessWidget {
                   child: Text(error),
                 )
               else
-                ...List.generate(items.length, (index) {
-                  final item = items[index];
-                  return Padding(
+                ...items.map(
+                  (item) => Padding(
                     padding: const EdgeInsets.symmetric(
                       vertical: 1,
                       horizontal: 4,
                     ),
-                    child: _UnifiedSongTile(
-                      item: item,
-                      source: source,
-                      isFirst: index == 0,
-                      isLast: index == items.length - 1,
-                    ),
-                  );
-                }),
+                    child: _UnifiedSongTile(item: item, source: source),
+                  ),
+                ),
             ],
           ),
         ),
@@ -378,32 +306,16 @@ class _UnifiedResultsView extends StatelessWidget {
 }
 
 class _UnifiedSongTile extends StatelessWidget {
-  const _UnifiedSongTile({
-    required this.item,
-    required this.source,
-    this.isFirst = false,
-    this.isLast = false,
-  });
+  const _UnifiedSongTile({required this.item, required this.source});
 
   final Map<String, dynamic> item;
   final SearchSource source;
-  final bool isFirst;
-  final bool isLast;
 
   bool get _showStreamingMenu =>
       source == SearchSource.streaming && item['videoId'] != null;
 
   void _openStreamingMenu(BuildContext context) {
-    if (!_showStreamingMenu) return;
-    Modals.showSongBottomModal(context, item);
-  }
-
-  Future<void> _onTap(BuildContext context) async {
-    if (item['endpoint'] != null && item['videoId'] == null) {
-      context.push('/browse', extra: {'endpoint': item['endpoint']});
-      return;
-    }
-    await GetIt.I<MediaPlayer>().playSong(Map<String, dynamic>.from(item));
+    if (_showStreamingMenu) Modals.showSongBottomModal(context, item);
   }
 
   String _subtitleText() {
@@ -426,7 +338,9 @@ class _UnifiedSongTile extends StatelessWidget {
     final theme = Theme.of(context);
     final subtitle = _subtitleText();
     return LibraryTile(
-      onTap: () => _onTap(context),
+      onTap: () async {
+        await GetIt.I<MediaPlayer>().playSong(Map<String, dynamic>.from(item));
+      },
       onLongPress: _showStreamingMenu
           ? () => _openStreamingMenu(context)
           : null,
@@ -467,81 +381,6 @@ class _UnifiedSongTile extends StatelessWidget {
               icon: const Icon(FluentIcons.more_vertical_24_filled),
             )
           : null,
-      isFirst: isFirst,
-      isLast: isLast,
-    );
-  }
-}
-
-class _SearchSectionItem extends StatelessWidget {
-  const _SearchSectionItem({
-    required this.section,
-    this.isFirst = false,
-    this.isMore = false,
-  });
-  final Map<String, dynamic> section;
-  final bool isFirst;
-  final bool isMore;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8.0),
-      child: Column(
-        children: [
-          if (!isMore)
-            AdaptiveListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                vertical: 4,
-                horizontal: 4,
-              ),
-              title: Text(
-                section['title'] ?? isFirst
-                    ? S().Top_Results
-                    : S().Other_Results,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 22,
-                ),
-              ),
-              trailing: section['trailing']?['text'] != null
-                  ? Padding(
-                      padding: EdgeInsets.symmetric(
-                        vertical: Platform.isAndroid ? 12 : 0,
-                      ),
-                      child: AdaptiveOutlinedButton(
-                        onPressed: () {
-                          context.push(
-                            '/search',
-                            extra: {
-                              'endpoint': section['trailing']['endpoint'],
-                              'isMore': true,
-                            },
-                          );
-                        },
-                        child: Text(
-                          section['trailing']['text'],
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ),
-                    )
-                  : null,
-            ),
-          ...section['contents'].asMap().entries.map((entry) {
-            int index = entry.key;
-            var item = entry.value;
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 1, horizontal: 4),
-              child: SectionListTile(
-                item: item,
-                isFirst: index == 0,
-                isLast: index == section['contents'].length - 1,
-              ),
-            );
-          }).toList(),
-        ],
-      ),
     );
   }
 }
@@ -549,6 +388,7 @@ class _SearchSectionItem extends StatelessWidget {
 class _SearchListTile extends StatelessWidget {
   const _SearchListTile({required this.item});
   final Map item;
+
   @override
   Widget build(BuildContext context) {
     return AdaptiveListTile(
@@ -562,7 +402,7 @@ class _SearchListTile extends StatelessWidget {
       onTap: () async {
         if (item['videoId'] != null) {
           await GetIt.I<MediaPlayer>().playSong(Map.from(item));
-        } else if (item['endpoint'] != null && item['videoId'] == null) {
+        } else if (item['endpoint'] != null) {
           context.push('/browse', extra: {'endpoint': item['endpoint']});
         }
       },
