@@ -37,7 +37,7 @@ Music Jester is in beta. Some features may not work or may change. Keep a backup
 - **Windows check:** the Windows ZIP comes from CI. It still needs a test on a real Windows PC.
 - **Phone check of the new build:** `v2.0.18-jester8` still needs a test on a real phone to confirm faster song start and Share logs. No phone was connected when the Linux checks ran. The APK was checked: package `app.musicjester`, version `2.0.18-jester8` (`2227`), arm64.
 - **Windows installer check:** download and run `music-jester-v2.0.18-jester9-windows-x64-setup.exe` on a Windows PC. Check the shortcut, the uninstall entry and that the app starts.
-- **Windows installer signing:** the installer is unsigned, so SmartScreen may show a warning. Signing steps and options are in `BUILD.md` (Windows code signing). SignPath Foundation is free for open-source projects and is the first option to try.
+- **Windows installer signing:** the installer is unsigned, so SmartScreen may show a warning. Signing is not set up yet. The optional CI step and signing options are in [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md`. SignPath Foundation is free for open-source projects and is the first option to try.
 
 ## How to send feedback
 

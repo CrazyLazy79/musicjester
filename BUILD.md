@@ -170,7 +170,7 @@ bash tool/build_windows.sh
 
 ## Windows code signing
 
-Current state: the Windows installer and `music-jester.exe` are **not signed** unless SignPath is set up for the repository. The `windows` job in `.github/workflows/build.yml` has an optional SignPath signing step. It runs only when the secret `SIGNPATH_API_TOKEN` and the repository variable `SIGNPATH_ORGANIZATION_ID` are set. Without them the job skips signing and uploads the unsigned installer as before. Windows SmartScreen can show "Windows protected your PC" because the file has no trusted publisher yet. Signing the installer is the fix.
+Current state: SignPath signing is not set up yet. The Windows installer and `music-jester.exe` are **not signed**. The `windows` job in `.github/workflows/build.yml` has optional SignPath signing steps that wait for this setup. They run only when the secret `SIGNPATH_API_TOKEN` and the repository variable `SIGNPATH_ORGANIZATION_ID` are set. Without them the job skips signing and uploads the unsigned installer as before. Windows SmartScreen can show "Windows protected your PC" because the file has no trusted publisher yet. Signing the installer is the fix.
 
 ### What signing does
 
