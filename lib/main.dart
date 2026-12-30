@@ -108,6 +108,11 @@ void main() async {
   ]);
 
   SettingsManager settingsManager = await SettingsManager.create();
+  if (Platform.isWindows || Platform.isLinux) {
+    // Gapless playback on desktop uses libmpv's playlist prefetch. The player
+    // reads this value when it is created, so a change applies after restart.
+    JustAudioMediaKit.prefetchPlaylist = settingsManager.gaplessPlayback;
+  }
   GetIt.I.registerSingleton<SettingsManager>(settingsManager);
   GetIt.I.registerSingleton<RadioService>(
     RadioService(

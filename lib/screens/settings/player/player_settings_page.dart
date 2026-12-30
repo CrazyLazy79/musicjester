@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -7,6 +9,7 @@ import 'package:gyawun/core/widgets/expressive_list_group.dart';
 import 'package:gyawun/core/widgets/expressive_list_tile.dart';
 import 'package:gyawun/core/widgets/expressive_switch_list_tile.dart';
 import 'package:gyawun/screens/settings/widgets/color_icon.dart';
+import 'package:gyawun/services/crossfade.dart';
 
 import '../../../generated/l10n.dart';
 import '../../../utils/saved_playback_dialog.dart';
@@ -59,6 +62,52 @@ class PlayerSettingsPage extends StatelessWidget {
                                   .read<PlayerSettingsCubit>()
                                   .setSkipSilence(value);
                             },
+                          ),
+                          if (!Platform.isAndroid)
+                            ExpressiveSwitchListTile(
+                              title: const Text('Gapless playback'),
+                              subtitle: const Text(
+                                'No gap between songs. Applies after restart.',
+                              ),
+                              leading: const SettingsColorIcon(
+                                icon: Icons.all_inclusive,
+                              ),
+                              value: s.gaplessPlayback,
+                              onChanged: (value) {
+                                context
+                                    .read<PlayerSettingsCubit>()
+                                    .setGaplessPlayback(value);
+                              },
+                            ),
+                          ExpressiveListTile(
+                            title: const Text('Crossfade'),
+                            subtitle: const Text(
+                              'Fade out the end of a song and fade in the next one',
+                            ),
+                            leading: const SettingsColorIcon(
+                              icon: Icons.swap_horiz,
+                            ),
+                            trailing: DropdownButton<int>(
+                              value: s.crossfadeSeconds,
+                              underline: const SizedBox.shrink(),
+                              items: [
+                                for (final seconds in crossfadeOptions)
+                                  DropdownMenuItem(
+                                    value: seconds,
+                                    child: Text(
+                                      seconds == 0
+                                          ? 'Off'
+                                          : '$seconds seconds',
+                                    ),
+                                  ),
+                              ],
+                              onChanged: (value) {
+                                if (value == null) return;
+                                context
+                                    .read<PlayerSettingsCubit>()
+                                    .setCrossfadeSeconds(value);
+                              },
+                            ),
                           ),
                           ExpressiveListTile(
                             title: const Text('Saved queues'),

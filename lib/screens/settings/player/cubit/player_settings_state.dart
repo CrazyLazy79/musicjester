@@ -7,8 +7,12 @@ sealed class PlayerSettingsState {
 
 class PlayerSettingsLoaded extends PlayerSettingsState {
   final bool skipSilence;
+  final bool gaplessPlayback;
+  final int crossfadeSeconds;
 
   const PlayerSettingsLoaded({
     required this.skipSilence,
+    required this.gaplessPlayback,
+    required this.crossfadeSeconds,
   });
 }

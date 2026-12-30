@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gyawun/services/crossfade.dart';
 import 'package:gyawun/services/file_storage.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
@@ -22,6 +23,8 @@ class SettingsManager extends ChangeNotifier {
   AudioQuality _streamingQuality = AudioQuality.high;
   AudioQuality _downloadQuality = AudioQuality.high;
   bool _skipSilence = false;
+  bool _gaplessPlayback = true;
+  int _crossfadeSeconds = 0;
   Color? _accentColor;
   bool _amoledBlack = true;
   bool _dynamicColors = false;
@@ -56,6 +59,8 @@ class SettingsManager extends ChangeNotifier {
   AudioQuality get streamingQuality => _streamingQuality;
   AudioQuality get downloadQuality => _downloadQuality;
   bool get skipSilence => _skipSilence;
+  bool get gaplessPlayback => _gaplessPlayback;
+  int get crossfadeSeconds => _crossfadeSeconds;
 
   Color? get accentColor => _accentColor;
   bool get amoledBlack => _amoledBlack;
@@ -140,6 +145,10 @@ class SettingsManager extends ChangeNotifier {
     _downloadQuality =
         _audioQualities[_box.get('DOWNLOAD_QUALITY', defaultValue: 0)];
     _skipSilence = _box.get('SKIP_SILENCE', defaultValue: false);
+    _gaplessPlayback = _box.get('GAPLESS_PLAYBACK', defaultValue: true);
+    _crossfadeSeconds = normalizeCrossfadeSeconds(
+      _box.get('CROSSFADE_SECONDS', defaultValue: 0),
+    );
     _equalizerEnabled = _box.get('EQUALIZER_ENABLED', defaultValue: false);
     _loudnessEnabled = _box.get('LOUDNESS_ENABLED', defaultValue: false);
     _loudnessTargetGain = _box.get('LOUDNESS_TARGET_GAIN', defaultValue: 0.0);
@@ -295,6 +304,19 @@ class SettingsManager extends ChangeNotifier {
   set skipSilence(bool value) {
     _box.put('SKIP_SILENCE', value);
     _skipSilence = value;
+    notifyListeners();
+  }
+
+  set gaplessPlayback(bool value) {
+    _box.put('GAPLESS_PLAYBACK', value);
+    _gaplessPlayback = value;
+    notifyListeners();
+  }
+
+  set crossfadeSeconds(int value) {
+    final seconds = normalizeCrossfadeSeconds(value);
+    _box.put('CROSSFADE_SECONDS', seconds);
+    _crossfadeSeconds = seconds;
     notifyListeners();
   }
 

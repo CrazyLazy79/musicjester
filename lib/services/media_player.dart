@@ -16,6 +16,7 @@ import '../utils/add_history.dart';
 import '../utils/song_source.dart';
 import 'app_logger.dart';
 import 'bottom_message.dart';
+import 'crossfade.dart';
 import 'playback_recovery.dart';
 import 'playback_session_store.dart';
 import 'playback_state.dart';
@@ -57,6 +58,9 @@ class MediaPlayer extends ChangeNotifier {
   bool _recovering = false;
   String? _prefetchedNextVideoId;
   String? _latePrefetchVideoId;
+  double? _fadeOutBaseVolume;
+  double? _fadeInBaseVolume;
+  Timer? _fadeInTimer;
 
   MediaPlayer() {
     if (Platform.isAndroid) {
@@ -117,7 +121,96 @@ class MediaPlayer extends ChangeNotifier {
   List<SavedPlayback> get savedPlaybacks => List.unmodifiable(_savedSessions);
   Object _startSession() {
     _activeQueueId.value = null;
+    _cancelCrossfade();
     return _activeSession = Object();
+  }
+
+  Duration get _crossfadeDuration =>
+      Duration(seconds: GetIt.I<SettingsManager>().crossfadeSeconds);
+
+  /// Stops a running fade and puts the volume back to the user's level.
+  void cancelCrossfade() => _cancelCrossfade();
+
+  void _cancelCrossfade() {
+    _fadeInTimer?.cancel();
+    _fadeInTimer = null;
+    final base = _fadeOutBaseVolume ?? _fadeInBaseVolume;
+    _fadeOutBaseVolume = null;
+    _fadeInBaseVolume = null;
+    if (base != null) unawaited(_player.setVolume(base));
+  }
+
+  /// Fades the ending track down during the last seconds set in the
+  /// crossfade setting. The next track starts the fade-in.
+  void _handleCrossfade(Duration position) {
+    final fade = _crossfadeDuration;
+    if (fade <= Duration.zero) {
+      if (_fadeOutBaseVolume != null) _cancelCrossfade();
+      return;
+    }
+    if (!_player.playing ||
+        _loopMode.value == LoopMode.one ||
+        !_player.hasNext) {
+      return;
+    }
+    final total = _progressBarState.value.total;
+    if (total <= Duration.zero) return;
+    final remaining = total - position;
+    if (remaining > fade) {
+      // The user seeked back out of the fade zone. Restore the volume.
+      if (_fadeOutBaseVolume != null) _cancelCrossfade();
+      return;
+    }
+    if (remaining <= Duration.zero) return;
+    final base = _fadeOutBaseVolume ??= _player.volume;
+    final target = fadeVolume(
+      baseVolume: base,
+      remaining: remaining,
+      fadeDuration: fade,
+    );
+    if ((_player.volume - target).abs() > 0.01) {
+      unawaited(_player.setVolume(target));
+    }
+  }
+
+  /// Raises the volume of the new track from zero after a fade-out.
+  void _startFadeIn(double baseVolume) {
+    _fadeInTimer?.cancel();
+    final fade = _crossfadeDuration;
+    if (fade <= Duration.zero) {
+      _fadeInBaseVolume = null;
+      unawaited(_player.setVolume(baseVolume));
+      return;
+    }
+    const stepMs = 100;
+    final steps = (fade.inMilliseconds / stepMs).ceil();
+    _fadeInBaseVolume = baseVolume;
+    var step = 0;
+    unawaited(
+      _player.setVolume(
+        fadeInVolume(
+          baseVolume: baseVolume,
+          elapsedMs: 0,
+          durationMs: fade.inMilliseconds,
+        ),
+      ),
+    );
+    _fadeInTimer = Timer.periodic(const Duration(milliseconds: stepMs), (
+      timer,
+    ) async {
+      step++;
+      final volume = fadeInVolume(
+        baseVolume: baseVolume,
+        elapsedMs: step * stepMs,
+        durationMs: fade.inMilliseconds,
+      );
+      await _player.setVolume(volume);
+      if (step >= steps) {
+        timer.cancel();
+        _fadeInTimer = null;
+        _fadeInBaseVolume = null;
+      }
+    });
   }
   bool _isSessionValid(Object? session) => _activeSession == session;
 
@@ -553,6 +646,7 @@ class MediaPlayer extends ChangeNotifier {
         totalDuration: _player.duration,
       );
       _prefetchNextNearEnd(position);
+      _handleCrossfade(position);
       _savePlaybackState();
     });
   }
@@ -594,6 +688,11 @@ class MediaPlayer extends ChangeNotifier {
   void _listenToChangesInSong() {
     _player.currentIndexStream.listen((index) {
       if (_songList.isNotEmpty && _currentIndex.value != index) {
+        final fadeBase = _fadeOutBaseVolume;
+        _fadeOutBaseVolume = null;
+        if (fadeBase != null && _crossfadeDuration > Duration.zero) {
+          _startFadeIn(fadeBase);
+        }
         _currentIndex.value = index;
         _currentSongNotifier.value =
             index != null && _songList.isNotEmpty && index < _songList.length
@@ -1106,6 +1205,7 @@ class MediaPlayer extends ChangeNotifier {
   Future<void> stop() async {
     _activeSession = null;
     _activeQueueId.value = null;
+    _cancelCrossfade();
     _savedSessions.clear();
     _pendingSavedPlaybacks.clear();
     await _sessionStore.clear();

@@ -17,6 +17,8 @@ class PlayerSettingsCubit extends Cubit<PlayerSettingsState> {
     : super(
         PlayerSettingsLoaded(
           skipSilence: GetIt.I<SettingsManager>().skipSilence,
+          gaplessPlayback: GetIt.I<SettingsManager>().gaplessPlayback,
+          crossfadeSeconds: GetIt.I<SettingsManager>().crossfadeSeconds,
         ),
       ) {
     _listener = () {
@@ -31,13 +33,28 @@ class PlayerSettingsCubit extends Cubit<PlayerSettingsState> {
   void _emitState() {
     if (isClosed) return;
 
-    emit(PlayerSettingsLoaded(skipSilence: _settings.skipSilence));
+    emit(
+      PlayerSettingsLoaded(
+        skipSilence: _settings.skipSilence,
+        gaplessPlayback: _settings.gaplessPlayback,
+        crossfadeSeconds: _settings.crossfadeSeconds,
+      ),
+    );
   }
 
   Future<void> setSkipSilence(bool value) async {
     await _player.skipSilence(value);
     _settings.skipSilence = value;
     // listener will re-emit
+  }
+
+  void setGaplessPlayback(bool value) {
+    _settings.gaplessPlayback = value;
+  }
+
+  void setCrossfadeSeconds(int value) {
+    _settings.crossfadeSeconds = value;
+    if (value == 0) _player.cancelCrossfade();
   }
 
   @override
