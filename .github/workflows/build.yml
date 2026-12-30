@@ -85,7 +85,13 @@ jobs:
           cp "artifacts/deb/music-jester_${VERSION}_amd64.deb" "release/music-jester_${VERSION}_amd64.deb"
           git archive --format=tar.gz --prefix="music-jester-${VERSION}/" -o "release/music-jester-source-${VERSION}.tar.gz" HEAD
           (cd release && sha256sum * > SHA256SUMS.txt)
+          {
+            echo "APK_SHA=$(sha256sum "release/music-jester-v${VERSION}-arm64-v8a.apk" | cut -d' ' -f1)"
+            echo "DEB_SHA=$(sha256sum "release/music-jester_${VERSION}_amd64.deb" | cut -d' ' -f1)"
+            echo "SRC_SHA=$(sha256sum "release/music-jester-source-${VERSION}.tar.gz" | cut -d' ' -f1)"
+          } >> "$GITHUB_ENV"
           ls -l release
+          cat release/SHA256SUMS.txt
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -97,10 +103,56 @@ jobs:
             echo "Release $TAG already exists. Keeping its current files."
             exit 0
           fi
+          cat > release-notes.md <<EOF
+          **Beta:** Music Jester is in beta. It is under active development. Some features may not work or may change. Keep a backup of your data.
+
+          Music Jester for Android (arm64) and Linux (amd64).
+
+          Changes in this build:
+          - Spotify-like dark layout with green accent, sidebar panel and new now-playing bar.
+          - Real YouTube Music genre pages on Home, with fallback search and a friendly Retry error screen.
+          - Playlist actions: sort by title or artist, duplicate, clear.
+          - Free Music search with Audius, Openverse, Internet Archive, Deezer 30s previews and ccMixter.
+          - Local music, Radio Browser stations, Jellyfin/Navidrome servers, Last.fm scrobbling, Android widget and Linux desktop build.
+          - Faster song start: the first song of an open playlist warms up before you tap it.
+          - Bug report and feature request templates, a link to report a bug on the About page, and README screenshots.
+
+          Files:
+          - music-jester-v${VERSION}-arm64-v8a.apk - Android 7.0+, arm64
+            SHA-256: ${APK_SHA}
+          - music-jester_${VERSION}_amd64.deb - Linux Mint/Ubuntu amd64
+            SHA-256: ${DEB_SHA}
+          - music-jester-source-${VERSION}.tar.gz - source code without private keys
+            SHA-256: ${SRC_SHA}
+          - SHA256SUMS.txt - checksums for all files
+
+          Built by GitHub Actions. Install: see INSTALL.md in the repository.
+          EOF
           gh release create "$TAG" \
             --title "Music Jester $VERSION (Beta)" \
             --prerelease \
-            --notes "**Beta:** Music Jester is in beta. It is under active development. Some features may not work or may change. Keep a backup of your data.
-
-          Built by GitHub Actions. See INSTALL.md in the repository for install steps."
+            --notes-file release-notes.md
           gh release upload "$TAG" release/* --clobber
+      - name: Update INSTALL.md hashes on main
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re
+          apk = os.environ["APK_SHA"]
+          deb = os.environ["DEB_SHA"]
+          path = "INSTALL.md"
+          text = open(path).read()
+          text = re.sub(r"(Debian package SHA-256:\s*`)[^`\n]+`", r"\g<1>" + deb + "`", text)
+          text = re.sub(r"(APK SHA-256:\s*`)[^`\n]+`", r"\g<1>" + apk + "`", text)
+          open(path, "w").write(text)
+          PY
+          git diff -- INSTALL.md
+          if git diff --quiet -- INSTALL.md; then
+            echo "INSTALL.md has no hash changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add INSTALL.md
+          git commit -m "Update release hashes for ${GITHUB_REF_NAME} [skip ci]"
+          git push origin HEAD:main

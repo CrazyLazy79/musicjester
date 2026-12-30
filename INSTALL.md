@@ -8,7 +8,7 @@
 Install the Debian package:
 
 ```sh
-sudo apt install ./music-jester_2.0.18-jester4_amd64.deb
+sudo apt install ./music-jester_2.0.18-jester5_amd64.deb
 ```
 
 Start it from the application menu or with:
@@ -21,7 +21,7 @@ VLC is installed as a dependency. To listen in VLC, open a song menu or the
 full player page and select **Play in VLC**. The app's own player also works.
 
 Debian package SHA-256:
-`6199514cec706aa75e457e35ffaa770a37a0fc4fb5a214546803e3ac568a6d97`
+`see SHA256SUMS.txt in the release files`
 
 To remove it:
 
@@ -34,11 +34,11 @@ sudo apt remove music-jester
 The new APK is built from source and signed with the Music Jester release key:
 
 ```sh
-adb install music-jester-v2.0.18-jester4-arm64-v8a.apk
+adb install music-jester-v2.0.18-jester5-arm64-v8a.apk
 ```
 
 - Package ID: `app.musicjester`
-- Version: `2.0.18-jester4` (`2223`)
+- Version: `2.0.18-jester5` (`2224`)
 - App label: `Music Jester`
 - Minimum Android: 7.0 (API 24)
 - It has no broad storage permissions.
@@ -46,7 +46,7 @@ adb install music-jester-v2.0.18-jester4-arm64-v8a.apk
 - It can be installed next to Gyawun Music.
 
 APK SHA-256:
-`98df9652442bd9ac7350d04776fe23c8fbe54eee6b30b032487b30f91a4d624e`
+`see SHA256SUMS.txt in the release files`
 
 Signing certificate SHA-256:
 `451ba00ffbd6479ee8a96d3a1d69b09077e49987b9d41af19b0b200d4e35e76b`

@@ -11,7 +11,7 @@ body:
     id: version
     attributes:
       label: App version
-      placeholder: e.g. 2.0.18-jester4
+      placeholder: e.g. 2.0.18-jester5
     validations:
       required: true
   - type: dropdown

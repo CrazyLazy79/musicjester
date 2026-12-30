@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="2.0.18-jester4"
+VERSION="$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)"
 ARCH="amd64"
 BUNDLE="build/linux/x64/release/bundle"
 ROOT="$(mktemp -d /tmp/music-jester-deb.XXXXXX)"

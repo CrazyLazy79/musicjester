@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 FLUTTER_BIN="${FLUTTER_BIN:-flutter}"
+VERSION="$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)"
 
 "$FLUTTER_BIN" pub get
 bash tool/patch_plugins.sh
@@ -11,6 +12,6 @@ bash tool/patch_plugins.sh
 
 mkdir -p dist
 cp build/app/outputs/flutter-apk/app-stable-release.apk \
-  dist/music-jester-v2.0.18-jester4-arm64-v8a.apk
+  "dist/music-jester-v${VERSION}-arm64-v8a.apk"
 
-echo "APK: dist/music-jester-v2.0.18-jester4-arm64-v8a.apk"
+echo "APK: dist/music-jester-v${VERSION}-arm64-v8a.apk"
