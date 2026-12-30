@@ -21,7 +21,7 @@ VLC is installed as a dependency. To listen in VLC, open a song menu or the
 full player page and select **Play in VLC**. The app's own player also works.
 
 Debian package SHA-256:
-`see SHA256SUMS.txt in the release files`
+`925f503a5bfc0012d41f2834091968fa59897dbe5b3c5cbdba946d638995ee9a`
 
 To remove it:
 
@@ -46,7 +46,7 @@ adb install music-jester-v2.0.18-jester5-arm64-v8a.apk
 - It can be installed next to Gyawun Music.
 
 APK SHA-256:
-`see SHA256SUMS.txt in the release files`
+`e462a22fe3c04b08d0128928ef1f0cfbd93f8ee197cf250a64ee9e904a085d5f`
 
 Signing certificate SHA-256:
 `451ba00ffbd6479ee8a96d3a1d69b09077e49987b9d41af19b0b200d4e35e76b`
