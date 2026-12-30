@@ -40,7 +40,7 @@ These screenshots come from the Linux build, so Android may look a little differ
 - 🎧 **Music Streaming** - Search and play songs from YouTube Music
 - 🎼 **High-Quality Audio** - Adjustable audio quality to suit your preference
 - 🌙 **Background Playback** - Keep the music playing while you multitask
-- 💾 **Offline Downloads** - Save your favourite tracks for offline listening
+- 💾 **Offline Downloads** - Save songs for offline listening. Downloaded songs and local files play with no network. The app shows a clear message when a song or queue needs the network.
 - ⏰ **Sleep Timer** - Fall asleep to your favourite music with auto-stop
 
 ### Discovery & Organization
@@ -49,7 +49,7 @@ These screenshots come from the Linux build, so Android may look a little differ
 - 📝 **Custom Playlists** - Curate and organize music your way
 - 🔄 **Flexible Queue** - Reorder songs on the fly
 - 📜 **Listening History** - Never lose track of what you've played
-- 📝 **Lyrics** - Sing along with synchronized lyrics powered by LRCLib
+- 📝 **Lyrics** - Sing along with synced lyrics from LRCLib. Lyrics are saved on the device after the first load, so they still show offline. Change the timing for each song, and tap a lyric line to jump to that time.
 
 ### Personalization
 - 🎨 **Material You** - Dynamic theming that adapts to your style
@@ -61,7 +61,7 @@ These screenshots come from the Linux build, so Android may look a little differ
 ### Music Jester changes
 - 🎵 **Last.fm Scrobbling** - Optional scrobbling with your own Last.fm API key
 - 📱 **Android Home-Screen Widget** - Open the app and control playback from the home screen
-- 🚗 **Android Auto** - Open Favourites, Playlists and Downloads on a car screen
+- 🚗 **Android Auto** - Open Favourites, Playlists and Downloads on a car screen. The car search finds downloaded songs when the phone has no network.
 - 🖥️ **Linux Desktop Build** - Debian package and Flatpak bundle with a desktop menu entry
 - 🪟 **Windows Build** - 64-bit Windows installer (or portable ZIP) with `music-jester.exe`
 - ▶️ **Play in VLC** - On Linux, send a song to your installed VLC player
