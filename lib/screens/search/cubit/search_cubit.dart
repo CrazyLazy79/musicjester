@@ -1,6 +1,7 @@
 import 'package:bloc/bloc.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
+import 'package:gyawun/services/network_status.dart';
 import 'package:gyawun/services/settings_manager.dart';
 import 'package:gyawun/services/unified_search_service.dart';
 import 'package:yt_music/ytmusic.dart';
@@ -69,6 +70,7 @@ class SearchCubit extends Cubit<SearchState> {
   }
 
   Future<List<Map<String, dynamic>>> getSuggestions(String query) async {
+    if (await NetworkStatus.isOffline()) return _searchHistory.getList();
     try {
       final suggestions = await _ytmusic.getSearchSuggestions(query);
       return suggestions.isNotEmpty ? suggestions : _searchHistory.getList();

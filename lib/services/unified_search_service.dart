@@ -3,8 +3,12 @@ import 'dart:async';
 import 'package:get_it/get_it.dart';
 import 'package:gyawun/services/download_manager.dart';
 import 'package:gyawun/services/local_music_service.dart';
+import 'package:gyawun/services/network_status.dart';
 import 'package:gyawun/services/remote_music_service.dart';
 import 'package:yt_music/ytmusic.dart';
+
+/// Shown in a section when the device is offline and the source was skipped.
+const String offlineSkippedMessage = 'Skipped while offline.';
 
 /// Libraries and services that the unified search can use.
 enum SearchSource {
@@ -21,8 +25,13 @@ enum SearchSource {
 class UnifiedSearchResults {
   final Map<SearchSource, List<Map<String, dynamic>>> results;
   final Map<SearchSource, String> errors;
+  final Set<SearchSource> skipped;
 
-  const UnifiedSearchResults({required this.results, required this.errors});
+  const UnifiedSearchResults({
+    required this.results,
+    required this.errors,
+    this.skipped = const {},
+  });
 
   static const empty = UnifiedSearchResults(results: {}, errors: {});
 
@@ -30,6 +39,8 @@ class UnifiedSearchResults {
       results[source] ?? const [];
 
   String? errorFor(SearchSource source) => errors[source];
+
+  bool isSkipped(SearchSource source) => skipped.contains(source);
 }
 
 /// Finds songs whose title, artist, album or subtitle contains every word
@@ -221,12 +232,14 @@ class UnifiedSearchService {
     this.downloadsSearch,
     this.streamingSearch,
     this.remoteSearch,
+    this.offlineCheck,
   });
 
   final UnifiedSearchCallback? localSearch;
   final UnifiedSearchCallback? downloadsSearch;
   final UnifiedSearchCallback? streamingSearch;
   final UnifiedSearchCallback? remoteSearch;
+  final Future<bool> Function()? offlineCheck;
 
   /// Uses the app's local library, downloads, YouTube Music and the connected
   /// remote server when they are registered.
@@ -271,12 +284,20 @@ class UnifiedSearchService {
 
     final results = <SearchSource, List<Map<String, dynamic>>>{};
     final errors = <SearchSource, String>{};
+    final skipped = <SearchSource>{};
+    final offline = await (offlineCheck ?? NetworkStatus.isOffline)();
 
     Future<void> run(
       SearchSource source,
       UnifiedSearchCallback? callback,
     ) async {
       if (!active.contains(source)) return;
+      if (offline &&
+          (source == SearchSource.streaming || source == SearchSource.remote)) {
+        skipped.add(source);
+        results[source] = const [];
+        return;
+      }
       if (callback == null) {
         results[source] = const [];
         return;
@@ -308,6 +329,10 @@ class UnifiedSearchService {
       );
     }
 
-    return UnifiedSearchResults(results: results, errors: errors);
+    return UnifiedSearchResults(
+      results: results,
+      errors: errors,
+      skipped: skipped,
+    );
   }
 }

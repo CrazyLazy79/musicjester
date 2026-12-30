@@ -1,9 +1,19 @@
 import 'dart:async';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gyawun/services/network_status.dart';
 import 'package:gyawun/services/unified_search_service.dart';
 
 void main() {
+  setUp(() {
+    NetworkStatus.debugCheck = () async => [ConnectivityResult.wifi];
+  });
+
+  tearDown(() {
+    NetworkStatus.debugCheck = null;
+  });
+
   group('filterSongsByQuery', () {
     final songs = [
       {
@@ -110,16 +120,65 @@ void main() {
         downloadsSearch: (q) => source('downloads', q),
         streamingSearch: (q) => source('streaming', q),
         remoteSearch: (q) => source('remote', q),
+        offlineCheck: () async => false,
       );
 
       final results = await service.search('  blue  ');
 
       expect(calls.toSet(), {'local', 'downloads', 'streaming', 'remote'});
       expect(calls.every((name) => name.isNotEmpty), true);
+      expect(results.skipped, isEmpty);
       for (final source in SearchSource.values) {
         expect(results.itemsFor(source).single['videoId'], isNotEmpty);
         expect(results.errorFor(source), isNull);
       }
+    });
+
+    test('skips streaming and remote quickly when offline', () async {
+      final calls = <SearchSource>[];
+      final service = UnifiedSearchService(
+        localSearch: (q) async {
+          calls.add(SearchSource.local);
+          return [song('local-1')];
+        },
+        downloadsSearch: (q) async {
+          calls.add(SearchSource.downloads);
+          return [song('download-1')];
+        },
+        streamingSearch: (q) async {
+          calls.add(SearchSource.streaming);
+          throw StateError('streaming must not run offline');
+        },
+        remoteSearch: (q) async {
+          calls.add(SearchSource.remote);
+          throw StateError('remote must not run offline');
+        },
+        offlineCheck: () async => true,
+      );
+
+      final results = await service.search('blue');
+
+      expect(calls.toSet(), {SearchSource.local, SearchSource.downloads});
+      expect(results.itemsFor(SearchSource.local), hasLength(1));
+      expect(results.itemsFor(SearchSource.downloads), hasLength(1));
+      expect(results.itemsFor(SearchSource.streaming), isEmpty);
+      expect(results.itemsFor(SearchSource.remote), isEmpty);
+      expect(results.skipped, {SearchSource.streaming, SearchSource.remote});
+      expect(results.isSkipped(SearchSource.local), false);
+      expect(results.errors, isEmpty);
+    });
+
+    test('does not mark a disabled source as skipped offline', () async {
+      final service = UnifiedSearchService(
+        localSearch: (q) async => [song('local-1')],
+        offlineCheck: () async => true,
+      );
+      final results = await service.search(
+        'blue',
+        enabled: {SearchSource.local, SearchSource.streaming},
+      );
+      expect(results.skipped, {SearchSource.streaming});
+      expect(results.isSkipped(SearchSource.remote), false);
     });
 
     test('skips disabled sources', () async {

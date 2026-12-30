@@ -330,7 +330,12 @@ class _UnifiedResultsView extends StatelessWidget {
                   ],
                 ),
               ),
-              if (error != null)
+              if (results.isSkipped(source))
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  child: Text(offlineSkippedMessage),
+                )
+              else if (error != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,

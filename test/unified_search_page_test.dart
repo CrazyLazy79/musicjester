@@ -1,8 +1,10 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:gyawun/generated/l10n.dart';
+import 'package:gyawun/services/network_status.dart';
 import 'package:gyawun/screens/search/search_page.dart';
 import 'package:gyawun/services/download_manager.dart';
 import 'package:gyawun/services/history_manager.dart';
@@ -26,6 +28,7 @@ class _FakeYTMusic extends YTMusic {
       );
 
   Map<String, dynamic>? streamingSong;
+  int searchCalls = 0;
 
   @override
   Future<List<Map<String, dynamic>>> getSearchSuggestions(
@@ -43,6 +46,7 @@ class _FakeYTMusic extends YTMusic {
     String additionalParams = '',
     Map<String, dynamic>? endpoint,
   }) async {
+    searchCalls++;
     return {
       'sections': [
         if (streamingSong != null)
@@ -152,6 +156,7 @@ void main() {
 
   setUp(() async {
     await GetIt.I.reset();
+    NetworkStatus.debugCheck = () async => [ConnectivityResult.wifi];
     ytmusic = _FakeYTMusic();
     downloads = _FakeDownloadManager();
     local = _FakeLocalMusicService([
@@ -174,6 +179,7 @@ void main() {
   });
 
   tearDown(() async {
+    NetworkStatus.debugCheck = null;
     await GetIt.I.reset();
   });
 
@@ -251,6 +257,28 @@ void main() {
     expect(find.text('No matches in Remote servers.'), findsOneWidget);
     expect(find.text('No matches in Local files.'), findsNothing);
     expect(find.text('No matches in Streaming.'), findsNothing);
+  });
+
+  testWidgets('offline search skips streaming and remote sections', (
+    tester,
+  ) async {
+    NetworkStatus.debugCheck = () async => [ConnectivityResult.none];
+    ytmusic.streamingSong = {
+      'videoId': 'yt-1',
+      'title': 'Blue Stream',
+      'subtitle': 'Stream Artist',
+    };
+    await tester.pumpWidget(wrap());
+    await tester.pumpAndSettle();
+
+    await submitSearch(tester, 'blue');
+
+    expect(find.text('Blue Moon'), findsOneWidget);
+    expect(find.text('Blue Stream'), findsNothing);
+    expect(ytmusic.searchCalls, 0);
+    expect(find.text('Skipped while offline.'), findsNWidgets(2));
+    expect(find.text('No matches in Streaming.'), findsNothing);
+    expect(find.text('No matches in Remote servers.'), findsNothing);
   });
 
   testWidgets('shows a Downloaded badge on downloaded streaming results', (

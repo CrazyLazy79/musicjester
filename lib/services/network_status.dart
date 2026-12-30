@@ -29,9 +29,10 @@ class NetworkStatus {
 
   static Future<bool> isOffline() async {
     try {
-      return isOfflineResults(await _check());
+      final results = await _check().timeout(const Duration(seconds: 1));
+      return isOfflineResults(results);
     } catch (_) {
-      // If the system cannot tell us, let playback try the network.
+      // If the system cannot tell us quickly, let the app try the network.
       return false;
     }
   }
