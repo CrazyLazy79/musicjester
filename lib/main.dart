@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:audio_service/audio_service.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,6 +19,7 @@ import 'package:yt_music/modals/yt_config.dart';
 import 'package:yt_music/ytmusic.dart';
 
 import 'generated/l10n.dart';
+import 'services/android_auto_handler.dart';
 import 'services/app_logger.dart';
 import 'services/bottom_message.dart';
 import 'services/download_manager.dart';
@@ -68,12 +70,37 @@ void main() async {
   }
 
   // On Linux this registers the MPRIS service, so desktop media keys work.
-  if (Platform.isAndroid || Platform.isLinux) {
+  // On Android a custom handler adds Android Auto browsing to the service.
+  MusicJesterAudioHandler? androidAutoHandler;
+  if (Platform.isLinux) {
     try {
       await JustAudioBackground.init(
         androidNotificationChannelId: 'app.musicjester.audio',
         androidNotificationChannelName: 'Audio playback',
         androidNotificationOngoing: true,
+      );
+    } catch (e, s) {
+      AppLogger.error(
+        'playback',
+        'Could not start background audio service',
+        error: e,
+        stackTrace: s,
+      );
+    }
+  } else if (Platform.isAndroid) {
+    try {
+      androidAutoHandler = await AudioService.init(
+        builder: () => MusicJesterAudioHandler(),
+        config: const AudioServiceConfig(
+          androidNotificationChannelId: 'app.musicjester.audio',
+          androidNotificationChannelName: 'Audio playback',
+          androidNotificationOngoing: true,
+          androidBrowsableRootExtras: {
+            'android.media.browse.CONTENT_STYLE_SUPPORTED': true,
+            'android.media.browse.CONTENT_STYLE_BROWSABLE_HINT': 1,
+            'android.media.browse.CONTENT_STYLE_PLAYABLE_HINT': 2,
+          },
+        ),
       );
     } catch (e, s) {
       AppLogger.error(
@@ -159,6 +186,8 @@ void main() async {
 
   FavouritesManager favouritesManager = await FavouritesManager.create();
   GetIt.I.registerSingleton<FavouritesManager>(favouritesManager);
+
+  androidAutoHandler?.attach(mediaPlayer);
 
   runApp(
     MultiProvider(

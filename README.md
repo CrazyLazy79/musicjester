@@ -61,6 +61,7 @@ These screenshots come from the Linux build, so Android may look a little differ
 ### Music Jester changes
 - 🎵 **Last.fm Scrobbling** - Optional scrobbling with your own Last.fm API key
 - 📱 **Android Home-Screen Widget** - Open the app and control playback from the home screen
+- 🚗 **Android Auto** - Open Favourites, Playlists and Downloads on a car screen
 - 🖥️ **Linux Desktop Build** - Debian package and Flatpak bundle with a desktop menu entry
 - 🪟 **Windows Build** - 64-bit Windows installer (or portable ZIP) with `music-jester.exe`
 - ▶️ **Play in VLC** - On Linux, send a song to your installed VLC player

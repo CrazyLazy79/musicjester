@@ -1,0 +1,104 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gyawun/services/android_auto_browse.dart';
+
+void main() {
+  final favourites = [
+    {
+      'videoId': 'fav1',
+      'title': 'Favourite One',
+      'artists': [
+        {'name': 'Artist A'},
+        {'name': 'Artist B'},
+      ],
+      'thumbnails': [
+        {'url': 'https://example.com/fav1.jpg'},
+      ],
+    },
+    {'videoId': 'fav2', 'title': 'Favourite Two', 'artist': 'Artist C'},
+  ];
+  final downloads = [
+    {'videoId': 'dl1', 'title': 'Downloaded One', 'subtitle': 'Artist D'},
+  ];
+  final playlists = <String, Map>{
+    'CSTMPL1': {
+      'title': 'Road Trip',
+      'songs': [
+        {'videoId': 'p1', 'title': 'Road Song', 'album': {'name': 'Open Road'}},
+      ],
+    },
+  };
+
+  List children(String id) => AndroidAutoBrowse().children(
+    parentMediaId: id,
+    rootId: 'root',
+    favourites: favourites,
+    downloads: downloads,
+    playlists: playlists,
+  );
+
+  test('root shows the three library folders', () {
+    final root = children('root');
+    expect(root.map((item) => item.title), [
+      'Favourites',
+      'Playlists',
+      'Downloads',
+    ]);
+    expect(root.every((item) => item.playable == false), isTrue);
+  });
+
+  test('favourites are playable and keep their order', () {
+    final browse = AndroidAutoBrowse();
+    final items = browse.children(
+      parentMediaId: AndroidAutoBrowse.favouritesId,
+      rootId: 'root',
+      favourites: favourites,
+      downloads: downloads,
+      playlists: playlists,
+    );
+    expect(items.map((item) => item.title), [
+      'Favourite One',
+      'Favourite Two',
+    ]);
+    expect(items.first.artist, 'Artist A, Artist B');
+    expect(items.first.artUri.toString(), 'https://example.com/fav1.jpg');
+    expect(items.last.artist, 'Artist C');
+    final target = browse.targetFor(items.last.id);
+    expect(target, isNotNull);
+    expect(target!.index, 1);
+    expect(target.songs, hasLength(2));
+  });
+
+  test('playlists list their songs and keep the playlist in the target', () {
+    final browse = AndroidAutoBrowse();
+    final folders = browse.children(
+      parentMediaId: AndroidAutoBrowse.playlistsId,
+      rootId: 'root',
+      favourites: favourites,
+      downloads: downloads,
+      playlists: playlists,
+    );
+    expect(folders, hasLength(1));
+    expect(folders.first.title, 'Road Trip');
+    expect(folders.first.playable, false);
+
+    final songs = browse.children(
+      parentMediaId: folders.first.id,
+      rootId: 'root',
+      favourites: favourites,
+      downloads: downloads,
+      playlists: playlists,
+    );
+    expect(songs.single.title, 'Road Song');
+    expect(songs.single.album, 'Open Road');
+    final target = browse.targetFor(songs.single.id);
+    expect(target!.songs.single['videoId'], 'p1');
+    expect(target.index, 0);
+  });
+
+  test('downloads and unknown folders', () {
+    final downloadsItems = children(AndroidAutoBrowse.downloadsId);
+    expect(downloadsItems.single.title, 'Downloaded One');
+    expect(downloadsItems.single.artist, 'Artist D');
+    expect(children('missing'), isEmpty);
+  });
+}
