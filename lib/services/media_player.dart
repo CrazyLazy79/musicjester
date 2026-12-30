@@ -54,6 +54,8 @@ class MediaPlayer extends ChangeNotifier {
   List<SavedPlayback> _pendingSavedPlaybacks = [];
   DateTime _lastSavedAt = DateTime.fromMillisecondsSinceEpoch(0);
   bool _recovering = false;
+  String? _prefetchedNextVideoId;
+  String? _latePrefetchVideoId;
 
   MediaPlayer() {
     if (Platform.isAndroid) {
@@ -449,7 +451,15 @@ class MediaPlayer extends ChangeNotifier {
       } else {
         _songList = newList;
 
-        final currentIndex = _currentIndex.value ??= 0;
+        final playerIndex = _player.currentIndex;
+        final currentIndex =
+            (playerIndex != null &&
+                playerIndex >= 0 &&
+                playerIndex < _songList.length)
+            ? playerIndex
+            : (_currentIndex.value ?? 0).clamp(0, _songList.length - 1).toInt();
+        _currentIndex.value = currentIndex;
+        _latePrefetchVideoId = null;
         _currentSongNotifier.value = (_songList.length > currentIndex)
             ? _songList[currentIndex].tag
             : null;
@@ -534,6 +544,7 @@ class MediaPlayer extends ChangeNotifier {
         playing: _player.playing,
         totalDuration: _player.duration,
       );
+      _prefetchNextNearEnd(position);
       _savePlaybackState();
     });
   }
@@ -587,6 +598,7 @@ class MediaPlayer extends ChangeNotifier {
           }
           _scrobble.start(item);
         }
+        _latePrefetchVideoId = null;
         _savePlaybackState(force: true, positionMs: 0);
         _prefetchAroundCurrent();
         notifyListeners();
@@ -640,9 +652,44 @@ class MediaPlayer extends ChangeNotifier {
     final songs = _queueSongs();
     if (songs == null || index < 0 || index >= songs.length) return;
     _warmSong(songs[index]);
-    if (index + 1 < songs.length) {
-      _warmSong(songs[index + 1], preload: true);
+    _prefetchNextInQueue();
+  }
+
+  /// Preloads the first bytes of the queue item after the current song, so it
+  /// can start quickly when the current song ends.
+  void _prefetchNextInQueue({bool retry = false}) {
+    final index = _currentIndex.value;
+    if (index == null) return;
+    final songs = _queueSongs();
+    if (songs == null || index < 0 || index + 1 >= songs.length) return;
+    final next = songs[index + 1];
+    if (!_isYouTubeSong(next) || _isDownloadedSong(next)) return;
+    final videoId = next['videoId']?.toString() ?? '';
+    if (videoId.isEmpty) return;
+    if (!retry && _prefetchedNextVideoId == videoId) return;
+    _prefetchedNextVideoId = videoId;
+    _warmSong(next, preload: true);
+  }
+
+  /// If the prefetch at the start of the track did not work, try again near
+  /// the end of the current song. Each track gets one late retry.
+  void _prefetchNextNearEnd(Duration position) {
+    final total = _progressBarState.value.total;
+    if (total <= Duration.zero || position <= Duration.zero) return;
+    final remaining = total - position;
+    if (remaining <= Duration.zero || remaining > const Duration(seconds: 20)) {
+      return;
     }
+    final index = _currentIndex.value;
+    if (index == null) return;
+    final songs = _queueSongs();
+    if (songs == null || index < 0 || index + 1 >= songs.length) return;
+    final next = songs[index + 1];
+    if (!_isYouTubeSong(next) || _isDownloadedSong(next)) return;
+    final videoId = next['videoId']?.toString() ?? '';
+    if (videoId.isEmpty || _latePrefetchVideoId == videoId) return;
+    _latePrefetchVideoId = videoId;
+    _prefetchNextInQueue(retry: true);
   }
 
   Future<List> _fetchAndQueueSongs({
@@ -1053,6 +1100,8 @@ class MediaPlayer extends ChangeNotifier {
     await _player.seek(Duration.zero, index: 0);
     _currentIndex.value = null;
     _currentSongNotifier.value = null;
+    _prefetchedNextVideoId = null;
+    _latePrefetchVideoId = null;
     notifyListeners();
   }
 
