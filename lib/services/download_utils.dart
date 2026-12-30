@@ -24,11 +24,28 @@ bool isRetryableDownloadError(Object error) {
   }
   final text = error.toString();
   if (text.contains('FatalFailureException')) return false;
-  if (RegExp(r'(?:failed|status(?:Code)?)[^0-9]*4(?!29)[0-9][0-9]')
-      .hasMatch(text)) {
+  if (RegExp(
+    r'(?:failed|status(?:Code)?)[^0-9]*4(?!29)[0-9][0-9]',
+  ).hasMatch(text)) {
     return false;
   }
   return true;
+}
+
+/// Shows a byte count in a short form, such as "12.4 MB".
+String formatDownloadSize(int bytes) {
+  if (bytes < 1024) return '$bytes B';
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  var value = bytes / 1024;
+  var unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  final text = value >= 10 || value == value.roundToDouble()
+      ? value.toStringAsFixed(0)
+      : value.toStringAsFixed(1);
+  return '$text ${units[unit]}';
 }
 
 /// Removes characters that are not safe in a downloaded music file name.
@@ -116,9 +133,7 @@ class DownloadTransfer {
       try {
         await file.delete();
       } catch (_) {}
-      throw Exception(
-        'Saved file is incomplete: $actual/$expectedBytes bytes',
-      );
+      throw Exception('Saved file is incomplete: $actual/$expectedBytes bytes');
     }
   }
 
@@ -183,9 +198,7 @@ class DownloadTransfer {
         bytes[7] == 0x70) {
       return true; // MP4/M4A ftyp atom
     }
-    if (bytes.length >= 2 &&
-        bytes[0] == 0xFF &&
-        (bytes[1] & 0xE0) == 0xE0) {
+    if (bytes.length >= 2 && bytes[0] == 0xFF && (bytes[1] & 0xE0) == 0xE0) {
       return true; // MPEG audio frame
     }
     return false;

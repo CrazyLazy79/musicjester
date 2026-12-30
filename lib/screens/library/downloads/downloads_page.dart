@@ -2,10 +2,12 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gyawun/core/widgets/expressive_app_bar.dart';
 import 'package:gyawun/core/widgets/expressive_list_tile.dart';
 import 'package:gyawun/services/download_manager.dart';
+import 'package:gyawun/services/download_utils.dart';
 import 'package:gyawun/utils/adaptive_widgets/icons.dart';
 
 import 'package:gyawun/generated/l10n.dart';
@@ -73,6 +75,7 @@ class _DownloadsBody extends StatelessWidget {
               ),
             ],
           ),
+          const SliverToBoxAdapter(child: _DownloadStorageSummary()),
         ];
       },
       body: Padding(
@@ -131,5 +134,70 @@ class _DownloadsBody extends StatelessWidget {
     }
 
     return PlaylistThumbnail(playlist: playlist['songs'], size: 40);
+  }
+}
+
+class _DownloadStorageSummary extends StatefulWidget {
+  const _DownloadStorageSummary();
+
+  @override
+  State<_DownloadStorageSummary> createState() =>
+      _DownloadStorageSummaryState();
+}
+
+class _DownloadStorageSummaryState extends State<_DownloadStorageSummary> {
+  final DownloadManager _downloads = GetIt.I<DownloadManager>();
+  late Future<int> _sizeFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _sizeFuture = _downloads.totalDownloadedBytes();
+    _downloads.downloadsNotifier.addListener(_refresh);
+  }
+
+  @override
+  void dispose() {
+    _downloads.downloadsNotifier.removeListener(_refresh);
+    super.dispose();
+  }
+
+  void _refresh() {
+    if (!mounted) return;
+    setState(() {
+      _sizeFuture = _downloads.totalDownloadedBytes();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final count = _downloads.downloadsNotifier.value
+        .whereType<Map>()
+        .where((song) => song['status'] == 'DOWNLOADED')
+        .length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: ListTile(
+          key: const ValueKey('downloads-storage-summary'),
+          leading: const Icon(Icons.sd_storage_outlined),
+          title: const Text('Download storage'),
+          subtitle: FutureBuilder<int>(
+            future: _sizeFuture,
+            builder: (context, snapshot) {
+              final size = snapshot.data;
+              final label = size == null
+                  ? 'Calculating...'
+                  : '${formatDownloadSize(size)} • '
+                        '$count ${count == 1 ? 'song' : 'songs'}';
+              return Text(label);
+            },
+          ),
+          trailing: const Icon(FluentIcons.chevron_right_24_filled),
+          onTap: () => context.push('/library/downloads/storage'),
+        ),
+      ),
+    );
   }
 }

@@ -8,6 +8,7 @@ import 'package:gyawun/screens/home/home_page.dart';
 import 'package:gyawun/screens/library/downloads/downloading/downloading_page.dart';
 import 'package:gyawun/screens/library/downloads/downloads_page.dart';
 import 'package:gyawun/screens/library/downloads/playlist/download_playlist_page.dart';
+import 'package:gyawun/screens/library/downloads/storage/download_storage_page.dart';
 import 'package:gyawun/screens/library/favourites/favourites_page.dart';
 import 'package:gyawun/screens/library/history/history_page.dart';
 import 'package:gyawun/screens/library/library_page.dart';
@@ -137,6 +138,10 @@ List<StatefulShellBranch> branches = [
             GoRoute(
               path: 'downloading',
               builder: (context, state) => const DownloadingPage(),
+            ),
+            GoRoute(
+              path: 'storage',
+              builder: (context, state) => const DownloadStoragePage(),
             ),
           ],
         ),

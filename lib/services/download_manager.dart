@@ -49,6 +49,23 @@ class DownloadManager {
       .where((song) => isRetryableStatus(song['status']))
       .length;
 
+  /// Total size in bytes of downloaded files that still exist on disk.
+  Future<int> totalDownloadedBytes() async {
+    var total = 0;
+    for (final song in _box.values.whereType<Map>()) {
+      if (song['status'] != 'DOWNLOADED') continue;
+      final path = song['path']?.toString() ?? '';
+      if (path.isEmpty) continue;
+      try {
+        final file = File(path);
+        if (await file.exists()) total += await file.length();
+      } catch (_) {
+        // A missing or unreadable file adds no size.
+      }
+    }
+    return total;
+  }
+
   static bool isRetryableStatus(Object? status) =>
       status == 'DELETED' || status == 'FAILED';
 
@@ -361,7 +378,7 @@ class DownloadManager {
   String _downloadErrorText(Object error) {
     var text = error.toString().replaceFirst(
       RegExp(r'^(Exception|DownloadPermanentException):\s*'),
-      ''
+      '',
     );
     if (text.length > 160) text = '${text.substring(0, 157)}...';
     return text.isEmpty ? 'Download failed.' : text;
@@ -554,12 +571,19 @@ class DownloadManager {
     if (!await root.exists()) return {};
     final Map<String, String> filesByName = {};
     try {
-      await for (final entity in root.list(recursive: true, followLinks: false)) {
+      await for (final entity in root.list(
+        recursive: true,
+        followLinks: false,
+      )) {
         if (entity is! File) continue;
         filesByName.putIfAbsent(p.basename(entity.path), () => entity.path);
       }
     } catch (e) {
-      AppLogger.error('download', 'Could not scan folder $folderPath', error: e);
+      AppLogger.error(
+        'download',
+        'Could not scan folder $folderPath',
+        error: e,
+      );
       return {};
     }
     return DownloadTransfer.planRelink(
@@ -685,6 +709,17 @@ class DownloadManager {
       }
     }
     return 'Song deleted successfully.';
+  }
+
+  /// Removes each selected download and its file from every playlist.
+  Future<void> deleteDownloads(Iterable<String> keys) async {
+    for (final key in keys.toSet()) {
+      final raw = _box.get(key);
+      if (raw is! Map) continue;
+      final song = Map<String, dynamic>.from(raw);
+      song['videoId'] ??= key;
+      await _deleteSongInstance(song);
+    }
   }
 
   Future<void> deleteAllSongs() async {

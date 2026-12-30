@@ -1639,6 +1639,15 @@ BottomModalLayout _downloadBottomModal(BuildContext context) {
           ),
           AdaptiveListTile(
             dense: true,
+            title: const Text('Download storage'),
+            leading: const Icon(Icons.sd_storage_outlined),
+            onTap: () async {
+              context.push('/library/downloads/storage');
+              Navigator.pop(context);
+            },
+          ),
+          AdaptiveListTile(
+            dense: true,
             title: Text(S.of(context).Restore_Missing_Songs),
             leading: Icon(AdaptiveIcons.sync),
             onTap: () async {
