@@ -1,7 +1,5 @@
-import 'package:pub_semver/pub_semver.dart';
-
 class UpdateInfo {
-  final Version version;
+  final String version;
   final String name;
   final String body;
   final String publishedAt;

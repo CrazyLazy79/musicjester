@@ -12,9 +12,14 @@ class HomeCubit extends Cubit<HomeState> {
     emit(const HomeLoading());
     try {
       final feed = await _ytMusic.browse();
+      final sections = feed['sections'];
+      if (sections is! List || sections.isEmpty) {
+        emit(const HomeError());
+        return;
+      }
       emit(HomeSuccess(
         chips: feed['chips'] ?? [],
-        sections: feed['sections'],
+        sections: sections,
         continuation: feed['continuation'],
         loadingMore: false,
       ));
@@ -26,9 +31,14 @@ class HomeCubit extends Cubit<HomeState> {
   Future<void> refresh() async {
     try {
       final feed = await _ytMusic.browse();
+      final sections = feed['sections'];
+      if (sections is! List || sections.isEmpty) {
+        emit(const HomeError());
+        return;
+      }
       emit(HomeSuccess(
         chips: feed['chips'] ?? [],
-        sections: feed['sections'],
+        sections: sections,
         continuation: feed['continuation'],
         loadingMore: false,
       ));

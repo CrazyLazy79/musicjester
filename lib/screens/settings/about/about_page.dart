@@ -9,6 +9,10 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../generated/l10n.dart';
+import '../../../services/system_check_service.dart';
+import '../../../services/update_service/models/update_info.dart';
+import '../../../services/update_service/update_service.dart';
+import '../../../services/update_service/widgets/update_dialog.dart';
 import '../widgets/color_icon.dart';
 
 class AboutPage extends StatefulWidget {
@@ -20,10 +24,12 @@ class AboutPage extends StatefulWidget {
 
 class _AboutPageState extends State<AboutPage> {
   String? _version;
+  UpdateInfo? _availableUpdate;
 
   @override
   void initState() {
     super.initState();
+    _availableUpdate = UpdateService.cachedUpdate;
     _loadVersion();
   }
 
@@ -229,6 +235,53 @@ class _AboutPageState extends State<AboutPage> {
                     ),
                     ExpressiveListTile(
                       leading: const SettingsColorIcon(
+                        icon: Icons.system_update,
+                      ),
+                      title: Text(
+                        _availableUpdate != null
+                            ? 'New version ${_availableUpdate!.version} is available'
+                            : 'Check for updates',
+                      ),
+                      subtitle: Text(
+                        _availableUpdate != null
+                            ? 'Open the download link for the new file'
+                            : 'Compare with the latest GitHub release',
+                      ),
+                      trailing: const Icon(FluentIcons.chevron_right_24_filled),
+                      onTap: () async {
+                        if (_availableUpdate != null) {
+                          await showDialog<void>(
+                            context: context,
+                            builder: (_) => UpdateDialog(_availableUpdate!),
+                          );
+                          return;
+                        }
+                        await UpdateService.manualCheck(context);
+                        if (mounted) {
+                          setState(() {
+                            _availableUpdate = UpdateService.cachedUpdate;
+                          });
+                        }
+                      },
+                    ),
+                    ExpressiveListTile(
+                      leading: const SettingsColorIcon(
+                        icon: Icons.fact_check_outlined,
+                      ),
+                      title: const Text('Check for problems'),
+                      subtitle: const Text(
+                        'Test network, stream server, storage and settings',
+                      ),
+                      trailing: const Icon(FluentIcons.chevron_right_24_filled),
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => _ProblemCheckDialog(
+                          version: _version ?? '',
+                        ),
+                      ),
+                    ),
+                    ExpressiveListTile(
+                      leading: const SettingsColorIcon(
                         icon: Icons.info_outline,
                       ),
                       title: const Text("About this fork"),
@@ -359,6 +412,140 @@ class _AboutPageState extends State<AboutPage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ProblemCheckDialog extends StatefulWidget {
+  const _ProblemCheckDialog({required this.version});
+
+  final String version;
+
+  @override
+  State<_ProblemCheckDialog> createState() => _ProblemCheckDialogState();
+}
+
+class _ProblemCheckDialogState extends State<_ProblemCheckDialog> {
+  List<SystemCheckResult>? _results;
+
+  @override
+  void initState() {
+    super.initState();
+    _runChecks();
+  }
+
+  Future<void> _runChecks() async {
+    setState(() => _results = null);
+    final results = await SystemCheckService.run();
+    if (!mounted) return;
+    setState(() => _results = results);
+  }
+
+  String _report() {
+    final lines = _results?.map((result) => result.line) ?? const <String>[];
+    return [
+      'Music Jester ${widget.version} check',
+      ...lines,
+    ].join('\n');
+  }
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: _report()));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Check results copied.')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final results = _results;
+    return AlertDialog(
+      title: const Text('Check for problems'),
+      content: SizedBox(
+        width: 420,
+        child: results == null
+            ? const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  SizedBox(width: 12),
+                  Text('Running checks...'),
+                ],
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final result in results)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            result.ok
+                                ? Icons.check_circle
+                                : Icons.cancel_outlined,
+                            color: result.ok
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.error,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  result.ok ? 'PASS' : 'FAIL',
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: result.ok
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.error,
+                                  ),
+                                ),
+                                Text(
+                                  result.label,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  result.detail,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: results == null ? null : _runChecks,
+          child: const Text('Run again'),
+        ),
+        TextButton(
+          onPressed: results == null ? null : _copy,
+          child: const Text('Copy results'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Close'),
+        ),
+      ],
     );
   }
 }

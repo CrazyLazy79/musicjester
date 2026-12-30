@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gyawun/services/media_player.dart';
@@ -42,11 +43,52 @@ class _AppShellState extends State<AppShell> {
     }
 
     UpdateService.autoCheck(context);
+    if (!Platform.isAndroid && !Platform.isIOS) {
+      HardwareKeyboard.instance.addHandler(_onDesktopKey);
+    }
     final mediaPlayer = GetIt.I<MediaPlayer>();
     mediaPlayer.addListener(_onMediaPlayerChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _maybeOfferSavedPlayback();
     });
+  }
+
+  bool _isEditingText() {
+    final context = FocusManager.instance.primaryFocus?.context;
+    if (context == null) return false;
+    return context.widget is EditableText ||
+        context.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  /// Desktop shortcuts: Space = play/pause, arrows = previous/next, / = search.
+  bool _onDesktopKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    if (_isEditingText()) return false;
+    final keyboard = HardwareKeyboard.instance;
+    if (keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed) {
+      return false;
+    }
+    final player = GetIt.I<MediaPlayer>().player;
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.space:
+        player.playing ? player.pause() : player.play();
+        return true;
+      case LogicalKeyboardKey.arrowRight:
+        if (player.hasNext) player.seekToNext();
+        return true;
+      case LogicalKeyboardKey.arrowLeft:
+        player.seekToPrevious();
+        return true;
+      case LogicalKeyboardKey.slash:
+        if (!mounted || GoRouterState.of(context).uri.path == '/search') {
+          return true;
+        }
+        context.push('/search');
+        return true;
+    }
+    return false;
   }
 
   void _onMediaPlayerChanged() {
@@ -88,6 +130,9 @@ class _AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
+    if (!Platform.isAndroid && !Platform.isIOS) {
+      HardwareKeyboard.instance.removeHandler(_onDesktopKey);
+    }
     GetIt.I<MediaPlayer>().removeListener(_onMediaPlayerChanged);
     _intentSub?.cancel();
     super.dispose();

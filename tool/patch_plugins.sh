@@ -100,4 +100,46 @@ for path in glob.glob(
     str(pub / "hosted/pub.dev/media_kit-*/lib/src/player/native/player/real.dart")
 ):
     patch(path, [("'network-timeout': '5'", "'network-timeout': '30'")])
+
+# just_audio_media_kit adds each queue item and moves it with an index that is
+# one past the end. mpv rejects every move and fills the log with errors. Add
+# all new items first, then move them only when inserting before the end.
+for path in glob.glob(
+    str(pub / "hosted/pub.dev/just_audio_media_kit-*/lib/mediakit_player.dart")
+):
+    patch(
+        path,
+        [
+            (
+                """    // _logger.fine('concatenatingInsertAll(${request.toMap()})');
+    for (final source in request.children) {
+      await _player.add(_convertAudioSourceIntoMediaKit(source));
+
+      final length = _player.state.playlist.medias.length;
+
+      if (length == 0 || length == 1) continue;
+
+      if (request.index < (length - 1) && request.index >= 0) {
+        await _player.move(length, request.index);
+      }
+    }
+
+    return ConcatenatingInsertAllResponse();""",
+                """    // _logger.fine('concatenatingInsertAll(${request.toMap()})');
+    final startLength = _player.state.playlist.medias.length;
+    for (final source in request.children) {
+      await _player.add(_convertAudioSourceIntoMediaKit(source));
+    }
+
+    // Move each new item once into place only when inserting before the end.
+    if (request.index >= 0 && request.index < startLength) {
+      for (var i = 0; i < request.children.length; i++) {
+        await _player.move(startLength + i, request.index + i);
+      }
+    }
+
+    return ConcatenatingInsertAllResponse();""",
+            )
+        ],
+    )
 PY

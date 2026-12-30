@@ -1,1 +1,1 @@
-Stream music from YouTube Music
+Music from YouTube Music, radio and local files

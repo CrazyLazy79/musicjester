@@ -335,6 +335,19 @@ class SettingsManager extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Writes and removes a temporary key to check that settings can be saved.
+  Future<bool> testWrite() async {
+    final key = '_CHECK_${DateTime.now().microsecondsSinceEpoch}';
+    try {
+      await _box.put(key, true);
+      final value = _box.get(key);
+      await _box.delete(key);
+      return value == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> setSettings(Map value) async {
     for (final entry in value.entries) {
       await _box.put(entry.key, entry.value);

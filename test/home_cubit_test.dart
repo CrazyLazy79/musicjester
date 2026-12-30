@@ -51,6 +51,18 @@ void main() {
     expect(state.message, isNot(contains('Exception')));
   });
 
+  test('shows a friendly error when an offline feed has no sections', () async {
+    final cubit = HomeCubit(
+      _FakeYTMusic(browseResult: {'chips': [], 'sections': []}),
+    );
+    await cubit.fetch();
+    final state = cubit.state as HomeError;
+    expect(
+      state.message,
+      'Could not load this page. Check your connection and try again.',
+    );
+  });
+
   test('keeps loaded sections when loading more fails', () async {
     final cubit = HomeCubit(
       _FakeYTMusic(
