@@ -85,6 +85,8 @@ class LocalMusicService extends ChangeNotifier {
   final Duration _watchDebounce;
   bool _scanning = false;
   bool _autoRefresh = false;
+  bool _disposed = false;
+  bool _rescanPending = false;
   String? _watchedFolder;
   StreamSubscription<FileSystemEvent>? _watchSubscription;
   Timer? _refreshTimer;
@@ -114,6 +116,8 @@ class LocalMusicService extends ChangeNotifier {
 
   bool get isScanning => _scanning;
 
+  bool get _canUseBox => !_disposed && _box.isOpen;
+
   /// Songs whose title, artist or album contains [query], in the same order.
   /// A blank query returns every song.
   static List<Map<String, dynamic>> filterSongs(
@@ -133,11 +137,13 @@ class LocalMusicService extends ChangeNotifier {
   }
 
   String? get folderPath {
+    if (!_canUseBox) return null;
     final value = _box.get('folderPath');
     return value is String && value.isNotEmpty ? value : null;
   }
 
   List<Map<String, dynamic>> get songs {
+    if (!_canUseBox) return const [];
     final raw = _box.get('songs');
     if (raw is! List) return const [];
     return raw
@@ -159,6 +165,7 @@ class LocalMusicService extends ChangeNotifier {
 
   /// Removes cached missing songs for [paths] and their unused cover art.
   Future<void> removeMissingSongs(Iterable<String> paths) async {
+    if (!_canUseBox) return;
     final targets = paths
         .map((path) => path.trim())
         .where((path) => path.isNotEmpty)
@@ -313,20 +320,26 @@ class LocalMusicService extends ChangeNotifier {
           b['filePath']?.toString() ?? '',
         );
       });
+      if (_disposed || !_box.isOpen) return songs.length;
       await _box.put('folderPath', folder);
       await _box.put('songs', songs);
       await _box.put('fileIndex', nextIndex);
       await _box.put('missingIndex', nextMissing);
       await _deleteUnusedArt(songs, _missingSongMaps(nextMissing));
-      if (_autoRefresh) _watchFolder(folder);
+      if (_autoRefresh && !_disposed) _watchFolder(folder);
       return songs.length;
     } finally {
       _scanning = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
+      if (_rescanPending && !_disposed) {
+        _rescanPending = false;
+        unawaited(refreshFolder());
+      }
     }
   }
 
   Map<String, Map<String, dynamic>> _readIndex(String key) {
+    if (!_canUseBox) return {};
     final raw = _box.get(key);
     if (raw is! Map) return {};
     final result = <String, Map<String, dynamic>>{};
@@ -368,6 +381,7 @@ class LocalMusicService extends ChangeNotifier {
 
   /// Rescans the saved folder and watches it for changes until [dispose].
   Future<void> startAutoRefresh() async {
+    if (_disposed) return;
     _autoRefresh = true;
     final folder = folderPath;
     if (folder != null && folder.isNotEmpty) _watchFolder(folder);
@@ -376,8 +390,13 @@ class LocalMusicService extends ChangeNotifier {
 
   /// Rescans the saved folder, but keeps the old songs when the scan fails.
   Future<int> refreshFolder() async {
+    if (_disposed || !_box.isOpen) return songs.length;
     final folder = folderPath;
-    if (folder == null || folder.isEmpty || _scanning) return songs.length;
+    if (folder == null || folder.isEmpty) return songs.length;
+    if (_scanning) {
+      _rescanPending = true;
+      return songs.length;
+    }
     try {
       return await scanFolder(folder);
     } on LocalMusicException {
@@ -388,6 +407,7 @@ class LocalMusicService extends ChangeNotifier {
   }
 
   void _watchFolder(String folder) {
+    if (_disposed) return;
     if (_watchedFolder == folder && _watchSubscription != null) return;
     _watchSubscription?.cancel();
     _watchSubscription = null;
@@ -402,9 +422,10 @@ class LocalMusicService extends ChangeNotifier {
   }
 
   void _onFolderEvent(FileSystemEvent event) {
+    if (_disposed) return;
     _refreshTimer?.cancel();
     _refreshTimer = Timer(_watchDebounce, () {
-      if (!_autoRefresh) return;
+      if (_disposed || !_autoRefresh) return;
       unawaited(refreshFolder());
     });
   }
@@ -419,7 +440,9 @@ class LocalMusicService extends ChangeNotifier {
 
   /// Removes the chosen folder, its songs and its cover images.
   Future<void> clearFolder() async {
+    if (_disposed || !_box.isOpen) return;
     _stopWatching();
+    _rescanPending = false;
     await _box.delete('folderPath');
     await _box.delete('songs');
     await _box.delete('fileIndex');
@@ -430,6 +453,10 @@ class LocalMusicService extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _rescanPending = false;
+    _autoRefresh = false;
     _stopWatching();
     super.dispose();
   }

@@ -252,12 +252,22 @@ class LibraryService extends ChangeNotifier {
     return 'Playlist cleared';
   }
 
+  /// Adds or changes the given playlists and keeps all other playlists.
   Future setPlaylists(Map value) async {
-    await _box.clear();
     await Future.forEach(value.entries, (entry) async {
       await _box.put(entry.key, entry.value);
     });
     _playlists = _box.toMap();
     notifyListeners();
+  }
+
+  /// Changes one playlist and keeps all other playlists.
+  Future updatePlaylist(String playlistId, Map playlist) =>
+      setPlaylists({playlistId: playlist});
+
+  /// Replaces all playlists with [value]. Used when restoring a backup.
+  Future replacePlaylists(Map value) async {
+    await _box.clear();
+    await setPlaylists(value);
   }
 }

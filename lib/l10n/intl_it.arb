@@ -384,5 +384,22 @@
   "Previous": "Precedente",
   "Now_Playing": "In riproduzione",
   "Remove_Missing_Local_Confirm": "Rimuovere questa canzone locale mancante dalla cache?",
-  "Missing_Local_Removed": "Canzone locale mancante rimossa."
+  "Missing_Local_Removed": "Canzone locale mancante rimossa.",
+  "Restore_Confirm_Title": "Ripristinare questo backup?",
+  "Backup_Contains": "Il backup contiene:",
+  "Find_Downloaded_Files": "Trovare i file scaricati?",
+  "Missing_Downloaded_Files_Message": "{count} brani scaricati non si trovano nella vecchia cartella. Scegli la cartella in cui si trovano ora i file oppure salta questo passaggio e scaricali di nuovo più tardi.",
+  "Skip": "Salta",
+  "Choose_Folder": "Scegli cartella",
+  "No_Matching_Downloads": "Nessun file scaricato corrispondente trovato.",
+  "Link_Matching_Files": "Collegare i file corrispondenti?",
+  "Found_Downloaded_Files_Message": "{count} brani scaricati sono stati trovati in quella cartella.",
+  "Link_Files": "Collega file",
+  "Downloaded_Tracks_Linked_Again": "{count} brani scaricati sono stati ricollegati.",
+  "Backup_Description": "I backup includono preferiti, playlist, cronologia, impostazioni di ricerca, offset dei testi e registrazioni dei download. Non includono le chiavi Last.fm né il percorso della cartella dell'app. Dopo il ripristino, i file restano nella cartella attuale. I download mancanti possono essere ritrovati scegliendo la loro nuova cartella.",
+  "Move_From_Gyawun": "Sposta da Gyawun",
+  "Migrate_From_Gyawun": "Migra da Gyawun",
+  "Migrate_From_Gyawun_Desc": "Importa preferiti, playlist, cronologia, impostazioni e registrazioni dei download da un file di backup Gyawun",
+  "Restore_Backup_Subtitle": "Ripristina un file di backup Music Jester o Gyawun",
+  "Song_History": "Cronologia brani"
 }

@@ -254,14 +254,8 @@ class Gyawun extends StatelessWidget {
             scaffoldMessengerKey: appMessengerKey,
             routerConfig: router,
             builder: (context, child) {
-              return ValueListenableBuilder<bool>(
-                valueListenable: DesktopWindowService.instance.miniMode,
-                builder: (context, mini, _) {
-                  if (mini && DesktopWindowService.instance.supported) {
-                    return const DesktopMiniPlayer();
-                  }
-                  return child ?? const SizedBox.shrink();
-                },
+              return MiniPlayerHost(
+                child: child ?? const SizedBox.shrink(),
               );
             },
             locale: Locale(settings.language),

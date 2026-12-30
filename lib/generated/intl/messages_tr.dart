@@ -22,47 +22,54 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m0(count) => "Bozuk indirmeler (${count})";
 
-  static String m1(count) => "Yinelenen şarkılar (${count})";
+  static String m1(count) => "${count} indirilen parça yeniden bağlandı.";
 
-  static String m2(count) => "${count} sorun bulundu.";
+  static String m2(count) => "Yinelenen şarkılar (${count})";
 
-  static String m3(count) => "Yerel klasör yenilendi. ${count} şarkı.";
+  static String m3(count) => "Bu klasörde ${count} indirilen parça bulundu.";
 
-  static String m4(count) => "Eksik yerel dosyalar (${count})";
+  static String m4(count) => "${count} sorun bulundu.";
 
-  static String m5(source) => "${source} içinde eşleşme yok.";
+  static String m5(count) => "Yerel klasör yenilendi. ${count} şarkı.";
 
-  static String m6(source) => "Bu filtrelerle ${source} içinde eşleşme yok.";
+  static String m6(count) =>
+      "${count} indirilen parça eski klasöründe değil. Dosyaların şimdi bulunduğu klasörü seçin veya bu adımı atlayıp daha sonra tekrar indirin.";
 
-  static String m7(count) => "Eksik şarkısı olan çalma listeleri (${count})";
+  static String m7(count) => "Eksik yerel dosyalar (${count})";
 
-  static String m8(count) => "Kuyrukta (${count})";
+  static String m8(source) => "${source} içinde eşleşme yok.";
 
-  static String m9(count) => "${count} bozuk indirme kaldırılsın mı?";
+  static String m9(source) => "Bu filtrelerle ${source} içinde eşleşme yok.";
 
-  static String m10(count) => "${count} yinelenen indirme kaldırılsın mı?";
+  static String m10(count) => "Eksik şarkısı olan çalma listeleri (${count})";
 
-  static String m11(count, playlist) =>
+  static String m11(count) => "Kuyrukta (${count})";
+
+  static String m12(count) => "${count} bozuk indirme kaldırılsın mı?";
+
+  static String m13(count) => "${count} yinelenen indirme kaldırılsın mı?";
+
+  static String m14(count, playlist) =>
       "\"${playlist}\" listesinden ${count} eksik şarkı kaldırılsın mı?";
 
-  static String m12(playlist) =>
+  static String m15(playlist) =>
       "\"${playlist}\" listesinden 1 eksik şarkı kaldırılsın mı?";
 
-  static String m13(count) => "${count} bozuk indirme kaldırıldı.";
+  static String m16(count) => "${count} bozuk indirme kaldırıldı.";
 
-  static String m14(count) => "${count} yinelenen indirme kaldırıldı.";
+  static String m17(count) => "${count} yinelenen indirme kaldırıldı.";
 
-  static String m15(count) => "${count} başarısız indirmeyi yeniden dene";
+  static String m18(count) => "${count} başarısız indirmeyi yeniden dene";
 
-  static String m16(count) => "${count} başarısız indirme yeniden deneniyor.";
+  static String m19(count) => "${count} başarısız indirme yeniden deneniyor.";
 
-  static String m17(count) => "${count} saniye";
+  static String m20(count) => "${count} saniye";
 
-  static String m18(count) => "${count} parça";
+  static String m21(count) => "${count} parça";
 
-  static String m19(source) => "Aramak için ${source} kaynağını açın.";
+  static String m22(source) => "Aramak için ${source} kaynağını açın.";
 
-  static String m20(count) =>
+  static String m23(count) =>
       "${Intl.plural(count, zero: 'Şarkı Yok', one: '1 Şarkı', other: '${count} Şarkı')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -95,6 +102,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "Backup_And_Restore": MessageLookupByLibrary.simpleMessage(
       "Yedekle ve Geri Yükle",
     ),
+    "Backup_Contains": MessageLookupByLibrary.simpleMessage(
+      "Yedek şunları içerir:",
+    ),
+    "Backup_Description": MessageLookupByLibrary.simpleMessage(
+      "Yedekler favorileri, çalma listelerini, geçmişi, arama ayarlarını, şarkı sözü kaymalarını ve indirme kayıtlarını içerir. Last.fm anahtarlarınızı veya uygulama klasörü yolunuzu içermez. Geri yüklemeden sonra dosyalar mevcut klasörünüzde kalır. Eksik indirmeler yeni klasörleri seçilerek yeniden bulunabilir.",
+    ),
     "Backup_Failed": MessageLookupByLibrary.simpleMessage(
       "Veriler yedeklenemedi",
     ),
@@ -117,6 +130,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "Check_For_Update": MessageLookupByLibrary.simpleMessage(
       "Güncellemeleri Kontrol Et",
     ),
+    "Choose_Folder": MessageLookupByLibrary.simpleMessage("Klasör seç"),
     "Choose_Local_Folder_First": MessageLookupByLibrary.simpleMessage(
       "Önce yerel bir müzik klasörü seçin.",
     ),
@@ -198,9 +212,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "İndirme başladı...",
     ),
     "Downloaded": MessageLookupByLibrary.simpleMessage("İndirildi"),
+    "Downloaded_Tracks_Linked_Again": m1,
     "Downloading": MessageLookupByLibrary.simpleMessage("İndiriliyor"),
     "Downloads": MessageLookupByLibrary.simpleMessage("İndirilenler"),
-    "Duplicate_Songs_Section": m1,
+    "Duplicate_Songs_Section": m2,
     "Dynamic_Colors": MessageLookupByLibrary.simpleMessage("Dinamik Renkler"),
     "Edit": MessageLookupByLibrary.simpleMessage("Düzenle"),
     "Edit_Playlist": MessageLookupByLibrary.simpleMessage(
@@ -234,6 +249,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "Filter_By_Type": MessageLookupByLibrary.simpleMessage(
       "Türe göre filtrele",
     ),
+    "Find_Downloaded_Files": MessageLookupByLibrary.simpleMessage(
+      "İndirilen dosyalar bulunsun mu?",
+    ),
+    "Found_Downloaded_Files_Message": m3,
     "From_3_To_10_Minutes": MessageLookupByLibrary.simpleMessage("3-10 dk"),
     "Gapless_Playback": MessageLookupByLibrary.simpleMessage(
       "Kesintisiz oynatma",
@@ -265,7 +284,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Çalma Listesi İçe Aktar",
     ),
     "In_Progress": MessageLookupByLibrary.simpleMessage("Devam ediyor"),
-    "Issues_Found": m2,
+    "Issues_Found": m4,
     "Issues_Found_One": MessageLookupByLibrary.simpleMessage(
       "1 sorun bulundu.",
     ),
@@ -278,8 +297,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "Library_Healthy_Title": MessageLookupByLibrary.simpleMessage(
       "Kitaplığınız sağlıklı görünüyor.",
     ),
+    "Link_Files": MessageLookupByLibrary.simpleMessage("Dosyaları bağla"),
+    "Link_Matching_Files": MessageLookupByLibrary.simpleMessage(
+      "Eşleşen dosyalar bağlansın mı?",
+    ),
     "Local_Files": MessageLookupByLibrary.simpleMessage("Yerel dosyalar"),
-    "Local_Folder_Refreshed": m3,
+    "Local_Folder_Refreshed": m5,
     "Loudness_And_Equalizer": MessageLookupByLibrary.simpleMessage(
       "Ses Yüksekliği ve Ekolayzer",
     ),
@@ -288,8 +311,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "Made_In_Kashmir": MessageLookupByLibrary.simpleMessage(
       "Keşmir de Yapıldı",
     ),
+    "Migrate_From_Gyawun": MessageLookupByLibrary.simpleMessage(
+      "Gyawun\'dan geçir",
+    ),
+    "Migrate_From_Gyawun_Desc": MessageLookupByLibrary.simpleMessage(
+      "Bir Gyawun yedek dosyasından favorileri, çalma listelerini, geçmişi, ayarları ve indirme kayıtlarını içe aktarın",
+    ),
     "Mini_Player": MessageLookupByLibrary.simpleMessage("Mini oynatıcı"),
-    "Missing_Local_Files_Section": m4,
+    "Missing_Downloaded_Files_Message": m6,
+    "Missing_Local_Files_Section": m7,
     "Missing_Local_Removed": MessageLookupByLibrary.simpleMessage(
       "Eksik yerel şarkı kaldırıldı.",
     ),
@@ -297,6 +327,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Eksik şarkılar çalma listesinden kaldırıldı.",
     ),
     "More_Options": MessageLookupByLibrary.simpleMessage("Diğer seçenekler"),
+    "Move_From_Gyawun": MessageLookupByLibrary.simpleMessage(
+      "Gyawun\'dan taşı",
+    ),
     "Name": MessageLookupByLibrary.simpleMessage("İsim"),
     "Next": MessageLookupByLibrary.simpleMessage("Sonraki"),
     "Next_Up": MessageLookupByLibrary.simpleMessage("Sıradaki"),
@@ -305,8 +338,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "No_Internet_Connection": MessageLookupByLibrary.simpleMessage(
       "İnternet bağlantısı yok",
     ),
-    "No_Matches_In": m5,
-    "No_Matches_With_Filters": m6,
+    "No_Matches_In": m8,
+    "No_Matches_With_Filters": m9,
+    "No_Matching_Downloads": MessageLookupByLibrary.simpleMessage(
+      "Eşleşen indirilen dosya bulunamadı.",
+    ),
     "No_Offline_Songs": MessageLookupByLibrary.simpleMessage(
       "Çevrimdışı şarkı yok",
     ),
@@ -345,11 +381,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Çalma listesi kullanılamıyor",
     ),
     "Playlists": MessageLookupByLibrary.simpleMessage("Çalma Listeleri"),
-    "Playlists_Missing_Songs_Section": m7,
+    "Playlists_Missing_Songs_Section": m10,
     "Previous": MessageLookupByLibrary.simpleMessage("Önceki"),
     "Progress": MessageLookupByLibrary.simpleMessage("İlerleme"),
     "Queued": MessageLookupByLibrary.simpleMessage("Kuyrukta"),
-    "Queued_Count": m8,
+    "Queued_Count": m11,
     "Recent_Searches": MessageLookupByLibrary.simpleMessage("Son aramalar"),
     "Remote_Servers": MessageLookupByLibrary.simpleMessage("Uzak sunucular"),
     "Remove": MessageLookupByLibrary.simpleMessage("Kaldır"),
@@ -362,12 +398,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "Remove_Broken_Downloads": MessageLookupByLibrary.simpleMessage(
       "Bozuk indirmeleri kaldır",
     ),
-    "Remove_Broken_Downloads_Confirm": m9,
+    "Remove_Broken_Downloads_Confirm": m12,
     "Remove_Copy": MessageLookupByLibrary.simpleMessage("Kopyayı kaldır"),
     "Remove_Duplicate_Download_Confirm": MessageLookupByLibrary.simpleMessage(
       "1 yinelenen indirme kaldırılsın mı?",
     ),
-    "Remove_Duplicate_Downloads_Confirm": m10,
+    "Remove_Duplicate_Downloads_Confirm": m13,
     "Remove_From_Favourites": MessageLookupByLibrary.simpleMessage(
       "Favorilerden Çıkar",
     ),
@@ -381,13 +417,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Kaldırmak istediğinizden emin misiniz?",
     ),
     "Remove_Missing": MessageLookupByLibrary.simpleMessage("Eksikleri kaldır"),
-    "Remove_Missing_From_Playlist": m11,
+    "Remove_Missing_From_Playlist": m14,
     "Remove_Missing_Local_Confirm": MessageLookupByLibrary.simpleMessage(
       "Bu eksik yerel şarkı önbellekten kaldırılsın mı?",
     ),
-    "Remove_Missing_One_From_Playlist": m12,
-    "Removed_Broken_Downloads": m13,
-    "Removed_Duplicate_Downloads": m14,
+    "Remove_Missing_One_From_Playlist": m15,
+    "Removed_Broken_Downloads": m16,
+    "Removed_Duplicate_Downloads": m17,
     "Removed_One_Broken_Download": MessageLookupByLibrary.simpleMessage(
       "1 bozuk indirme kaldırıldı.",
     ),
@@ -405,6 +441,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Ziyaretçi Kimliğini Sıfırla",
     ),
     "Restore": MessageLookupByLibrary.simpleMessage("Geri Yükle"),
+    "Restore_Backup_Subtitle": MessageLookupByLibrary.simpleMessage(
+      "Music Jester veya Gyawun yedek dosyasını geri yükle",
+    ),
+    "Restore_Confirm_Title": MessageLookupByLibrary.simpleMessage(
+      "Bu yedeği geri yüklensin mi?",
+    ),
     "Restore_Failed": MessageLookupByLibrary.simpleMessage(
       "Veriler geri yüklenemedi",
     ),
@@ -419,11 +461,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Resume_Download": MessageLookupByLibrary.simpleMessage("İndirmeyi sürdür"),
     "Retry": MessageLookupByLibrary.simpleMessage("Tekrar dene"),
-    "Retry_Failed_Downloads": m15,
+    "Retry_Failed_Downloads": m18,
     "Retry_One_Failed_Download": MessageLookupByLibrary.simpleMessage(
       "1 başarısız indirmeyi yeniden dene",
     ),
-    "Retrying_Failed_Downloads": m16,
+    "Retrying_Failed_Downloads": m19,
     "Retrying_One_Failed_Download": MessageLookupByLibrary.simpleMessage(
       "1 başarısız indirme yeniden deneniyor.",
     ),
@@ -446,7 +488,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Arama Geçmişi Silindi",
     ),
     "Search_Settings": MessageLookupByLibrary.simpleMessage("Arama Ayarları"),
-    "Seconds_Count": m17,
+    "Seconds_Count": m20,
     "Select_Backup": MessageLookupByLibrary.simpleMessage("Yedeği Seç"),
     "Select_Playlist_Icon": MessageLookupByLibrary.simpleMessage(
       "Çalma listesi simgesini seç",
@@ -457,11 +499,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "Show_Less": MessageLookupByLibrary.simpleMessage("Daha Az Göster"),
     "Show_More": MessageLookupByLibrary.simpleMessage("Daha Fazla Göster"),
     "Shuffle": MessageLookupByLibrary.simpleMessage("Karıştır"),
+    "Skip": MessageLookupByLibrary.simpleMessage("Atla"),
     "Skip_Silence": MessageLookupByLibrary.simpleMessage("Sessizliği Atla"),
     "Skipped_While_Offline": MessageLookupByLibrary.simpleMessage(
       "Çevrimdışıyken atlandı.",
     ),
     "Sleep_Timer": MessageLookupByLibrary.simpleMessage("Uyku Zamanlayıcı"),
+    "Song_History": MessageLookupByLibrary.simpleMessage("Şarkı geçmişi"),
     "Songs": MessageLookupByLibrary.simpleMessage("Şarkılar"),
     "Songs_Will_Start_Playing_Soon": MessageLookupByLibrary.simpleMessage(
       "Şarkılar yakında çalmaya başlayacak.",
@@ -477,7 +521,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "Telegram": MessageLookupByLibrary.simpleMessage("Telegram"),
     "Theme_Mode": MessageLookupByLibrary.simpleMessage("Tema Modu"),
     "Top_Results": MessageLookupByLibrary.simpleMessage("En iyi sonuçlar"),
-    "Track_Count": m18,
+    "Track_Count": m21,
     "Track_Count_One": MessageLookupByLibrary.simpleMessage("1 parça"),
     "Translate_Lyrics": MessageLookupByLibrary.simpleMessage(
       "Şarkı sözlerini çevir",
@@ -485,7 +529,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "Turn_On_Source": MessageLookupByLibrary.simpleMessage(
       "Aramak için bir kaynak açın.",
     ),
-    "Turn_On_Source_Name": m19,
+    "Turn_On_Source_Name": m22,
     "Under_3_Minutes": MessageLookupByLibrary.simpleMessage("3 dakikadan az"),
     "Unknown_Title": MessageLookupByLibrary.simpleMessage("Bilinmeyen başlık"),
     "Update_Local_Song_List": MessageLookupByLibrary.simpleMessage(
@@ -500,6 +544,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "Window_Effect": MessageLookupByLibrary.simpleMessage("Pencere Efekti"),
     "YTMusic": MessageLookupByLibrary.simpleMessage("YTMüzik"),
     "Yes": MessageLookupByLibrary.simpleMessage("Evet"),
-    "nSongs": m20,
+    "nSongs": m23,
   };
 }

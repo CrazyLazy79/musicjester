@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -26,6 +28,82 @@ void main() {
     await Hive.close();
     if (await tempDir.exists()) await tempDir.delete(recursive: true);
   });
+
+  Future<
+    ({
+      SettingsManager settings,
+      FavouritesManager favourites,
+      LibraryService library,
+      HistoryManager history,
+      DownloadManager downloads,
+      FileStorage storage,
+    })
+  >
+  createEnv() async {
+    final settings = await SettingsManager.create();
+    settings.appFolder = tempDir.path;
+    final favourites = await FavouritesManager.create();
+    final library = await LibraryService.create();
+    final history = await HistoryManager.create();
+    final downloads = await DownloadManager.create();
+    GetIt.I.registerSingleton<SettingsManager>(settings);
+    GetIt.I.registerSingleton<FavouritesManager>(favourites);
+    GetIt.I.registerSingleton<LibraryService>(library);
+    GetIt.I.registerSingleton<HistoryManager>(history);
+    GetIt.I.registerSingleton<DownloadManager>(downloads);
+    final storage = await FileStorage.create();
+    GetIt.I.registerSingleton<FileStorage>(storage);
+    return (
+      settings: settings,
+      favourites: favourites,
+      library: library,
+      history: history,
+      downloads: downloads,
+      storage: storage,
+    );
+  }
+
+  Future<void> populateOld(env) async {
+    await env.settings.setSettings({
+      'SEARCH_SOURCES': ['local'],
+      'THEME_MODE': 2,
+      'LASTFM_API_KEY': 'old-key',
+      'LASTFM_API_SECRET': 'old-secret',
+    });
+    await env.favourites.add({
+      'videoId': 'old-favourite',
+      'title': 'Old favourite',
+    });
+    await env.library.setPlaylists({
+      'CSTMPLold': {
+        'title': 'Old playlist',
+        'isPredefined': false,
+        'songs': [],
+      },
+    });
+    await env.history.songs.setHistory({
+      'old-history': {'videoId': 'old-history', 'title': 'Old history'},
+    });
+    await env.downloads.setDownloads({
+      'old-download': {
+        'videoId': 'old-download',
+        'title': 'Old download',
+        'status': 'DELETED',
+      },
+    });
+  }
+
+  Future<void> waitFor(
+    Future<bool> Function() condition, {
+    Duration timeout = const Duration(seconds: 5),
+  }) async {
+    final end = DateTime.now().add(timeout);
+    while (DateTime.now().isBefore(end)) {
+      if (await condition()) return;
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    fail('Condition was not met in time.');
+  }
 
   test(
     'keeps search settings and lyrics offsets in backup and restore',
@@ -123,6 +201,195 @@ void main() {
       expect(library.playlists.keys, ['CSTMPLnew']);
       expect(history.songs.all.keys, ['new-history']);
       expect(downloads.downloads.keys, ['new-download']);
+    },
+  );
+
+  test('malformed backup keeps populated data unchanged', () async {
+    final env = await createEnv();
+    await populateOld(env);
+
+    final badBackups = <Map<String, dynamic>>[
+      {
+        'favourites': {
+          'new-favourite': {'videoId': 'new-favourite', 'title': 'New'},
+        },
+        'playlists': {'bad': 'not a map'},
+      },
+      {
+        'favourites': {'bad': 'not a map'},
+      },
+      {
+        'playlists': {
+          'bad': {'title': 'Bad playlist', 'songs': 'not a list'},
+        },
+      },
+      {
+        'song_history': {'bad': 'not a map'},
+      },
+      {
+        'downloads': {'bad': 'not a map'},
+      },
+      {
+        'settings': {'SEARCH_SOURCES': 'local'},
+        'favourites': {
+          'new-favourite': {'videoId': 'new-favourite', 'title': 'New'},
+        },
+      },
+    ];
+
+    for (final backup in badBackups) {
+      expect(await env.storage.applyBackup(backup), isFalse);
+      expect(env.favourites.songs.keys, ['old-favourite']);
+      expect(env.library.playlists.keys, ['CSTMPLold']);
+      expect(env.history.songs.all.keys, ['old-history']);
+      expect(env.downloads.downloads.keys, ['old-download']);
+      expect(env.settings.savedSearchSources, {'local'});
+      expect(env.settings.lastFmApiKey, 'old-key');
+    }
+  });
+
+  test(
+    'failed restore rolls back all earlier sections and private settings',
+    () async {
+      final env = await createEnv();
+      await populateOld(env);
+
+      final restored = await env.storage.applyBackup({
+        'favourites': {
+          'new-favourite': {'videoId': 'new-favourite', 'title': 'New'},
+        },
+        'playlists': {
+          'CSTMPLnew': {
+            'title': 'New playlist',
+            'isPredefined': false,
+            'songs': [],
+          },
+        },
+        'song_history': {
+          'new-history': {'videoId': 'new-history', 'title': 'New'},
+        },
+        'downloads': {
+          'new-download': {
+            'videoId': 'new-download',
+            'title': 'New download',
+            'status': 'DELETED',
+          },
+        },
+        // Valid shape but not a valid theme index. Applying settings fails
+        // after the other sections were already replaced.
+        'settings': {
+          'THEME_MODE': 999,
+          'SEARCH_SOURCES': ['streaming'],
+          'THEME_MODE_EXTRA': true,
+        },
+      });
+
+      expect(restored, isFalse);
+      expect(env.favourites.songs.keys, ['old-favourite']);
+      expect(env.library.playlists.keys, ['CSTMPLold']);
+      expect(env.history.songs.all.keys, ['old-history']);
+      expect(env.downloads.downloads.keys, ['old-download']);
+      expect(env.settings.savedSearchSources, {'local'});
+      expect(env.settings.lastFmApiKey, 'old-key');
+      expect(env.settings.lastFmApiSecret, 'old-secret');
+    },
+  );
+
+  test('restore stops active and queued downloads from old data', () async {
+    final env = await createEnv();
+    final data = Uint8List.fromList([
+      0x1A,
+      0x45,
+      0xDF,
+      0xA3,
+      ...List<int>.generate(12, (i) => i + 1),
+    ]);
+    final controllers = <StreamController<List<int>>>[];
+    var openStreams = 0;
+    env.downloads.debugTransferSource = (
+      totalBytes: data.length,
+      openStream: (start, end) {
+        openStreams++;
+        final controller = StreamController<List<int>>();
+        controllers.add(controller);
+        return controller.stream;
+      },
+    );
+
+    final runs = [
+      for (var i = 0; i < 4; i++)
+        env.downloads.downloadSong({'videoId': 'old$i', 'title': 'Old $i'}),
+    ];
+    await waitFor(
+      () async =>
+          env.downloads.getDownload('old3')?['status'] == 'QUEUED' &&
+          controllers.length == 3,
+    );
+
+    final restored = await env.storage.applyBackup({
+      'downloads': {
+        'new-download': {
+          'videoId': 'new-download',
+          'title': 'New download',
+          'status': 'DELETED',
+        },
+      },
+    });
+    expect(restored, isTrue);
+    expect(env.downloads.downloads.keys, ['new-download']);
+    expect(env.downloads.getDownloadQueue(), isEmpty);
+    expect(openStreams, 3);
+
+    for (final controller in controllers) {
+      controller.add(data);
+      await controller.close();
+    }
+    await Future.wait(runs);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(env.downloads.downloads.keys, ['new-download']);
+    expect(env.downloads.getDownloadQueue(), isEmpty);
+    expect(openStreams, 3);
+  });
+
+  test(
+    'restore removes old files only when new downloads do not use them',
+    () async {
+      final env = await createEnv();
+      final oldFile = File('${tempDir.path}/old-download.m4a');
+      final keptFile = File('${tempDir.path}/kept-download.m4a');
+      await oldFile.writeAsBytes([1, 2, 3]);
+      await keptFile.writeAsBytes([4, 5, 6]);
+      await env.downloads.setDownloads({
+        'old-download': {
+          'videoId': 'old-download',
+          'title': 'Old download',
+          'status': 'DOWNLOADED',
+          'path': oldFile.path,
+        },
+        'kept-download': {
+          'videoId': 'kept-download',
+          'title': 'Kept download',
+          'status': 'DOWNLOADED',
+          'path': keptFile.path,
+        },
+      });
+
+      final restored = await env.storage.applyBackup({
+        'downloads': {
+          'new-download': {
+            'videoId': 'new-download',
+            'title': 'New download',
+            'status': 'DOWNLOADED',
+            'path': keptFile.path,
+          },
+        },
+      });
+
+      expect(restored, isTrue);
+      expect(oldFile.existsSync(), isFalse);
+      expect(keptFile.existsSync(), isTrue);
+      expect(env.downloads.downloads.keys, ['new-download']);
     },
   );
 

@@ -66,6 +66,9 @@ class MediaPlayer extends ChangeNotifier {
   double? _fadeOutBaseVolume;
   double? _fadeInBaseVolume;
   Timer? _fadeInTimer;
+  Timer? _statsTimer;
+  final List<StreamSubscription<dynamic>> _subscriptions = [];
+  bool _disposed = false;
 
   MediaPlayer() {
     if (Platform.isAndroid) {
@@ -103,11 +106,26 @@ class MediaPlayer extends ChangeNotifier {
       pause: _player.pause,
       onTick: notifyListeners,
     );
-    NetworkStatus.onReconnect.listen(
+    _listen(
+      NetworkStatus.onReconnect,
       (_) => unawaited(_retryAfterReconnect()),
       onError: (_) {},
     );
     _init();
+  }
+
+  StreamSubscription<T> _listen<T>(
+    Stream<T> stream,
+    void Function(T value) onData, {
+    Function? onError,
+  }) {
+    final subscription = stream.listen(onData, onError: onError);
+    if (_disposed) {
+      unawaited(subscription.cancel());
+    } else {
+      _subscriptions.add(subscription);
+    }
+    return subscription;
   }
 
   AudioPlayer get player => _player;
@@ -324,9 +342,11 @@ class MediaPlayer extends ChangeNotifier {
   Future<void> _init() async {
     await _loadLoudnessEnhancer();
     await _loadEqualizer();
+    if (_disposed) return;
 
     // Start with an empty queue
     await _player.setAudioSources([]);
+    if (_disposed) return;
 
     _listenToChangesInPlaylist();
     _listenToPlaybackState();
@@ -336,10 +356,12 @@ class MediaPlayer extends ChangeNotifier {
     _listenToChangesInSong();
     _listenToShuffle();
     _listenToAutofetch();
-    _listenToInterruptions();
+    unawaited(_listenToInterruptions());
     await _loadPlaybackState();
+    if (_disposed) return;
 
-    Timer.periodic(const Duration(seconds: 10), (timer) {
+    _statsTimer = Timer.periodic(const Duration(seconds: 10), (timer) {
+      if (_disposed) return;
       final current = currentSongNotifier.value;
       if (current != null &&
           songSourceOf(current.extras).countsPlayStats &&
@@ -353,15 +375,17 @@ class MediaPlayer extends ChangeNotifier {
     if (Platform.isLinux || Platform.isWindows) return;
     try {
       final session = await AudioSession.instance;
+      if (_disposed) return;
       await session.configure(const AudioSessionConfiguration.music());
-      session.interruptionEventStream.listen((event) {
+      if (_disposed) return;
+      _listen(session.interruptionEventStream, (event) {
         if (event.begin) {
           _player.pause();
         } else if (event.type == AudioInterruptionType.pause) {
           _player.play();
         }
       });
-      session.becomingNoisyEventStream.listen((_) {
+      _listen(session.becomingNoisyEventStream, (_) {
         _player.pause();
       });
     } catch (e) {
@@ -375,7 +399,7 @@ class MediaPlayer extends ChangeNotifier {
 
   Future<void> _loadPlaybackState() async {
     final sessions = await _sessionStore.load();
-    if (sessions.isEmpty) return;
+    if (_disposed || sessions.isEmpty) return;
     _savedSessions = sessions;
     _pendingSavedPlaybacks = List.of(sessions);
     notifyListeners();
@@ -713,7 +737,7 @@ class MediaPlayer extends ChangeNotifier {
   }
 
   void _listenToChangesInPlaylist() {
-    _player.sequenceStream.listen((playlist) {
+    _listen(_player.sequenceStream, (playlist) {
       final List<IndexedAudioSource> newList = (playlist)
           .cast<IndexedAudioSource>();
 
@@ -757,7 +781,7 @@ class MediaPlayer extends ChangeNotifier {
   }
 
   void _listenToPlaybackState() {
-    _player.playerStateStream.listen((event) {
+    _listen(_player.playerStateStream, (event) {
       final isPlaying = event.playing;
       final processingState = event.processingState;
       if (processingState == ProcessingState.loading ||
@@ -786,7 +810,8 @@ class MediaPlayer extends ChangeNotifier {
     });
     // just_audio reports playback failures on errorStream. They do not come
     // as errors on playbackEventStream.
-    _player.errorStream.listen(
+    _listen(
+      _player.errorStream,
       (error) {
         AppLogger.error('playback', 'Playback error', error: error);
         _recoverPlayback();
@@ -810,7 +835,7 @@ class MediaPlayer extends ChangeNotifier {
   }
 
   void _listenToCurrentPosition() {
-    _player.positionStream.listen((position) {
+    _listen(_player.positionStream, (position) {
       final oldState = _progressBarState.value;
       if (oldState.current != position) {
         _progressBarState.value = ProgressBarState(
@@ -831,7 +856,7 @@ class MediaPlayer extends ChangeNotifier {
   }
 
   void _listenToBufferedPosition() {
-    _player.bufferedPositionStream.listen((position) {
+    _listen(_player.bufferedPositionStream, (position) {
       final oldState = _progressBarState.value;
       if (oldState.buffered != position) {
         _progressBarState.value = ProgressBarState(
@@ -844,7 +869,7 @@ class MediaPlayer extends ChangeNotifier {
   }
 
   void _listenToTotalDuration() {
-    _player.durationStream.listen((position) {
+    _listen(_player.durationStream, (position) {
       final oldState = _progressBarState.value;
       if (oldState.total != position) {
         _progressBarState.value = ProgressBarState(
@@ -858,14 +883,14 @@ class MediaPlayer extends ChangeNotifier {
   }
 
   void _listenToShuffle() {
-    _player.shuffleModeEnabledStream.listen((data) {
+    _listen(_player.shuffleModeEnabledStream, (data) {
       _shuffleModeEnabled = data;
       notifyListeners();
     });
   }
 
   void _listenToChangesInSong() {
-    _player.currentIndexStream.listen((index) {
+    _listen(_player.currentIndexStream, (index) {
       if (_songList.isNotEmpty && _currentIndex.value != index) {
         final fadeBase = _fadeOutBaseVolume;
         _fadeOutBaseVolume = null;
@@ -1480,9 +1505,7 @@ class MediaPlayer extends ChangeNotifier {
     _activeSession = null;
     _activeQueueId.value = null;
     _cancelCrossfade();
-    _savedSessions.clear();
-    _pendingSavedPlaybacks.clear();
-    await _sessionStore.clear();
+    // Keep saved queues so they can still be resumed after a restart.
     await _player.stop();
     await _player.clearAudioSources();
     await _player.seek(Duration.zero, index: 0);
@@ -1522,7 +1545,7 @@ class MediaPlayer extends ChangeNotifier {
   }
 
   void _listenToAutofetch() {
-    player.playerStateStream.listen((state) async {
+    _listen(player.playerStateStream, (state) async {
       if (state.processingState == ProcessingState.completed &&
           _songList.isNotEmpty &&
           !_recovering &&
@@ -1565,6 +1588,23 @@ class MediaPlayer extends ChangeNotifier {
   void setTimer(Duration duration) => _sleepTimer.start(duration);
 
   void cancelTimer() => _sleepTimer.cancel();
+
+  @override
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _statsTimer?.cancel();
+    _statsTimer = null;
+    _fadeInTimer?.cancel();
+    _fadeInTimer = null;
+    _sleepTimer.cancel();
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
+    _subscriptions.clear();
+    unawaited(_player.dispose());
+    super.dispose();
+  }
 }
 
 class _PendingQueueRetry {

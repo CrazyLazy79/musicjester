@@ -37,6 +37,7 @@ class DownloadManager {
   final Map<String, Future<void>> _downloadRuns = {};
   final Set<String> _pausedDownloads = {};
   final Queue<Map> _downloadQueue = Queue<Map>(); // Queue for pending downloads
+  int _downloadEpoch = 0;
 
   /// Test hook: replaces the YouTube stream lookup with local test bytes.
   @visibleForTesting
@@ -276,10 +277,78 @@ class DownloadManager {
     }
   }
 
+  /// Replaces all download records. Active and queued downloads are stopped
+  /// first so they cannot write old records back later.
   Future<void> setDownloads(Map downloads) async {
+    final checked = <String, dynamic>{};
+    for (final entry in downloads.entries) {
+      if (entry.key is! String ||
+          (entry.key as String).trim().isEmpty ||
+          entry.value is! Map) {
+        continue;
+      }
+      checked[entry.key as String] = entry.value;
+    }
+    await _stopDownloadsForRestore();
+    await _replaceDownloadsRaw(checked);
+  }
+
+  Map get downloadsSnapshot => _box.toMap();
+
+  Future<void> restoreDownloadsSnapshot(Map snapshot) async {
+    await _stopDownloadsForRestore();
+    await _replaceDownloadsRaw(snapshot);
+  }
+
+  Future<void> _replaceDownloadsRaw(Map downloads) async {
     await _box.clear();
     for (final entry in downloads.entries) {
       await _box.put(entry.key, entry.value);
+    }
+  }
+
+  Future<void> _stopDownloadsForRestore() async {
+    _downloadEpoch++;
+    _downloadQueue.clear();
+    _activeDownloads.clear();
+    _downloadTokens.clear();
+    _pausedDownloads.clear();
+    for (final id in _activeDownloadProgress.keys.toList()) {
+      _stopTrackingProgress(id);
+    }
+  }
+
+  /// Deletes old downloaded files that no restored record uses.
+  Future<void> cleanupUnusedDownloadFiles({
+    required Map oldDownloads,
+    required Map newDownloads,
+  }) async {
+    final keep = <String>{};
+    for (final value in newDownloads.values) {
+      if (value is! Map) continue;
+      final path = value['path'];
+      if (path is String && path.trim().isNotEmpty) keep.add(path);
+    }
+    for (final entry in oldDownloads.entries) {
+      final value = entry.value;
+      if (value is Map) {
+        final path = value['path'];
+        if (path is String && path.trim().isNotEmpty && !keep.contains(path)) {
+          try {
+            final file = File(path);
+            if (await file.exists()) await file.delete();
+          } catch (e) {
+            AppLogger.error(
+              'download',
+              'Could not remove old download file $path',
+              error: e,
+            );
+          }
+        }
+      }
+      if (!newDownloads.containsKey(entry.key)) {
+        await _deletePart(entry.key.toString());
+      }
     }
   }
 
@@ -328,14 +397,19 @@ class DownloadManager {
     // Execute download process
     final token = await _downloadStart(song);
     if (token == null) return;
-    final run = _downloadSong(song, token);
+    final epoch = _downloadEpoch;
+    final run = _downloadSong(song, token, epoch);
     _downloadRuns[id] = run;
     try {
       await run;
     } finally {
-      if (identical(_downloadRuns[id], run)) _downloadRuns.remove(id);
-      _downloadEnd(song, token);
-      _downloadNext();
+      if (_downloadEpoch == epoch) {
+        if (identical(_downloadRuns[id], run)) _downloadRuns.remove(id);
+        _downloadEnd(song, token);
+        _downloadNext();
+      } else if (identical(_downloadRuns[id], run)) {
+        _downloadRuns.remove(id);
+      }
     }
   }
 
@@ -401,15 +475,17 @@ class DownloadManager {
     } catch (_) {}
   }
 
-  Future<void> _downloadSong(Map song, Object token) async {
+  Future<void> _downloadSong(Map song, Object token, int epoch) async {
     final id = song['videoId'] as String;
     IOSink? partSink;
+    bool isCurrent() => _downloadEpoch == epoch && _downloadTokens[id] == token;
+    Future<void> writeMetadata(Map<String, dynamic> metadata) async {
+      if (!isCurrent()) throw DownloadCanceledException();
+      await _updateSongMetadata(id, metadata);
+    }
+
     try {
-      await _updateSongMetadata(id, {
-        ...song,
-        'status': 'DOWNLOADING',
-        'error': null,
-      });
+      await writeMetadata({...song, 'status': 'DOWNLOADING', 'error': null});
       _startTrackingProgress(id);
 
       if (!(await GetIt.I<FileStorage>().requestPermissions())) {
@@ -507,14 +583,14 @@ class DownloadManager {
         rethrow;
       }
       await _deletePart(id);
-      await _updateSongMetadata(id, {
+      await writeMetadata({
         'status': 'DOWNLOADED',
         'path': file.path,
         'error': null,
       });
     } on DownloadCanceledException {
       debugPrint('Download cancelled by user: $id');
-      if (_pausedDownloads.remove(id)) {
+      if (_downloadEpoch == epoch && _pausedDownloads.remove(id)) {
         await _updateSongMetadata(id, {'status': 'PAUSED', 'error': null});
       }
     } catch (e, s) {
@@ -524,15 +600,18 @@ class DownloadManager {
         error: e,
         stackTrace: s,
       );
-      await _updateSongMetadata(id, {
-        'status': 'FAILED',
-        'error': _downloadErrorText(e),
-      });
+      if (_downloadEpoch == epoch) {
+        await _updateSongMetadata(id, {
+          'status': 'FAILED',
+          'error': _downloadErrorText(e),
+        });
+      }
     } finally {
       try {
         await partSink?.close();
       } catch (_) {}
-      if (_downloadTokens[id] == null || _downloadTokens[id] == token) {
+      if (_downloadEpoch == epoch &&
+          (_downloadTokens[id] == null || _downloadTokens[id] == token)) {
         _stopTrackingProgress(id);
       }
     }

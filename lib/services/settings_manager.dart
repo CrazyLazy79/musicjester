@@ -439,6 +439,18 @@ class SettingsManager extends ChangeNotifier {
     _init();
     notifyListeners();
   }
+
+  /// Copy of all settings, including private keys, for restore rollback.
+  Map<String, dynamic> get backupSnapshot =>
+      Map<String, dynamic>.from(_box.toMap());
+
+  /// Puts back all settings saved with [snapshot] after a failed restore.
+  Future<void> restoreBackupSnapshot(Map<String, dynamic> snapshot) async {
+    await _box.clear();
+    await _box.putAll(snapshot);
+    _init();
+    notifyListeners();
+  }
 }
 
 bool getDarkness(int themeMode) {

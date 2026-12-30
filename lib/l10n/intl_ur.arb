@@ -351,5 +351,22 @@
   "Top_Results": "بہترین نتائج",
   "Other_Results": "دیگر نتائج",
   "Remove_Missing_Local_Confirm": "یہ غائب مقامی گانا کیش سے ہٹائیں؟",
-  "Missing_Local_Removed": "غائب مقامی گانا ہٹا دیا گیا۔"
+  "Missing_Local_Removed": "غائب مقامی گانا ہٹا دیا گیا۔",
+  "Restore_Confirm_Title": "اس بیک اپ کو بحال کریں؟",
+  "Backup_Contains": "بیک اپ میں یہ شامل ہیں:",
+  "Find_Downloaded_Files": "ڈاؤن لوڈ کی گئی فائلیں تلاش کریں؟",
+  "Missing_Downloaded_Files_Message": "{count} ڈاؤن لوڈ شدہ ٹریکس اپنے پرانے فولڈر میں نہیں ہیں۔ وہ فولڈر منتخب کریں جہاں فائلیں اب ہیں، یا یہ مرحلہ چھوڑ دیں اور بعد میں دوبارہ ڈاؤن لوڈ کریں۔",
+  "Skip": "چھوڑ دیں",
+  "Choose_Folder": "فولڈر منتخب کریں",
+  "No_Matching_Downloads": "کوئی مماثل ڈاؤن لوڈ شدہ فائل نہیں ملی۔",
+  "Link_Matching_Files": "مماثل فائلیں لنک کریں؟",
+  "Found_Downloaded_Files_Message": "اس فولڈر میں {count} ڈاؤن لوڈ شدہ ٹریکس ملے۔",
+  "Link_Files": "فائلیں لنک کریں",
+  "Downloaded_Tracks_Linked_Again": "{count} ڈاؤن لوڈ شدہ ٹریکس دوبارہ لنک ہو گئے۔",
+  "Backup_Description": "بیک اپ میں پسندیدہ، پلے لسٹس، تاریخ، تلاش کی ترتیبات، بول کے آفسیٹ اور ڈاؤن لوڈ ریکارڈ شامل ہیں۔ ان میں آپ کی Last.fm کیز یا آپ کے ایپ فولڈر کا راستہ شامل نہیں ہے۔ بحالی کے بعد، فائلیں آپ کے موجودہ فولڈر میں رہتی ہیں۔ گمشدہ ڈاؤن لوڈز ان کا نیا فولڈر منتخب کر کے دوبارہ تلاش کیے جا سکتے ہیں۔",
+  "Move_From_Gyawun": "Gyawun سے منتقل کریں",
+  "Migrate_From_Gyawun": "Gyawun سے منتقلی کریں",
+  "Migrate_From_Gyawun_Desc": "Gyawun بیک اپ فائل سے پسندیدہ، پلے لسٹس، تاریخ، ترتیبات اور ڈاؤن لوڈ ریکارڈ درآمد کریں",
+  "Restore_Backup_Subtitle": "Music Jester یا Gyawun بیک اپ فائل بحال کریں",
+  "Song_History": "گانوں کی تاریخ"
 }

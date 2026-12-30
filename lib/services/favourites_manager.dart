@@ -63,10 +63,29 @@ class FavouritesManager {
     }
   }
 
+  /// Copy of the saved favourites for rollback.
+  Map get snapshot => _box.toMap();
+
   Future<void> setFavourites(Map favourites) async {
+    for (final entry in favourites.entries) {
+      final song = entry.value;
+      if (entry.key is! String ||
+          (entry.key as String).trim().isEmpty ||
+          song is! Map ||
+          song['videoId'] is! String ||
+          (song['videoId'] as String).trim().isEmpty) {
+        throw ArgumentError('Broken favourite entry.');
+      }
+    }
     await _box.clear();
     await Future.forEach(favourites.values, (song) async {
       await add(song);
     });
+  }
+
+  /// Puts back favourites saved with [snapshot] after a failed restore.
+  Future<void> restoreSnapshot(Map snapshot) async {
+    await _box.clear();
+    await _box.putAll(Map<String, dynamic>.from(snapshot));
   }
 }

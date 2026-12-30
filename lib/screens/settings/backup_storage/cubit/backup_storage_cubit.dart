@@ -2,6 +2,7 @@ import 'package:bloc/bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
+import 'package:gyawun/generated/l10n.dart';
 import 'package:gyawun/services/app_logger.dart';
 import 'package:gyawun/services/backup_codec.dart';
 import 'package:gyawun/services/file_storage.dart';
@@ -66,27 +67,30 @@ class BackupStorageCubit extends Cubit<BackupStorageState> {
     final summary = BackupCodec.summary(data);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Restore this backup?'),
-        content: Text(
-          'The backup has:\n'
-          '• ${summary['favourites']} favourites\n'
-          '• ${summary['playlists']} playlists\n'
-          '• ${summary['history']} history entries\n'
-          '• ${summary['downloads']} downloaded tracks\n'
-          '• ${summary['settings']} settings',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+      builder: (context) {
+        final strings = S.of(context);
+        return AlertDialog(
+          title: Text(strings.Restore_Confirm_Title),
+          content: Text(
+            '${strings.Backup_Contains}\n'
+            '• ${summary['favourites']} ${strings.Favourites}\n'
+            '• ${summary['playlists']} ${strings.Playlists}\n'
+            '• ${summary['history']} ${strings.History}\n'
+            '• ${summary['downloads']} ${strings.Downloads}\n'
+            '• ${summary['settings']} ${strings.Settings}',
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Restore'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(strings.Cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(strings.Restore),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true) return;
     final success = await _fileStorage.applyBackup(data);
@@ -110,24 +114,23 @@ class BackupStorageCubit extends Cubit<BackupStorageState> {
       if (missing > 0 && context.mounted) {
         final findFiles = await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Find downloaded files?'),
-            content: Text(
-              '$missing downloaded tracks are not in their old folder. '
-              'Choose the folder where the files are now, or skip this step '
-              'and download them again later.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Skip'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Choose folder'),
-              ),
-            ],
-          ),
+          builder: (context) {
+            final strings = S.of(context);
+            return AlertDialog(
+              title: Text(strings.Find_Downloaded_Files),
+              content: Text(strings.Missing_Downloaded_Files_Message(missing)),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: Text(strings.Skip),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text(strings.Choose_Folder),
+                ),
+              ],
+            );
+          },
         );
         if (findFiles == true && context.mounted) {
           final folder = await pickDirectory(
@@ -158,9 +161,7 @@ class BackupStorageCubit extends Cubit<BackupStorageState> {
     if (updates.isEmpty) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No matching downloaded files were found.'),
-          ),
+          SnackBar(content: Text(S.of(context).No_Matching_Downloads)),
         );
       }
       return 0;
@@ -168,22 +169,23 @@ class BackupStorageCubit extends Cubit<BackupStorageState> {
     if (!context.mounted) return 0;
     final link = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Link matching files?'),
-        content: Text(
-          '${updates.length} downloaded tracks were found in that folder.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Link files'),
-          ),
-        ],
-      ),
+      builder: (context) {
+        final strings = S.of(context);
+        return AlertDialog(
+          title: Text(strings.Link_Matching_Files),
+          content: Text(strings.Found_Downloaded_Files_Message(updates.length)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(strings.Cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(strings.Link_Files),
+            ),
+          ],
+        );
+      },
     );
     if (link != true) return 0;
     return _downloadsManager.applyRelinkUpdates(updates);

@@ -107,9 +107,22 @@ class SongHistory {
   }
 
   Future<void> setHistory(Map history) async {
+    for (final entry in history.entries) {
+      if (entry.key is! String ||
+          (entry.key as String).trim().isEmpty ||
+          entry.value is! Map) {
+        throw ArgumentError('Broken history entry.');
+      }
+    }
     await _box.clear();
     await Future.forEach(history.entries, (entry) async {
       await _box.put(entry.key, entry.value);
     });
+  }
+
+  /// Puts back song history saved with [snapshot] after a failed restore.
+  Future<void> restoreSnapshot(Map snapshot) async {
+    await _box.clear();
+    await _box.putAll(Map<String, dynamic>.from(snapshot));
   }
 }

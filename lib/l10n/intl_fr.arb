@@ -375,5 +375,22 @@
   "Top_Results": "Meilleurs résultats",
   "Other_Results": "Autres résultats",
   "Remove_Missing_Local_Confirm": "Retirer cette chanson locale manquante du cache ?",
-  "Missing_Local_Removed": "Chanson locale manquante retirée."
+  "Missing_Local_Removed": "Chanson locale manquante retirée.",
+  "Restore_Confirm_Title": "Restaurer cette sauvegarde ?",
+  "Backup_Contains": "La sauvegarde contient :",
+  "Find_Downloaded_Files": "Rechercher les fichiers téléchargés ?",
+  "Missing_Downloaded_Files_Message": "{count} pistes téléchargées ne se trouvent pas dans leur ancien dossier. Choisissez le dossier où se trouvent les fichiers maintenant, ou ignorez cette étape et téléchargez-les à nouveau plus tard.",
+  "Skip": "Ignorer",
+  "Choose_Folder": "Choisir un dossier",
+  "No_Matching_Downloads": "Aucun fichier téléchargé correspondant n'a été trouvé.",
+  "Link_Matching_Files": "Lier les fichiers correspondants ?",
+  "Found_Downloaded_Files_Message": "{count} pistes téléchargées ont été trouvées dans ce dossier.",
+  "Link_Files": "Lier les fichiers",
+  "Downloaded_Tracks_Linked_Again": "{count} pistes téléchargées ont été liées à nouveau.",
+  "Backup_Description": "Les sauvegardes incluent les favoris, les playlists, l'historique, les paramètres de recherche, les décalages des paroles et les enregistrements des téléchargements. Elles n'incluent pas vos clés Last.fm ni le chemin de votre dossier d'application. Après une restauration, les fichiers restent dans votre dossier actuel. Les téléchargements manquants peuvent être retrouvés en choisissant leur nouveau dossier.",
+  "Move_From_Gyawun": "Déplacer depuis Gyawun",
+  "Migrate_From_Gyawun": "Migrer depuis Gyawun",
+  "Migrate_From_Gyawun_Desc": "Importer les favoris, les playlists, l'historique, les paramètres et les enregistrements des téléchargements depuis un fichier de sauvegarde Gyawun",
+  "Restore_Backup_Subtitle": "Restaurer un fichier de sauvegarde Music Jester ou Gyawun",
+  "Song_History": "Historique des chansons"
 }

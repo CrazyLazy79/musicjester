@@ -384,5 +384,22 @@
   "Previous": "Previous",
   "Now_Playing": "Now playing",
   "Remove_Missing_Local_Confirm": "Remove this missing local song from the cache?",
-  "Missing_Local_Removed": "Missing local song removed."
+  "Missing_Local_Removed": "Missing local song removed.",
+  "Restore_Confirm_Title": "Restore this backup?",
+  "Backup_Contains": "The backup has:",
+  "Find_Downloaded_Files": "Find downloaded files?",
+  "Missing_Downloaded_Files_Message": "{count} downloaded tracks are not in their old folder. Choose the folder where the files are now, or skip this step and download them again later.",
+  "Skip": "Skip",
+  "Choose_Folder": "Choose folder",
+  "No_Matching_Downloads": "No matching downloaded files were found.",
+  "Link_Matching_Files": "Link matching files?",
+  "Found_Downloaded_Files_Message": "{count} downloaded tracks were found in that folder.",
+  "Link_Files": "Link files",
+  "Downloaded_Tracks_Linked_Again": "{count} downloaded tracks linked again.",
+  "Backup_Description": "Backups include favourites, playlists, history, search settings, lyrics offsets and download records. They do not include your Last.fm keys or your app folder path. After a restore, files stay in your current folder. Missing downloads can be found again by choosing their new folder.",
+  "Move_From_Gyawun": "Move from Gyawun",
+  "Migrate_From_Gyawun": "Migrate from Gyawun",
+  "Migrate_From_Gyawun_Desc": "Import favourites, playlists, history, settings and download records from a Gyawun backup file",
+  "Restore_Backup_Subtitle": "Restore a Music Jester or Gyawun backup file",
+  "Song_History": "Song History"
 }

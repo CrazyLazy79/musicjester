@@ -411,6 +411,26 @@ void main() {
     expect(service.songs.single['title'], 'second');
   });
 
+  test('dispose stops the watcher and ignores later events', () async {
+    await writeFile('first.mp3', 'one');
+    final service = await createService(
+      watchDebounce: const Duration(milliseconds: 20),
+    );
+    await service.scanFolder(musicDir.path);
+    await service.startAutoRefresh();
+    service.dispose();
+    service.dispose();
+
+    await writeFile('second.mp3', 'two');
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    expect(service.songs, isEmpty);
+    expect(await service.refreshFolder(), 0);
+
+    await Hive.close();
+    expect(service.songs, isEmpty);
+    expect(service.folderPath, isNull);
+  });
+
   test('rejects a folder that does not exist', () async {
     final service = await createService();
     await expectLater(

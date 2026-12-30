@@ -351,5 +351,22 @@
   "Top_Results": "En iyi sonuçlar",
   "Other_Results": "Diğer sonuçlar",
   "Remove_Missing_Local_Confirm": "Bu eksik yerel şarkı önbellekten kaldırılsın mı?",
-  "Missing_Local_Removed": "Eksik yerel şarkı kaldırıldı."
+  "Missing_Local_Removed": "Eksik yerel şarkı kaldırıldı.",
+  "Restore_Confirm_Title": "Bu yedeği geri yüklensin mi?",
+  "Backup_Contains": "Yedek şunları içerir:",
+  "Find_Downloaded_Files": "İndirilen dosyalar bulunsun mu?",
+  "Missing_Downloaded_Files_Message": "{count} indirilen parça eski klasöründe değil. Dosyaların şimdi bulunduğu klasörü seçin veya bu adımı atlayıp daha sonra tekrar indirin.",
+  "Skip": "Atla",
+  "Choose_Folder": "Klasör seç",
+  "No_Matching_Downloads": "Eşleşen indirilen dosya bulunamadı.",
+  "Link_Matching_Files": "Eşleşen dosyalar bağlansın mı?",
+  "Found_Downloaded_Files_Message": "Bu klasörde {count} indirilen parça bulundu.",
+  "Link_Files": "Dosyaları bağla",
+  "Downloaded_Tracks_Linked_Again": "{count} indirilen parça yeniden bağlandı.",
+  "Backup_Description": "Yedekler favorileri, çalma listelerini, geçmişi, arama ayarlarını, şarkı sözü kaymalarını ve indirme kayıtlarını içerir. Last.fm anahtarlarınızı veya uygulama klasörü yolunuzu içermez. Geri yüklemeden sonra dosyalar mevcut klasörünüzde kalır. Eksik indirmeler yeni klasörleri seçilerek yeniden bulunabilir.",
+  "Move_From_Gyawun": "Gyawun'dan taşı",
+  "Migrate_From_Gyawun": "Gyawun'dan geçir",
+  "Migrate_From_Gyawun_Desc": "Bir Gyawun yedek dosyasından favorileri, çalma listelerini, geçmişi, ayarları ve indirme kayıtlarını içe aktarın",
+  "Restore_Backup_Subtitle": "Music Jester veya Gyawun yedek dosyasını geri yükle",
+  "Song_History": "Şarkı geçmişi"
 }

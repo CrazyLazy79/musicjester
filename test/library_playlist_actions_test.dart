@@ -39,15 +39,46 @@ void main() {
   test('sort playlist by title and artist', () async {
     final key = await addPlaylist();
     await library.sortPlaylist(key);
-    expect(
-      library.getPlaylist(key)!['songs'].map((s) => s['title']).toList(),
-      ['Apple', 'Zebra'],
-    );
+    expect(library.getPlaylist(key)!['songs'].map((s) => s['title']).toList(), [
+      'Apple',
+      'Zebra',
+    ]);
     await library.sortPlaylist(key, by: 'artist');
     expect(
       library.getPlaylist(key)!['songs'].map((s) => s['artist']).toList(),
       ['Alpha', 'Zulu'],
     );
+  });
+
+  test('updating one playlist keeps the other playlists', () async {
+    await library.createPlaylist(
+      'First',
+      'musicNoteList',
+      item: song('A', 'B'),
+    );
+    await library.createPlaylist('Second', 'musicNoteList');
+    final ids = library.userPlaylists.keys.cast<String>().toList();
+    final first = Map<String, dynamic>.from(library.getPlaylist(ids[0])!);
+    final second = Map<String, dynamic>.from(library.getPlaylist(ids[1])!);
+
+    first['songs'] = [];
+    await library.updatePlaylist(ids[0], first);
+
+    expect(library.getPlaylist(ids[0])!['songs'], isEmpty);
+    expect(library.getPlaylist(ids[1]), second);
+    expect(library.userPlaylists.length, 2);
+  });
+
+  test('replacePlaylists removes old playlists', () async {
+    await library.createPlaylist('Old', 'musicNoteList');
+    final oldIds = library.userPlaylists.keys.cast<String>().toList();
+
+    await library.replacePlaylists({
+      'CSTMPLnew': {'title': 'New', 'isPredefined': false, 'songs': []},
+    });
+
+    expect(library.getPlaylist(oldIds.single), isNull);
+    expect(library.playlists.keys, ['CSTMPLnew']);
   });
 
   test('duplicate and clear playlist', () async {

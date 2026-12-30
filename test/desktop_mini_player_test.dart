@@ -7,6 +7,7 @@ import 'package:gyawun/screens/shell/widgets/desktop_mini_player.dart';
 import 'package:gyawun/services/download_manager.dart';
 import 'package:gyawun/services/local_music_service.dart';
 import 'package:gyawun/services/media_player.dart';
+import 'package:gyawun/services/desktop_window_service.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
@@ -90,6 +91,45 @@ class _FakeLocalMusicService extends ChangeNotifier
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _StatefulHostChild extends StatefulWidget {
+  const _StatefulHostChild();
+
+  @override
+  State<_StatefulHostChild> createState() => _StatefulHostChildState();
+}
+
+class _StatefulHostChildState extends State<_StatefulHostChild> {
+  final controller = TextEditingController();
+  final scroll = ScrollController();
+
+  @override
+  void dispose() {
+    controller.dispose();
+    scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Column(
+        children: [
+          TextField(key: const ValueKey('host-text'), controller: controller),
+          Expanded(
+            child: ListView.builder(
+              key: const ValueKey('host-list'),
+              controller: scroll,
+              itemCount: 100,
+              itemBuilder: (context, index) =>
+                  SizedBox(height: 48, child: Text('Item $index')),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 void main() {
   late _FakeMediaPlayer player;
 
@@ -116,6 +156,7 @@ void main() {
   });
 
   tearDown(() async {
+    DesktopWindowService.instance.miniMode.value = false;
     await GetIt.I.reset();
   });
 
@@ -132,6 +173,48 @@ void main() {
       home: const Scaffold(body: DesktopMiniPlayer()),
     );
   }
+
+  testWidgets('keeps screen state when entering and leaving mini mode', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [
+          S.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        supportedLocales: S.delegate.supportedLocales,
+        theme: ThemeData.dark(useMaterial3: true),
+        home: const MiniPlayerHost(child: _StatefulHostChild()),
+      ),
+    );
+    await tester.pump();
+    await tester.enterText(find.byKey(const ValueKey('host-text')), 'blue');
+    final before = tester.state<_StatefulHostChildState>(
+      find.byType(_StatefulHostChild),
+    );
+    before.scroll.jumpTo(240);
+    await tester.pump();
+    expect(before.scroll.offset, greaterThan(0));
+
+    DesktopWindowService.instance.miniMode.value = true;
+    await tester.pump();
+    expect(find.byKey(const ValueKey('desktop-mini-player')), findsOneWidget);
+    expect(find.byKey(const ValueKey('host-text')), findsNothing);
+
+    DesktopWindowService.instance.miniMode.value = false;
+    await tester.pump();
+    expect(find.byKey(const ValueKey('desktop-mini-player')), findsNothing);
+    final after = tester.state<_StatefulHostChildState>(
+      find.byType(_StatefulHostChild),
+    );
+    expect(after, same(before));
+    expect(after.controller.text, 'blue');
+    expect(after.scroll.offset, greaterThan(0));
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('shows compact controls and seeks in a small window', (
     tester,

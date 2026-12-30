@@ -2007,6 +2007,166 @@ class S {
       args: [],
     );
   }
+
+  /// `Restore this backup?`
+  String get Restore_Confirm_Title {
+    return Intl.message(
+      'Restore this backup?',
+      name: 'Restore_Confirm_Title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The backup has:`
+  String get Backup_Contains {
+    return Intl.message(
+      'The backup has:',
+      name: 'Backup_Contains',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Find downloaded files?`
+  String get Find_Downloaded_Files {
+    return Intl.message(
+      'Find downloaded files?',
+      name: 'Find_Downloaded_Files',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} downloaded tracks are not in their old folder. Choose the folder where the files are now, or skip this step and download them again later.`
+  String Missing_Downloaded_Files_Message(Object count) {
+    return Intl.message(
+      '$count downloaded tracks are not in their old folder. Choose the folder where the files are now, or skip this step and download them again later.',
+      name: 'Missing_Downloaded_Files_Message',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Skip`
+  String get Skip {
+    return Intl.message('Skip', name: 'Skip', desc: '', args: []);
+  }
+
+  /// `Choose folder`
+  String get Choose_Folder {
+    return Intl.message(
+      'Choose folder',
+      name: 'Choose_Folder',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No matching downloaded files were found.`
+  String get No_Matching_Downloads {
+    return Intl.message(
+      'No matching downloaded files were found.',
+      name: 'No_Matching_Downloads',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Link matching files?`
+  String get Link_Matching_Files {
+    return Intl.message(
+      'Link matching files?',
+      name: 'Link_Matching_Files',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} downloaded tracks were found in that folder.`
+  String Found_Downloaded_Files_Message(Object count) {
+    return Intl.message(
+      '$count downloaded tracks were found in that folder.',
+      name: 'Found_Downloaded_Files_Message',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Link files`
+  String get Link_Files {
+    return Intl.message('Link files', name: 'Link_Files', desc: '', args: []);
+  }
+
+  /// `{count} downloaded tracks linked again.`
+  String Downloaded_Tracks_Linked_Again(Object count) {
+    return Intl.message(
+      '$count downloaded tracks linked again.',
+      name: 'Downloaded_Tracks_Linked_Again',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Backups include favourites, playlists, history, search settings, lyrics offsets and download records. They do not include your Last.fm keys or your app folder path. After a restore, files stay in your current folder. Missing downloads can be found again by choosing their new folder.`
+  String get Backup_Description {
+    return Intl.message(
+      'Backups include favourites, playlists, history, search settings, lyrics offsets and download records. They do not include your Last.fm keys or your app folder path. After a restore, files stay in your current folder. Missing downloads can be found again by choosing their new folder.',
+      name: 'Backup_Description',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Move from Gyawun`
+  String get Move_From_Gyawun {
+    return Intl.message(
+      'Move from Gyawun',
+      name: 'Move_From_Gyawun',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Migrate from Gyawun`
+  String get Migrate_From_Gyawun {
+    return Intl.message(
+      'Migrate from Gyawun',
+      name: 'Migrate_From_Gyawun',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Import favourites, playlists, history, settings and download records from a Gyawun backup file`
+  String get Migrate_From_Gyawun_Desc {
+    return Intl.message(
+      'Import favourites, playlists, history, settings and download records from a Gyawun backup file',
+      name: 'Migrate_From_Gyawun_Desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restore a Music Jester or Gyawun backup file`
+  String get Restore_Backup_Subtitle {
+    return Intl.message(
+      'Restore a Music Jester or Gyawun backup file',
+      name: 'Restore_Backup_Subtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Song History`
+  String get Song_History {
+    return Intl.message(
+      'Song History',
+      name: 'Song_History',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

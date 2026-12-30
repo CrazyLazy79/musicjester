@@ -37,7 +37,7 @@ class BackupStoragePage extends StatelessWidget {
               context,
               result.relinked > 0
                   ? '${S.of(context).Restore_Success} '
-                        '${result.relinked} downloaded tracks linked again.'
+                        '${S.of(context).Downloaded_Tracks_Linked_Again(result.relinked)}'
                   : S.of(context).Restore_Success,
             );
           } else if (result is RestoreFailure) {
@@ -81,24 +81,18 @@ class _BackupStoragePage extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: Text(
-                        'Backups include favourites, playlists, history, search '
-                        'settings, lyrics offsets and download records. They do '
-                        'not include your Last.fm keys or your app folder path. '
-                        'After a restore, files stay in your current folder. '
-                        'Missing downloads can be found again by choosing their '
-                        'new folder.',
+                        S.of(context).Backup_Description,
                         style: tinyTextStyle(context),
                       ),
                     ),
                     SizedBox(height: 16),
                     ExpressiveListGroup(
-                      title: 'Move from Gyawun',
+                      title: S.of(context).Move_From_Gyawun,
                       children: [
                         ExpressiveListTile(
-                          title: const Text('Migrate from Gyawun'),
-                          subtitle: const Text(
-                            'Import favourites, playlists, history, settings '
-                            'and download records from a Gyawun backup file',
+                          title: Text(S.of(context).Migrate_From_Gyawun),
+                          subtitle: Text(
+                            S.of(context).Migrate_From_Gyawun_Desc,
                           ),
                           leading: const SettingsColorIcon(
                             icon: Icons.swap_horiz_rounded,
@@ -128,9 +122,7 @@ class _BackupStoragePage extends StatelessWidget {
 
                         ExpressiveListTile(
                           title: Text(S.of(context).Restore),
-                          subtitle: const Text(
-                            'Restore a Music Jester or Gyawun backup file',
-                          ),
+                          subtitle: Text(S.of(context).Restore_Backup_Subtitle),
                           leading: const SettingsColorIcon(
                             icon: Icons.restore_rounded,
                           ),
@@ -157,12 +149,17 @@ Future<(String, List)?> showBackupSelector(BuildContext context) async {
     isScrollControlled: true,
     context: context,
     builder: (context) {
+      final strings = S.of(context);
       final items = ValueNotifier<List<Map<String, dynamic>>>([
-        {'name': 'Favourites', 'selected': false},
-        {'name': 'Playlists', 'selected': false},
-        {'name': 'Settings', 'selected': false},
-        {'name': 'Song History', 'selected': false},
-        {'name': 'Downloads', 'selected': false},
+        {'name': 'Favourites', 'label': strings.Favourites, 'selected': false},
+        {'name': 'Playlists', 'label': strings.Playlists, 'selected': false},
+        {'name': 'Settings', 'label': strings.Settings, 'selected': false},
+        {
+          'name': 'Song History',
+          'label': strings.Song_History,
+          'selected': false,
+        },
+        {'name': 'Downloads', 'label': strings.Downloads, 'selected': false},
       ]);
 
       return BottomModalLayout(
@@ -184,7 +181,7 @@ Future<(String, List)?> showBackupSelector(BuildContext context) async {
                       final item = el.$2;
 
                       return CheckboxListTile(
-                        title: Text(item['name']),
+                        title: Text(item['label']),
                         value: item['selected'],
                         onChanged: (val) {
                           final newItems = List<Map<String, dynamic>>.from(

@@ -6,6 +6,36 @@ import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/utils/song_thumbnail.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
+/// Keeps the normal app mounted in mini mode and shows the compact player.
+///
+/// The child stays in the widget tree so screen state, such as search text
+/// and scroll positions, survives entering and leaving mini mode.
+class MiniPlayerHost extends StatelessWidget {
+  const MiniPlayerHost({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: DesktopWindowService.instance.miniMode,
+      builder: (context, miniMode, _) {
+        final showMini = miniMode && DesktopWindowService.instance.supported;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Offstage(
+              offstage: showMini,
+              child: TickerMode(enabled: !showMini, child: child),
+            ),
+            if (showMini) const Positioned.fill(child: DesktopMiniPlayer()),
+          ],
+        );
+      },
+    );
+  }
+}
+
 /// Compact player shown when the desktop window is in mini mode.
 class DesktopMiniPlayer extends StatelessWidget {
   const DesktopMiniPlayer({super.key});

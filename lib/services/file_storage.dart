@@ -4,7 +4,6 @@ import 'package:audiotags/audiotags.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
-import 'package:gyawun/services/download_manager.dart';
 import 'package:http/http.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
@@ -13,13 +12,13 @@ import 'package:share_plus/share_plus.dart';
 
 import '../utils/desktop_file_picker.dart';
 import '../utils/enhanced_image.dart';
-import 'app_logger.dart';
-import 'backup_codec.dart';
-import 'download_utils.dart';
+import 'backup_restore.dart';
+import 'download_manager.dart';
+import 'favourites_manager.dart';
 import 'history_manager.dart';
 import 'library.dart';
+import 'download_utils.dart';
 import 'settings_manager.dart';
-import 'favourites_manager.dart';
 
 class FileStorage {
   static const String defaultPath = '';
@@ -173,48 +172,15 @@ class FileStorage {
   }
 
   /// Applies backup data that was already decoded and confirmed by the user.
+  /// All sections are checked first. A failed restore puts old data back.
   Future<bool> applyBackup(Map<String, dynamic> data) async {
-    try {
-      final settings = data['settings'] as Map?;
-      final favourites = data['favourites'] as Map?;
-      final playlists = data['playlists'] as Map?;
-      final history = data['song_history'] as Map?;
-      final downloads = data['downloads'] as Map?;
-
-      if (settings != null) {
-        final restored = BackupCodec.settingsForRestore(
-          settings,
-          SettingsManager.privateBackupKeys,
-        );
-        await GetIt.I<SettingsManager>().setSettings(restored);
-      }
-      if (favourites != null) {
-        await GetIt.I<FavouritesManager>().setFavourites(favourites);
-      }
-      if (playlists != null) {
-        await GetIt.I<LibraryService>().setPlaylists(playlists);
-      }
-      if (history != null) {
-        await GetIt.I<HistoryManager>().songs.setHistory(history);
-      }
-      if (downloads != null) {
-        final restoredDownloads = await BackupCodec.prepareDownloads(
-          downloads,
-          (filePath) => File(filePath).exists(),
-        );
-        await GetIt.I<DownloadManager>().setDownloads(restoredDownloads);
-      }
-      return true;
-    } catch (e, s) {
-      // A broken, unreadable or unexpected backup file must not crash restore.
-      AppLogger.error(
-        'backup',
-        'Restore failed',
-        error: e,
-        stackTrace: s,
-      );
-      return false;
-    }
+    return BackupRestoreService(
+      settings: GetIt.I<SettingsManager>(),
+      favourites: GetIt.I<FavouritesManager>(),
+      library: GetIt.I<LibraryService>(),
+      history: GetIt.I<HistoryManager>().songs,
+      downloads: GetIt.I<DownloadManager>(),
+    ).applyBackup(data);
   }
 
   Future<Directory> _getAppDirectory() async {

@@ -219,7 +219,7 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
         raw,
         group.missing.map((item) => item.key),
       );
-      await library.setPlaylists({group.playlistId: playlist});
+      await library.updatePlaylist(group.playlistId, playlist);
       if (!mounted) return;
       BottomMessage.showText(
         context,
