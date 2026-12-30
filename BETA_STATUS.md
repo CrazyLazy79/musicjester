@@ -1,7 +1,7 @@
 # Music Jester beta status
 
 Updated: 30 December 2026
-Latest build: `v2.0.18-jester8`
+Latest build: `v2.0.18-jester9`
 
 Music Jester is in beta. Some features may not work or may change. Keep a backup of your data.
 
@@ -23,8 +23,8 @@ Music Jester is in beta. Some features may not work or may change. Keep a backup
 - **Flatpak (Linux):** app ID `app.musicjester.MusicJester`, a manifest with `libmpv` and the Flutter 3.50.3 SDK, and a fixed `build-flatpak.sh`. The Flatpak reads only Music, Downloads and Pictures (read-only), and it hides "Play in VLC". The bundle builds and starts on Linux.
 - **Check of `v2.0.18-jester8` on Linux:** installed the Debian package and the Flatpak on this Linux Mint PC. Both start and show version `2.0.18-jester8` on the About page. In a song menu, the Flatpak shows no "Play in VLC" item. The Debian package shows "Play in VLC" (VLC is installed).
 - **Windows build:** 64-bit Windows ZIP with `music-jester.exe`, built by CI, checked on a real Windows PC.
-- **Windows installer (in `main` after `jester8`):** an Inno Setup installer (`-windows-x64-setup.exe`) with Start Menu shortcut, optional desktop shortcut and an uninstall entry in Apps & features. CI builds it and adds it to each release. The in-app update check on Windows now picks the installer, with the ZIP as a fallback for old releases. Not built or tested on Windows yet; it needs the next release.
-- **Jamendo (Free Music, in `main` after `jester8`):** new free music source. Each user adds a free Jamendo client ID in the Free Music page. The key stays out of backups. A real search with a key is not tested yet.
+- **Windows installer (in `v2.0.18-jester9`):** an Inno Setup installer (`-windows-x64-setup.exe`) with Start Menu shortcut, optional desktop shortcut and an uninstall entry in Apps & features. CI builds it and adds it to the release. The in-app update check on Windows picks the installer, with the ZIP as a fallback for old releases. The setup file must be tested on a real Windows PC.
+- **Jamendo (Free Music, in `v2.0.18-jester9`):** new free music source. Each user adds a free Jamendo client ID in the Free Music page. The key stays out of backups. A real search with a key is not tested yet.
 - **Linux smoke test in CI:** Quality Check now builds the Linux release and starts it under a virtual display. It fails if the app stops or the stream server does not start.
 - **Flathub preparation:** `tool/prepare_flathub.py` writes `dist/flathub/` with a manifest that uses the git tag and commit, plus the extra files Flathub needs.
 - **Update path checked:** the `v2.0.18-jester7` Flatpak showed the "Update Available" dialog for `v2.0.18-jester8` when it started. The dialog listed all jester8 files with hashes. Tests confirm that an old build picks the `.apk`, `.deb`, `.flatpak` or Windows `.zip` for its platform.
@@ -35,7 +35,7 @@ Music Jester is in beta. Some features may not work or may change. Keep a backup
 - **Jamendo API key:** the source is in `main`, but each user needs a free Jamendo client ID. A real search with a key is not tested yet.
 - **Windows check:** the Windows ZIP comes from CI. It still needs a test on a real Windows PC.
 - **Phone check of the new build:** `v2.0.18-jester8` still needs a test on a real phone to confirm faster song start and Share logs. No phone was connected when the Linux checks ran. The APK was checked: package `app.musicjester`, version `2.0.18-jester8` (`2227`), arm64.
-- **Next build:** the changes in `main` after `jester8` (Flatpak host name in Share logs, Jamendo, CI smoke test, Windows installer and Windows update check) are not in a release tag yet.
+- **Windows installer check:** download and run `music-jester-v2.0.18-jester9-windows-x64-setup.exe` on a Windows PC. Check the shortcut, the uninstall entry and that the app starts.
 
 ## How to send feedback
 
