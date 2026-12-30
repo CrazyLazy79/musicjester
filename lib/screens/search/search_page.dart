@@ -91,7 +91,26 @@ class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
                   padding: const EdgeInsets.only(right: 8),
                   child: FilterChip(
                     key: ValueKey('search-source-${source.name}'),
-                    label: Text(source.label),
+                    showCheckmark: false,
+                    label: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(source.label),
+                        const SizedBox(width: 6),
+                        Text(
+                          enabled.contains(source) ? 'On' : 'Off',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: enabled.contains(source)
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
                     selected: enabled.contains(source),
                     onSelected: (value) =>
                         cubit.setSourceEnabled(source, value),
@@ -251,7 +270,6 @@ class _UnifiedResultsView extends StatelessWidget {
       if (!enabled.contains(source)) continue;
       final items = results.itemsFor(source);
       final error = results.errorFor(source);
-      if (items.isEmpty && error == null) continue;
       blocks.add(
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -275,6 +293,14 @@ class _UnifiedResultsView extends StatelessWidget {
                   ),
                   child: Text(error),
                 )
+              else if (items.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  child: Text('No matches in ${source.label}.'),
+                )
               else
                 ...items.map(
                   (item) => Padding(
@@ -289,9 +315,6 @@ class _UnifiedResultsView extends StatelessWidget {
           ),
         ),
       );
-    }
-    if (blocks.isEmpty) {
-      return const Center(child: Text('No results found.'));
     }
     return SingleChildScrollView(
       child: Center(
