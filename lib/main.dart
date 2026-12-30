@@ -30,6 +30,7 @@ import 'services/local_music_service.dart';
 import 'services/lyrics.dart';
 import 'services/media_player.dart';
 import 'services/online_music_service.dart';
+import 'services/playlist_import_service.dart';
 import 'services/radio_service.dart';
 import 'services/remote_music_service.dart';
 import 'services/settings_manager.dart';
@@ -119,6 +120,7 @@ void main() async {
     await RemoteMusicService.create(),
   );
   GetIt.I.registerSingleton<OnlineMusicService>(OnlineMusicService());
+  GetIt.I.registerSingleton<PlaylistImportService>(PlaylistImportService());
   GetIt.I.registerSingleton<LastFmService>(await LastFmService.create());
 
   final ytConfig = await getYtConfig(settingsManager);

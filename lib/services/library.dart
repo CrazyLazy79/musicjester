@@ -72,6 +72,25 @@ class LibraryService extends ChangeNotifier {
     }
   }
 
+  Future<String> createPlaylistFromSongs(
+    String title,
+    List songs, {
+    String iconId = 'musicNoteList',
+  }) async {
+    final id = "CSTMPL${DateTime.now().millisecondsSinceEpoch}";
+    await _box.put(id, {
+      'title': title.trim().isEmpty ? 'Imported Playlist' : title.trim(),
+      'iconId': iconId,
+      'isPredefined': false,
+      'songs': List<Map<String, dynamic>>.from(
+        songs.map((song) => Map<String, dynamic>.from(song as Map)),
+      ),
+      'createdAt': DateTime.now().millisecondsSinceEpoch,
+    });
+    notifyListeners();
+    return id;
+  }
+
   Future<String> importPlaylist(String playlistUrl) async {
     try {
       Uri uri = Uri.parse(playlistUrl);

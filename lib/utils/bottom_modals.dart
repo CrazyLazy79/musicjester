@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gyawun/screens/settings/player/equalizer/equalizer_page.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:yt_music/yt_music.dart';
 
 import 'playlist_icon.dart';
 import 'song_source.dart';
@@ -23,6 +24,7 @@ import '../services/download_manager.dart';
 import '../services/favourites_manager.dart';
 import '../services/library.dart';
 import '../services/media_player.dart';
+import '../services/playlist_import_service.dart';
 import '../services/settings_manager.dart';
 import '../services/vlc_player_service.dart';
 import '../utils/text_controller_builder.dart';
@@ -647,85 +649,165 @@ Widget _selectPlaylistIconModal(BuildContext context) {
   );
 }
 
-Widget _importPlaylistModal(BuildContext context) {
-  final bool blockInput = context.isKeyboardSpaceLimited;
-  return TextControllerBuilder(
-    builder: (context, controller) {
-      return BottomModalLayout(
-        title: Center(
-          child: Text(
-            S.of(context).Import_Playlist,
-            style: mediumTextStyle(context),
-          ),
+Widget _importPlaylistModal(BuildContext context) =>
+    const _ImportPlaylistSheet();
+
+class _ImportPlaylistSheet extends StatefulWidget {
+  const _ImportPlaylistSheet();
+
+  @override
+  State<_ImportPlaylistSheet> createState() => _ImportPlaylistSheetState();
+}
+
+class _ImportPlaylistSheetState extends State<_ImportPlaylistSheet> {
+  final TextEditingController _controller = TextEditingController();
+  bool _busy = false;
+  String _progress = '';
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _startImport() async {
+    final link = _controller.text.trim();
+    if (link.isEmpty) {
+      setState(() => _error = 'Paste a playlist link first.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _progress = '';
+    });
+    try {
+      final String message;
+      if (spotifyPlaylistId(link) != null) {
+        setState(() => _progress = 'Reading Spotify playlist...');
+        final result = await GetIt.I<PlaylistImportService>()
+            .importSpotifyPlaylist(
+              link: link,
+              ytMusic: GetIt.I<YTMusic>(),
+              createPlaylist: (title, songs) => GetIt.I<LibraryService>()
+                  .createPlaylistFromSongs(title, songs),
+              onProgress: (done, total) {
+                if (mounted) {
+                  setState(() {
+                    _progress =
+                        'Finding songs on YouTube Music: $done of $total';
+                  });
+                }
+              },
+            );
+        message = result.message;
+      } else {
+        setState(() => _progress = 'Reading YouTube Music playlist...');
+        message = await GetIt.I<LibraryService>().importPlaylist(link);
+      }
+      if (!mounted) return;
+      Navigator.pop(context);
+      BottomMessage.showText(context, message);
+    } on PlaylistImportException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _progress = '';
+        _error = e.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _progress = '';
+        _error = 'Could not import this playlist. Check your connection and try again.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool blockInput = context.isKeyboardSpaceLimited;
+    return BottomModalLayout(
+      title: Center(
+        child: Text(
+          S.of(context).Import_Playlist,
+          style: mediumTextStyle(context),
         ),
-        actions: [
-          AdaptiveButton(
-            onPressed: () async {
-              Navigator.pop(context);
-            },
-            child: Text(S.of(context).Cancel),
-          ),
-          AdaptiveFilledButton(
-            color: Theme.of(context).colorScheme.primary,
-            onPressed: () async {
-              Modals.showCenterLoadingModal(context);
-              String message = await GetIt.I<LibraryService>().importPlaylist(
-                controller.text,
-              );
-              if (context.mounted) {
-                Navigator.pop(context);
-                Navigator.pop(context);
-                BottomMessage.showText(context, message);
-              }
-            },
-            child: Text(
-              S.of(context).Import,
-              style: TextStyle(
-                color: context.isDarkMode ? Colors.black : Colors.white,
-              ),
+      ),
+      actions: [
+        AdaptiveButton(
+          onPressed: _busy ? null : () => Navigator.pop(context),
+          child: Text(S.of(context).Cancel),
+        ),
+        AdaptiveFilledButton(
+          color: Theme.of(context).colorScheme.primary,
+          onPressed: _busy ? null : _startImport,
+          child: Text(
+            S.of(context).Import,
+            style: TextStyle(
+              color: context.isDarkMode ? Colors.black : Colors.white,
             ),
           ),
-        ],
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              Column(
+        ),
+      ],
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AdaptiveTextField(
+              controller: _controller,
+              keyboardType: TextInputType.url,
+              hintText: 'Spotify or YouTube Music playlist link',
+              prefix: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Icon(Icons.link),
+              ),
+              fillColor: Platform.isWindows ? null : greyColor,
+              contentPadding: const EdgeInsets.symmetric(
+                vertical: 2,
+                horizontal: 16,
+              ),
+              readOnly: blockInput || _busy,
+              onTap: () {
+                if (blockInput) {
+                  FocusScope.of(context).unfocus();
+                  BottomMessage.showText(context, S.of(context).Rotate_Device);
+                }
+              },
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Paste a public Spotify playlist link. Music Jester finds the same songs on YouTube Music and adds them to a new playlist. Spotify imports include up to 50 songs.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            if (_progress.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Row(
                 children: [
-                  AdaptiveTextField(
-                    controller: controller,
-                    keyboardType: TextInputType.url,
-                    hintText: 'https://music.youtube.com/playlist?list=',
-                    prefix: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      child: Icon(Icons.title),
-                    ),
-                    fillColor: Platform.isWindows ? null : greyColor,
-                    contentPadding: const EdgeInsets.symmetric(
-                      vertical: 2,
-                      horizontal: 16,
-                    ),
-                    readOnly: blockInput,
-                    onTap: () {
-                      if (blockInput) {
-                        FocusScope.of(context).unfocus();
-                        BottomMessage.showText(
-                          context,
-                          S.of(context).Rotate_Device,
-                        );
-                      }
-                    },
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   ),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(_progress)),
                 ],
               ),
             ],
-          ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+          ],
         ),
-      );
-    },
-  );
+      ),
+    );
+  }
 }
 
 BottomModalLayout _addToPlaylist(BuildContext context, Map item) {
