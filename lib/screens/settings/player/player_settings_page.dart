@@ -25,7 +25,12 @@ class PlayerSettingsPage extends StatelessWidget {
       child: Scaffold(
         body: NestedScrollView(
           headerSliverBuilder: (context, innerBoxIsScrolled) {
-            return [ExpressiveAppBar(title: "Player", hasLeading: true)];
+            return [
+              ExpressiveAppBar(
+                title: S.of(context).Player_Title,
+                hasLeading: true,
+              ),
+            ];
           },
           body: Center(
             child: Container(
@@ -80,9 +85,9 @@ class PlayerSettingsPage extends StatelessWidget {
                           ),
                           if (!Platform.isAndroid)
                             ExpressiveSwitchListTile(
-                              title: const Text('Gapless playback'),
-                              subtitle: const Text(
-                                'No gap between songs. Applies after restart.',
+                              title: Text(S.of(context).Gapless_Playback),
+                              subtitle: Text(
+                                S.of(context).Gapless_Playback_Desc,
                               ),
                               leading: const SettingsColorIcon(
                                 icon: Icons.all_inclusive,
@@ -95,10 +100,8 @@ class PlayerSettingsPage extends StatelessWidget {
                               },
                             ),
                           ExpressiveListTile(
-                            title: const Text('Crossfade'),
-                            subtitle: const Text(
-                              'Fade out the end of a song and fade in the next one',
-                            ),
+                            title: Text(S.of(context).Crossfade),
+                            subtitle: Text(S.of(context).Crossfade_Desc),
                             leading: const SettingsColorIcon(
                               icon: Icons.swap_horiz,
                             ),
@@ -110,7 +113,11 @@ class PlayerSettingsPage extends StatelessWidget {
                                   DropdownMenuItem(
                                     value: seconds,
                                     child: Text(
-                                      seconds == 0 ? 'Off' : '$seconds seconds',
+                                      seconds == 0
+                                          ? S.of(context).Off
+                                          : S
+                                                .of(context)
+                                                .Seconds_Count(seconds),
                                     ),
                                   ),
                               ],
@@ -123,10 +130,8 @@ class PlayerSettingsPage extends StatelessWidget {
                             ),
                           ),
                           ExpressiveListTile(
-                            title: const Text('Saved queues'),
-                            subtitle: const Text(
-                              'Continue or delete saved playback queues',
-                            ),
+                            title: Text(S.of(context).Saved_Queues),
+                            subtitle: Text(S.of(context).Saved_Queues_Desc),
                             leading: const SettingsColorIcon(
                               icon: Icons.queue_music,
                             ),

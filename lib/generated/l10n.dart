@@ -1347,6 +1347,646 @@ class S {
   String get Back {
     return Intl.message('Back', name: 'Back', desc: '', args: []);
   }
+
+  /// `Streaming`
+  String get Streaming {
+    return Intl.message('Streaming', name: 'Streaming', desc: '', args: []);
+  }
+
+  /// `Remote servers`
+  String get Remote_Servers {
+    return Intl.message(
+      'Remote servers',
+      name: 'Remote_Servers',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On`
+  String get On {
+    return Intl.message('On', name: 'On', desc: '', args: []);
+  }
+
+  /// `Off`
+  String get Off {
+    return Intl.message('Off', name: 'Off', desc: '', args: []);
+  }
+
+  /// `Downloaded`
+  String get Downloaded {
+    return Intl.message('Downloaded', name: 'Downloaded', desc: '', args: []);
+  }
+
+  /// `Clear search`
+  String get Clear_Search {
+    return Intl.message(
+      'Clear search',
+      name: 'Clear_Search',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Search local files, downloads, streaming and remote servers.`
+  String get Search_Empty_Hint {
+    return Intl.message(
+      'Search local files, downloads, streaming and remote servers.',
+      name: 'Search_Empty_Hint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turn on a source to search.`
+  String get Turn_On_Source {
+    return Intl.message(
+      'Turn on a source to search.',
+      name: 'Turn_On_Source',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turn on {source} to search.`
+  String Turn_On_Source_Name(Object source) {
+    return Intl.message(
+      'Turn on $source to search.',
+      name: 'Turn_On_Source_Name',
+      desc: '',
+      args: [source],
+    );
+  }
+
+  /// `Play all`
+  String get Play_All_Results {
+    return Intl.message(
+      'Play all',
+      name: 'Play_All_Results',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Skipped while offline.`
+  String get Skipped_While_Offline {
+    return Intl.message(
+      'Skipped while offline.',
+      name: 'Skipped_While_Offline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No matches in {source}.`
+  String No_Matches_In(Object source) {
+    return Intl.message(
+      'No matches in $source.',
+      name: 'No_Matches_In',
+      desc: '',
+      args: [source],
+    );
+  }
+
+  /// `No matches with these filters in {source}.`
+  String No_Matches_With_Filters(Object source) {
+    return Intl.message(
+      'No matches with these filters in $source.',
+      name: 'No_Matches_With_Filters',
+      desc: '',
+      args: [source],
+    );
+  }
+
+  /// `Resume download`
+  String get Resume_Download {
+    return Intl.message(
+      'Resume download',
+      name: 'Resume_Download',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download failed. Tap to try again`
+  String get Download_Failed_Try_Again {
+    return Intl.message(
+      'Download failed. Tap to try again',
+      name: 'Download_Failed_Try_Again',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `More options`
+  String get More_Options {
+    return Intl.message(
+      'More options',
+      name: 'More_Options',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not check the library.`
+  String get Could_Not_Check_Library {
+    return Intl.message(
+      'Could not check the library.',
+      name: 'Could_Not_Check_Library',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not finish this repair.`
+  String get Could_Not_Finish_Repair {
+    return Intl.message(
+      'Could not finish this repair.',
+      name: 'Could_Not_Finish_Repair',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose a local music folder first.`
+  String get Choose_Local_Folder_First {
+    return Intl.message(
+      'Choose a local music folder first.',
+      name: 'Choose_Local_Folder_First',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Local folder refreshed. {count} songs.`
+  String Local_Folder_Refreshed(Object count) {
+    return Intl.message(
+      'Local folder refreshed. $count songs.',
+      name: 'Local_Folder_Refreshed',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Retrying 1 failed download.`
+  String get Retrying_One_Failed_Download {
+    return Intl.message(
+      'Retrying 1 failed download.',
+      name: 'Retrying_One_Failed_Download',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Retrying {count} failed downloads.`
+  String Retrying_Failed_Downloads(Object count) {
+    return Intl.message(
+      'Retrying $count failed downloads.',
+      name: 'Retrying_Failed_Downloads',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Remove 1 broken download?`
+  String get Remove_Broken_Download_Confirm {
+    return Intl.message(
+      'Remove 1 broken download?',
+      name: 'Remove_Broken_Download_Confirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove {count} broken downloads?`
+  String Remove_Broken_Downloads_Confirm(Object count) {
+    return Intl.message(
+      'Remove $count broken downloads?',
+      name: 'Remove_Broken_Downloads_Confirm',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `1 broken download removed.`
+  String get Removed_One_Broken_Download {
+    return Intl.message(
+      '1 broken download removed.',
+      name: 'Removed_One_Broken_Download',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} broken downloads removed.`
+  String Removed_Broken_Downloads(Object count) {
+    return Intl.message(
+      '$count broken downloads removed.',
+      name: 'Removed_Broken_Downloads',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Remove 1 missing song from "{playlist}"?`
+  String Remove_Missing_One_From_Playlist(Object playlist) {
+    return Intl.message(
+      'Remove 1 missing song from "$playlist"?',
+      name: 'Remove_Missing_One_From_Playlist',
+      desc: '',
+      args: [playlist],
+    );
+  }
+
+  /// `Remove {count} missing songs from "{playlist}"?`
+  String Remove_Missing_From_Playlist(Object count, Object playlist) {
+    return Intl.message(
+      'Remove $count missing songs from "$playlist"?',
+      name: 'Remove_Missing_From_Playlist',
+      desc: '',
+      args: [count, playlist],
+    );
+  }
+
+  /// `Missing songs removed from playlist.`
+  String get Missing_Songs_Removed_From_Playlist {
+    return Intl.message(
+      'Missing songs removed from playlist.',
+      name: 'Missing_Songs_Removed_From_Playlist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove 1 duplicate download?`
+  String get Remove_Duplicate_Download_Confirm {
+    return Intl.message(
+      'Remove 1 duplicate download?',
+      name: 'Remove_Duplicate_Download_Confirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove {count} duplicate downloads?`
+  String Remove_Duplicate_Downloads_Confirm(Object count) {
+    return Intl.message(
+      'Remove $count duplicate downloads?',
+      name: 'Remove_Duplicate_Downloads_Confirm',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `1 duplicate download removed.`
+  String get Removed_One_Duplicate_Download {
+    return Intl.message(
+      '1 duplicate download removed.',
+      name: 'Removed_One_Duplicate_Download',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} duplicate downloads removed.`
+  String Removed_Duplicate_Downloads(Object count) {
+    return Intl.message(
+      '$count duplicate downloads removed.',
+      name: 'Removed_Duplicate_Downloads',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Your library looks healthy.`
+  String get Library_Healthy_Title {
+    return Intl.message(
+      'Your library looks healthy.',
+      name: 'Library_Healthy_Title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No missing files, broken downloads or duplicate songs were found.`
+  String get Library_Healthy_Desc {
+    return Intl.message(
+      'No missing files, broken downloads or duplicate songs were found.',
+      name: 'Library_Healthy_Desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Missing local files ({count})`
+  String Missing_Local_Files_Section(Object count) {
+    return Intl.message(
+      'Missing local files ($count)',
+      name: 'Missing_Local_Files_Section',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Update the local song list.`
+  String get Update_Local_Song_List {
+    return Intl.message(
+      'Update the local song list.',
+      name: 'Update_Local_Song_List',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No file path.`
+  String get No_File_Path {
+    return Intl.message(
+      'No file path.',
+      name: 'No_File_Path',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Broken downloads ({count})`
+  String Broken_Downloads_Section(Object count) {
+    return Intl.message(
+      'Broken downloads ($count)',
+      name: 'Broken_Downloads_Section',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Retry 1 failed download`
+  String get Retry_One_Failed_Download {
+    return Intl.message(
+      'Retry 1 failed download',
+      name: 'Retry_One_Failed_Download',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Retry {count} failed downloads`
+  String Retry_Failed_Downloads(Object count) {
+    return Intl.message(
+      'Retry $count failed downloads',
+      name: 'Retry_Failed_Downloads',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Delete these entries from Downloads.`
+  String get Delete_Broken_Entries_Subtitle {
+    return Intl.message(
+      'Delete these entries from Downloads.',
+      name: 'Delete_Broken_Entries_Subtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Playlists with missing songs ({count})`
+  String Playlists_Missing_Songs_Section(Object count) {
+    return Intl.message(
+      'Playlists with missing songs ($count)',
+      name: 'Playlists_Missing_Songs_Section',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Duplicate songs ({count})`
+  String Duplicate_Songs_Section(Object count) {
+    return Intl.message(
+      'Duplicate songs ($count)',
+      name: 'Duplicate_Songs_Section',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `1 issue found.`
+  String get Issues_Found_One {
+    return Intl.message(
+      '1 issue found.',
+      name: 'Issues_Found_One',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} issues found.`
+  String Issues_Found(Object count) {
+    return Intl.message(
+      '$count issues found.',
+      name: 'Issues_Found',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Download failed.`
+  String get Health_Reason_Download_Failed {
+    return Intl.message(
+      'Download failed.',
+      name: 'Health_Reason_Download_Failed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `File is missing.`
+  String get Health_Reason_File_Missing {
+    return Intl.message(
+      'File is missing.',
+      name: 'Health_Reason_File_Missing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Local file is missing.`
+  String get Health_Reason_Local_File_Missing {
+    return Intl.message(
+      'Local file is missing.',
+      name: 'Health_Reason_Local_File_Missing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Downloaded file is missing.`
+  String get Health_Reason_Downloaded_File_Missing {
+    return Intl.message(
+      'Downloaded file is missing.',
+      name: 'Health_Reason_Downloaded_File_Missing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unknown title`
+  String get Unknown_Title {
+    return Intl.message(
+      'Unknown title',
+      name: 'Unknown_Title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Playlist`
+  String get Playlist_Fallback {
+    return Intl.message(
+      'Playlist',
+      name: 'Playlist_Fallback',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Player`
+  String get Player_Title {
+    return Intl.message('Player', name: 'Player_Title', desc: '', args: []);
+  }
+
+  /// `Gapless playback`
+  String get Gapless_Playback {
+    return Intl.message(
+      'Gapless playback',
+      name: 'Gapless_Playback',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No gap between songs. Applies after restart.`
+  String get Gapless_Playback_Desc {
+    return Intl.message(
+      'No gap between songs. Applies after restart.',
+      name: 'Gapless_Playback_Desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Crossfade`
+  String get Crossfade {
+    return Intl.message('Crossfade', name: 'Crossfade', desc: '', args: []);
+  }
+
+  /// `Fade out the end of a song and fade in the next one`
+  String get Crossfade_Desc {
+    return Intl.message(
+      'Fade out the end of a song and fade in the next one',
+      name: 'Crossfade_Desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} seconds`
+  String Seconds_Count(Object count) {
+    return Intl.message(
+      '$count seconds',
+      name: 'Seconds_Count',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Saved queues`
+  String get Saved_Queues {
+    return Intl.message(
+      'Saved queues',
+      name: 'Saved_Queues',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Continue or delete saved playback queues`
+  String get Saved_Queues_Desc {
+    return Intl.message(
+      'Continue or delete saved playback queues',
+      name: 'Saved_Queues_Desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Continue playback?`
+  String get Continue_Playback {
+    return Intl.message(
+      'Continue playback?',
+      name: 'Continue_Playback',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1 track`
+  String get Track_Count_One {
+    return Intl.message('1 track', name: 'Track_Count_One', desc: '', args: []);
+  }
+
+  /// `{count} tracks`
+  String Track_Count(Object count) {
+    return Intl.message(
+      '$count tracks',
+      name: 'Track_Count',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Delete saved queue`
+  String get Delete_Saved_Queue {
+    return Intl.message(
+      'Delete saved queue',
+      name: 'Delete_Saved_Queue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not now`
+  String get Not_Now {
+    return Intl.message('Not now', name: 'Not_Now', desc: '', args: []);
+  }
+
+  /// `Close`
+  String get Close {
+    return Intl.message('Close', name: 'Close', desc: '', args: []);
+  }
+
+  /// `Pause`
+  String get Pause {
+    return Intl.message('Pause', name: 'Pause', desc: '', args: []);
+  }
+
+  /// `Play`
+  String get Play {
+    return Intl.message('Play', name: 'Play', desc: '', args: []);
+  }
+
+  /// `Next`
+  String get Next {
+    return Intl.message('Next', name: 'Next', desc: '', args: []);
+  }
+
+  /// `Previous`
+  String get Previous {
+    return Intl.message('Previous', name: 'Previous', desc: '', args: []);
+  }
+
+  /// `Now playing`
+  String get Now_Playing {
+    return Intl.message('Now playing', name: 'Now_Playing', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

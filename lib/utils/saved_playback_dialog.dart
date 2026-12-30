@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+import 'package:gyawun/generated/l10n.dart';
 import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/services/playback_state.dart';
 
@@ -24,7 +25,11 @@ Future<void> showSavedPlaybackPicker(
               ? player.pendingSavedPlaybacks
               : player.savedPlaybacks;
           return AlertDialog(
-            title: Text(startup ? 'Continue playback?' : 'Saved queues'),
+            title: Text(
+              startup
+                  ? S.of(context).Continue_Playback
+                  : S.of(context).Saved_Queues,
+            ),
             content: SizedBox(
               width: 360,
               child: SingleChildScrollView(
@@ -36,10 +41,14 @@ Future<void> showSavedPlaybackPicker(
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(saved.title),
-                        subtitle: Text('${saved.songs.length} tracks'),
+                        subtitle: Text(
+                          saved.songs.length == 1
+                              ? S.of(context).Track_Count_One
+                              : S.of(context).Track_Count(saved.songs.length),
+                        ),
                         onTap: () => Navigator.pop(dialogContext, saved),
                         trailing: IconButton(
-                          tooltip: 'Delete saved queue',
+                          tooltip: S.of(context).Delete_Saved_Queue,
                           icon: const Icon(Icons.delete_outline),
                           onPressed: () async {
                             await player.forgetSavedPlayback(saved);
@@ -64,12 +73,12 @@ Future<void> showSavedPlaybackPicker(
               if (startup)
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext, 'dismiss'),
-                  child: const Text('Not now'),
+                  child: Text(S.of(context).Not_Now),
                 )
               else
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Close'),
+                  child: Text(S.of(context).Close),
                 ),
             ],
           );

@@ -11,6 +11,34 @@ import 'package:gyawun/services/library.dart';
 import 'package:gyawun/services/library_health_service.dart';
 import 'package:gyawun/services/local_music_service.dart';
 
+String _healthTitle(BuildContext context, String title) {
+  return title == 'Unknown title' ? S.of(context).Unknown_Title : title;
+}
+
+String _healthPlaylistTitle(BuildContext context, String title) {
+  return title == 'Playlist' ? S.of(context).Playlist_Fallback : title;
+}
+
+String _healthReason(BuildContext context, String reason) {
+  final s = S.of(context);
+  return switch (reason) {
+    'Download failed.' => s.Health_Reason_Download_Failed,
+    'File is missing.' => s.Health_Reason_File_Missing,
+    'Local file is missing.' => s.Health_Reason_Local_File_Missing,
+    'Downloaded file is missing.' => s.Health_Reason_Downloaded_File_Missing,
+    _ => reason,
+  };
+}
+
+String _healthSource(BuildContext context, String source) {
+  final s = S.of(context);
+  return switch (source) {
+    'Local files' => s.Local_Files,
+    'Downloads' => s.Downloads,
+    _ => source,
+  };
+}
+
 /// Finds missing files, broken downloads, duplicate songs and playlists with
 /// missing songs, and offers simple repair actions.
 class LibraryHealthPage extends StatefulWidget {
@@ -48,7 +76,7 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not check the library.';
+        _error = S.of(context).Could_Not_Check_Library;
         _loading = false;
       });
     }
@@ -61,7 +89,7 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
       await action();
     } catch (_) {
       if (mounted) {
-        BottomMessage.showText(context, 'Could not finish this repair.');
+        BottomMessage.showText(context, S.of(context).Could_Not_Finish_Repair);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -76,7 +104,7 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(S.of(context).Cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
@@ -92,13 +120,16 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
     final local = GetIt.I<LocalMusicService>();
     final folder = local.folderPath;
     if (folder == null || folder.isEmpty) {
-      BottomMessage.showText(context, 'Choose a local music folder first.');
+      BottomMessage.showText(context, S.of(context).Choose_Local_Folder_First);
       return;
     }
     await _runAction(() async {
       final count = await local.refreshFolder();
       if (!mounted) return;
-      BottomMessage.showText(context, 'Local folder refreshed. $count songs.');
+      BottomMessage.showText(
+        context,
+        S.of(context).Local_Folder_Refreshed(count),
+      );
       await _load();
     });
   }
@@ -117,8 +148,8 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
       BottomMessage.showText(
         context,
         failed.length == 1
-            ? 'Retrying 1 failed download.'
-            : 'Retrying ${failed.length} failed downloads.',
+            ? S.of(context).Retrying_One_Failed_Download
+            : S.of(context).Retrying_Failed_Downloads(failed.length),
       );
       await _load();
     });
@@ -134,9 +165,9 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
     if (keys.isEmpty) return;
     final ok = await _confirm(
       keys.length == 1
-          ? 'Remove 1 broken download?'
-          : 'Remove ${keys.length} broken downloads?',
-      'Remove',
+          ? S.of(context).Remove_Broken_Download_Confirm
+          : S.of(context).Remove_Broken_Downloads_Confirm(keys.length),
+      S.of(context).Remove,
     );
     if (!ok || !mounted) return;
     await _runAction(() async {
@@ -145,18 +176,22 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
       BottomMessage.showText(
         context,
         keys.length == 1
-            ? '1 broken download removed.'
-            : '${keys.length} broken downloads removed.',
+            ? S.of(context).Removed_One_Broken_Download
+            : S.of(context).Removed_Broken_Downloads(keys.length),
       );
       await _load();
     });
   }
 
   Future<void> _removeMissingFromPlaylist(PlaylistMissingSongs group) async {
+    final playlistTitle = _healthPlaylistTitle(context, group.title);
     final ok = await _confirm(
-      'Remove ${group.count} missing song${group.count == 1 ? '' : 's'} '
-          'from "${group.title}"?',
-      'Remove',
+      group.count == 1
+          ? S.of(context).Remove_Missing_One_From_Playlist(playlistTitle)
+          : S
+                .of(context)
+                .Remove_Missing_From_Playlist(group.count, playlistTitle),
+      S.of(context).Remove,
     );
     if (!ok || !mounted) return;
     await _runAction(() async {
@@ -172,7 +207,10 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
       );
       await library.setPlaylists({group.playlistId: playlist});
       if (!mounted) return;
-      BottomMessage.showText(context, 'Missing songs removed from playlist.');
+      BottomMessage.showText(
+        context,
+        S.of(context).Missing_Songs_Removed_From_Playlist,
+      );
       await _load();
     });
   }
@@ -182,9 +220,9 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
     if (keys.isEmpty) return;
     final ok = await _confirm(
       keys.length == 1
-          ? 'Remove 1 duplicate download?'
-          : 'Remove ${keys.length} duplicate downloads?',
-      'Remove',
+          ? S.of(context).Remove_Duplicate_Download_Confirm
+          : S.of(context).Remove_Duplicate_Downloads_Confirm(keys.length),
+      S.of(context).Remove,
     );
     if (!ok || !mounted) return;
     await _runAction(() async {
@@ -193,8 +231,8 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
       BottomMessage.showText(
         context,
         keys.length == 1
-            ? '1 duplicate download removed.'
-            : '${keys.length} duplicate downloads removed.',
+            ? S.of(context).Removed_One_Duplicate_Download
+            : S.of(context).Removed_Duplicate_Downloads(keys.length),
       );
       await _load();
     });
@@ -246,7 +284,7 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
                 FilledButton.icon(
                   onPressed: _load,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
+                  label: Text(S.of(context).Retry),
                 ),
               ],
             ),
@@ -272,13 +310,13 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Your library looks healthy.',
+                    S.of(context).Library_Healthy_Title,
                     style: theme.textTheme.titleMedium,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'No missing files, broken downloads or duplicate songs were found.',
+                  Text(
+                    S.of(context).Library_Healthy_Desc,
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -294,12 +332,14 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
       sections.add(
         _section(
           context,
-          title: 'Missing local files (${report.missingLocalFiles.length})',
+          title: S
+              .of(context)
+              .Missing_Local_Files_Section(report.missingLocalFiles.length),
           children: [
             ExpressiveListTile(
               key: const ValueKey('health-rescan-local'),
               title: Text(S.of(context).Rescan_Local_Folder),
-              subtitle: const Text('Update the local song list.'),
+              subtitle: Text(S.of(context).Update_Local_Song_List),
               leading: const ColorIcon(
                 icon: Icons.folder_open,
                 boxColor: Color(0xFFE8DEF8),
@@ -310,9 +350,9 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
             ),
             for (final item in report.missingLocalFiles)
               ExpressiveListTile(
-                title: Text(item.title),
+                title: Text(_healthTitle(context, item.title)),
                 subtitle: Text(
-                  item.path.isEmpty ? 'No file path.' : item.path,
+                  item.path.isEmpty ? S.of(context).No_File_Path : item.path,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -330,15 +370,17 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
       sections.add(
         _section(
           context,
-          title: 'Broken downloads (${report.brokenDownloads.length})',
+          title: S
+              .of(context)
+              .Broken_Downloads_Section(report.brokenDownloads.length),
           children: [
             if (failedCount > 0)
               ExpressiveListTile(
                 key: const ValueKey('health-retry-failed'),
                 title: Text(
                   failedCount == 1
-                      ? 'Retry 1 failed download'
-                      : 'Retry $failedCount failed downloads',
+                      ? S.of(context).Retry_One_Failed_Download
+                      : S.of(context).Retry_Failed_Downloads(failedCount),
                 ),
                 leading: const ColorIcon(
                   icon: Icons.refresh,
@@ -351,7 +393,7 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
             ExpressiveListTile(
               key: const ValueKey('health-remove-broken'),
               title: Text(S.of(context).Remove_Broken_Downloads),
-              subtitle: const Text('Delete these entries from Downloads.'),
+              subtitle: Text(S.of(context).Delete_Broken_Entries_Subtitle),
               leading: const ColorIcon(
                 icon: Icons.delete_outline,
                 boxColor: Color(0xFFFFDAD6),
@@ -362,8 +404,8 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
             ),
             for (final item in report.brokenDownloads)
               ExpressiveListTile(
-                title: Text(item.title),
-                subtitle: Text(item.reason),
+                title: Text(_healthTitle(context, item.title)),
+                subtitle: Text(_healthReason(context, item.reason)),
                 leading: const Icon(Icons.downloading_outlined),
               ),
           ],
@@ -375,17 +417,23 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
       sections.add(
         _section(
           context,
-          title:
-              'Playlists with missing songs '
-              '(${report.playlistsWithMissingSongs.length})',
+          title: S
+              .of(context)
+              .Playlists_Missing_Songs_Section(
+                report.playlistsWithMissingSongs.length,
+              ),
           children: [
             for (final group in report.playlistsWithMissingSongs)
               ExpressiveListTile(
                 key: ValueKey('health-playlist-${group.playlistId}'),
-                title: Text(group.title),
+                title: Text(_healthPlaylistTitle(context, group.title)),
                 subtitle: Text(
                   group.missing
-                      .map((item) => '${item.title} (${item.reason})')
+                      .map(
+                        (item) =>
+                            '${_healthTitle(context, item.title)} '
+                            '(${_healthReason(context, item.reason)})',
+                      )
                       .join(', '),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -408,22 +456,24 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
       sections.add(
         _section(
           context,
-          title: 'Duplicate songs (${report.duplicateGroups.length})',
+          title: S
+              .of(context)
+              .Duplicate_Songs_Section(report.duplicateGroups.length),
           children: [
             for (final group in report.duplicateGroups)
               ExpressiveListTile(
                 key: ValueKey('health-duplicate-${group.key}'),
                 title: Text(
                   group.artist.isEmpty
-                      ? group.title
-                      : '${group.title} • ${group.artist}',
+                      ? _healthTitle(context, group.title)
+                      : '${_healthTitle(context, group.title)} • ${group.artist}',
                 ),
                 subtitle: Text(
                   group.entries
                       .map(
                         (entry) => entry.path.isEmpty
-                            ? entry.source
-                            : '${entry.source}: ${entry.path}',
+                            ? _healthSource(context, entry.source)
+                            : '${_healthSource(context, entry.source)}: ${entry.path}',
                       )
                       .join('\n'),
                   maxLines: 3,
@@ -457,8 +507,9 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Text(
-                      '${report.totalIssues} issue'
-                      '${report.totalIssues == 1 ? '' : 's'} found.',
+                      report.totalIssues == 1
+                          ? S.of(context).Issues_Found_One
+                          : S.of(context).Issues_Found(report.totalIssues),
                       style: theme.textTheme.titleMedium,
                     ),
                   ),

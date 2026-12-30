@@ -32,6 +32,22 @@ class SearchPage extends StatelessWidget {
   }
 }
 
+String _sourceLabel(BuildContext context, SearchSource source) {
+  final s = S.of(context);
+  return switch (source) {
+    SearchSource.local => s.Local_Files,
+    SearchSource.downloads => s.Downloads,
+    SearchSource.streaming => s.Streaming,
+    SearchSource.remote => s.Remote_Servers,
+  };
+}
+
+String _filterSourceLabel(BuildContext context, SearchSourceFilter value) {
+  final s = S.of(context);
+  if (value == SearchSourceFilter.all) return s.All_Sources;
+  return _sourceLabel(context, value.source!);
+}
+
 class _SearchPage extends StatefulWidget {
   const _SearchPage();
 
@@ -83,6 +99,7 @@ class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
       builder: (context, state) {
         final cubit = context.read<SearchCubit>();
         final enabled = cubit.enabledSources;
+        final s = S.of(context);
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -97,10 +114,10 @@ class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
                     label: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(source.label),
+                        Text(_sourceLabel(context, source)),
                         const SizedBox(width: 6),
                         Text(
-                          enabled.contains(source) ? 'On' : 'Off',
+                          enabled.contains(source) ? s.On : s.Off,
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -182,7 +199,7 @@ class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
                                 : const AdaptiveBackButton(),
                             suffix: IconButton(
                               key: const ValueKey('search-clear-query'),
-                              tooltip: 'Clear search',
+                              tooltip: S.of(context).Clear_Search,
                               onPressed: () {
                                 _textEditingController.clear();
                                 context.read<SearchCubit>().clearSearch();
@@ -289,11 +306,11 @@ class _RecentSearchesView extends StatelessWidget {
   Widget build(BuildContext context) {
     final recent = context.read<SearchCubit>().recentSearches;
     if (recent.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(24),
+          padding: const EdgeInsets.all(24),
           child: Text(
-            'Search local files, downloads, streaming and remote servers.',
+            S.of(context).Search_Empty_Hint,
             textAlign: TextAlign.center,
           ),
         ),
@@ -389,23 +406,13 @@ class _SearchFilterBar extends StatelessWidget {
     );
   }
 
-  String _sourceLabel(BuildContext context, SearchSourceFilter value) {
-    final s = S.of(context);
-    return switch (value) {
-      SearchSourceFilter.all => s.All_Sources,
-      SearchSourceFilter.local => s.Local_Files,
-      SearchSourceFilter.downloads => s.Downloads,
-      _ => value.label,
-    };
-  }
-
   String _typeLabel(BuildContext context, SearchTypeFilter value) {
     final s = S.of(context);
     return switch (value) {
       SearchTypeFilter.all => s.All_Types,
       SearchTypeFilter.songs => s.Songs,
       SearchTypeFilter.videos => s.Videos,
-      _ => value.label,
+      SearchTypeFilter.downloaded => s.Downloaded,
     };
   }
 
@@ -435,7 +442,7 @@ class _SearchFilterBar extends StatelessWidget {
             tooltip: s.Filter_By_Source,
             value: sourceFilter,
             values: SearchSourceFilter.values,
-            label: (value) => _sourceLabel(context, value),
+            label: (value) => _filterSourceLabel(context, value),
             onChanged: cubit.setSourceFilter,
           ),
           _dropdown<SearchTypeFilter>(
@@ -478,8 +485,9 @@ class _UnifiedResultsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = context.read<SearchCubit>().enabledSources;
+    final s = S.of(context);
     if (enabled.isEmpty) {
-      return const Center(child: Text('Turn on a source to search.'));
+      return Center(child: Text(s.Turn_On_Source));
     }
     final downloads = GetIt.I<DownloadManager>();
     return ValueListenableBuilder<List<Map>>(
@@ -517,7 +525,9 @@ class _UnifiedResultsView extends StatelessWidget {
             .toList();
         if (sources.isEmpty) {
           return Center(
-            child: Text('Turn on ${sourceFilter.label} to search.'),
+            child: Text(
+              s.Turn_On_Source_Name(_filterSourceLabel(context, sourceFilter)),
+            ),
           );
         }
         final blocks = <Widget>[];
@@ -540,7 +550,7 @@ class _UnifiedResultsView extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            source.label,
+                            _sourceLabel(context, source),
                             style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(fontWeight: FontWeight.w700),
                           ),
@@ -562,7 +572,7 @@ class _UnifiedResultsView extends StatelessWidget {
                               Icons.play_arrow_rounded,
                               size: 18,
                             ),
-                            label: const Text('Play all'),
+                            label: Text(s.Play_All_Results),
                           ),
                           TextButton.icon(
                             key: ValueKey('search-shuffle-${source.name}'),
@@ -587,16 +597,19 @@ class _UnifiedResultsView extends StatelessWidget {
                               );
                             },
                             icon: const Icon(Icons.shuffle_rounded, size: 18),
-                            label: const Text('Shuffle'),
+                            label: Text(s.Shuffle),
                           ),
                         ],
                       ],
                     ),
                   ),
                   if (filtered.isSkipped(source))
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      child: Text(offlineSkippedMessage),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: Text(s.Skipped_While_Offline),
                     )
                   else if (error != null)
                     Padding(
@@ -614,8 +627,10 @@ class _UnifiedResultsView extends StatelessWidget {
                       ),
                       child: Text(
                         originalItems.isEmpty
-                            ? 'No matches in ${source.label}.'
-                            : 'No matches with these filters in ${source.label}.',
+                            ? s.No_Matches_In(_sourceLabel(context, source))
+                            : s.No_Matches_With_Filters(
+                                _sourceLabel(context, source),
+                              ),
                       ),
                     )
                   else
@@ -698,10 +713,11 @@ class _UnifiedSongTile extends StatelessWidget {
     final download = manager.getDownload(id);
     final status = download?['status']?.toString();
     if (status == 'DOWNLOADED') return null;
+    final s = S.of(context);
     if (status == 'DOWNLOADING' || status == 'QUEUED') {
-      return const Tooltip(
-        message: 'Downloading',
-        child: Padding(
+      return Tooltip(
+        message: s.Downloading,
+        child: const Padding(
           padding: EdgeInsets.all(12),
           child: SizedBox(
             width: 20,
@@ -716,10 +732,10 @@ class _UnifiedSongTile extends StatelessWidget {
     return IconButton(
       key: ValueKey('search-download-$id'),
       tooltip: paused
-          ? 'Resume download'
+          ? s.Resume_Download
           : failed
-          ? 'Download failed. Tap to try again'
-          : 'Download',
+          ? s.Download_Failed_Try_Again
+          : s.Download,
       color: Theme.of(context).colorScheme.onSurfaceVariant,
       iconSize: 20,
       onPressed: () {
@@ -744,6 +760,7 @@ class _UnifiedSongTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = S.of(context);
     final subtitle = _subtitleText();
     final id = item['videoId']?.toString() ?? '';
     return LibraryTile(
@@ -788,7 +805,7 @@ class _UnifiedSongTile extends StatelessWidget {
               children: [
                 if (_isDownloaded)
                   Semantics(
-                    label: 'Downloaded',
+                    label: s.Downloaded,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
@@ -808,7 +825,7 @@ class _UnifiedSongTile extends StatelessWidget {
                           ),
                           const SizedBox(width: 3),
                           Text(
-                            'Downloaded',
+                            s.Downloaded,
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -822,7 +839,7 @@ class _UnifiedSongTile extends StatelessWidget {
                 else
                   _downloadButton(context, id) ?? const SizedBox.shrink(),
                 IconButton(
-                  tooltip: 'More options',
+                  tooltip: s.More_Options,
                   onPressed: () => _openStreamingMenu(context),
                   color: theme.colorScheme.onSurfaceVariant,
                   iconSize: 20,

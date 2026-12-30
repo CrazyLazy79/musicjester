@@ -94,7 +94,9 @@ class BottomPlayer extends StatelessWidget {
               );
             }
             return IconButton(
-              tooltip: buttonState == ButtonState.playing ? 'Pause' : 'Play',
+              tooltip: buttonState == ButtonState.playing
+                  ? S.of(context).Pause
+                  : S.of(context).Play,
               onPressed: () {
                 final player = mediaPlayer.player;
                 player.playing ? player.pause() : player.play();
@@ -122,14 +124,14 @@ class BottomPlayer extends StatelessWidget {
               return const SizedBox.shrink();
             }
             return IconButton(
-              tooltip: 'Next',
+              tooltip: S.of(context).Next,
               onPressed: () => mediaPlayer.player.seekToNext(),
               icon: const Icon(Icons.skip_next_rounded, size: 26),
             );
           },
         );
         final previous = IconButton(
-          tooltip: 'Previous',
+          tooltip: S.of(context).Previous,
           onPressed: () => mediaPlayer.player.seekToPrevious(),
           icon: const Icon(Icons.skip_previous_rounded, size: 26),
         );
@@ -235,7 +237,7 @@ class BottomPlayer extends StatelessWidget {
                                           ),
                                         ),
                                         IconButton(
-                                          tooltip: 'Now playing',
+                                          tooltip: S.of(context).Now_Playing,
                                           onPressed: () =>
                                               context.push('/player'),
                                           icon: const Icon(
