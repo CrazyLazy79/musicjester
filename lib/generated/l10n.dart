@@ -54,9 +54,14 @@ class S {
     return Localizations.of<S>(context, S);
   }
 
-  /// `Gyawun`
+  /// `Music Jester`
   String get Gyawun {
-    return Intl.message('Gyawun', name: 'Gyawun', desc: '', args: []);
+    return Intl.message(
+      'Music Jester',
+      name: 'Gyawun',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Next Up`
@@ -89,10 +94,10 @@ class S {
     return Intl.message('Settings', name: 'Settings', desc: '', args: []);
   }
 
-  /// `Search Gyawun`
+  /// `Search Music Jester`
   String get Search_Gyawun {
     return Intl.message(
-      'Search Gyawun',
+      'Search Music Jester',
       name: 'Search_Gyawun',
       desc: '',
       args: [],
@@ -177,10 +182,10 @@ class S {
     );
   }
 
-  /// `Click here disable battery optimisation for Gyawun to work properly`
+  /// `Click here disable battery optimisation for Music Jester to work properly`
   String get Battery_Optimisation_message {
     return Intl.message(
-      'Click here disable battery optimisation for Gyawun to work properly',
+      'Click here disable battery optimisation for Music Jester to work properly',
       name: 'Battery_Optimisation_message',
       desc: '',
       args: [],

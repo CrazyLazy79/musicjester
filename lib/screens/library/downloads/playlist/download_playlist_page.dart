@@ -8,14 +8,14 @@ import 'package:get_it/get_it.dart';
 import 'package:gyawun/core/widgets/song_tile.dart';
 import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/themes/text_styles.dart';
-import '../../../../../generated/l10n.dart';
-import '../../../../../utils/bottom_modals.dart';
-import '../../../../services/bottom_message.dart';
-import '../../../../services/download_manager.dart';
-import '../../../../services/favourites_manager.dart';
-import '../../../../utils/adaptive_widgets/appbar.dart';
-import '../../../../utils/adaptive_widgets/scaffold.dart';
-import 'cubit/download_playlist_cubit.dart';
+import 'package:gyawun/generated/l10n.dart';
+import 'package:gyawun/utils/bottom_modals.dart';
+import 'package:gyawun/services/bottom_message.dart';
+import 'package:gyawun/services/download_manager.dart';
+import 'package:gyawun/services/favourites_manager.dart';
+import 'package:gyawun/utils/adaptive_widgets/appbar.dart';
+import 'package:gyawun/utils/adaptive_widgets/scaffold.dart';
+import 'package:gyawun/screens/library/downloads/playlist/cubit/download_playlist_cubit.dart';
 
 class DownloadPlaylistPage extends StatelessWidget {
   const DownloadPlaylistPage({super.key, required this.playlistId});
@@ -60,6 +60,16 @@ class _PlaylistView extends StatelessWidget {
   final List songs;
   final String playlistId;
 
+  Map _cleanSongForList(Map song) {
+    final clean = Map<String, dynamic>.from(
+      GetIt.I<DownloadManager>().getCleanSong(song),
+    );
+    if (song['status'] == 'FAILED' && song['error'] != null) {
+      clean['subtitle'] = song['error'];
+    }
+    return clean;
+  }
+
   final Map<String, _SongStatusConfig> statusMap = {
     "DELETED": _SongStatusConfig(
       onTap: (ctx, _) {
@@ -67,6 +77,24 @@ class _PlaylistView extends StatelessWidget {
       },
       onLongPress: (ctx, _) {
         BottomMessage.showText(ctx, S.of(ctx).File_Not_Found);
+      },
+      icon: FluentIcons.arrow_circle_down_24_regular,
+      onIconPress: (ctx, song) {
+        ctx.read<DownloadPlaylistCubit>().restoreDownloads([song]);
+      },
+    ),
+    "FAILED": _SongStatusConfig(
+      onTap: (ctx, song) {
+        BottomMessage.showText(
+          ctx,
+          song['error'] ?? 'Download failed. Tap the retry button.',
+        );
+      },
+      onLongPress: (ctx, song) {
+        BottomMessage.showText(
+          ctx,
+          song['error'] ?? 'Download failed. Tap the retry button.',
+        );
       },
       icon: FluentIcons.arrow_circle_down_24_regular,
       onIconPress: (ctx, song) {
@@ -282,9 +310,7 @@ class _PlaylistView extends StatelessWidget {
                           ),
                         ],
                         child: SongTile(
-                          song: context
-                              .read<DownloadPlaylistCubit>()
-                              .getCleanSong(song),
+                          song: _cleanSongForList(song),
                           onTap: config?.onTap,
                           onLongPress: config?.onLongPress,
                           icon: config?.icon,

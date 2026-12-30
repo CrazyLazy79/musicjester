@@ -30,13 +30,18 @@ class DownloadingCubit extends Cubit<DownloadingState> {
     try {
       final allSongs = _manager.downloadsNotifier.value;
 
+      // Paused songs stay in the in-progress list with a resume button.
       final downloading = allSongs
-          .where((s) => s['status'] == 'DOWNLOADING')
+          .where(
+            (s) => s['status'] == 'DOWNLOADING' || s['status'] == 'PAUSED',
+          )
           .toList();
 
       final queued = _manager.getDownloadQueue();
 
-      emit(DownloadingLoaded(downloading: downloading, queued: queued));
+      emit(
+        DownloadingLoaded(downloading: downloading, queued: queued),
+      );
     } catch (e) {
       if (!isClosed) {
         emit(DownloadingError(e.toString()));

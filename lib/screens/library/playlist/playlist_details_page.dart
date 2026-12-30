@@ -8,11 +8,11 @@ import 'package:gyawun/core/widgets/song_tile.dart';
 import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/themes/text_styles.dart';
 
-import '../../../../../generated/l10n.dart';
-import '../../../../../utils/bottom_modals.dart';
-import '../../../utils/adaptive_widgets/appbar.dart';
-import '../../../utils/adaptive_widgets/scaffold.dart';
-import 'cubit/playlist_details_cubit.dart';
+import 'package:gyawun/generated/l10n.dart';
+import 'package:gyawun/utils/bottom_modals.dart';
+import 'package:gyawun/utils/adaptive_widgets/appbar.dart';
+import 'package:gyawun/utils/adaptive_widgets/scaffold.dart';
+import 'package:gyawun/screens/library/playlist/cubit/playlist_details_cubit.dart';
 
 class PlaylistDetailsPage extends StatelessWidget {
   const PlaylistDetailsPage({super.key, required this.playlistkey});
@@ -90,46 +90,29 @@ class _PlaylistView extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.start,
                   children: [
-                    FilledButton.icon(
-                      style: const ButtonStyle(
-                        padding: WidgetStatePropertyAll(
-                          .symmetric(horizontal: 24, vertical: 16),
-                        ),
-                        shape: WidgetStatePropertyAll(
-                          RoundedRectangleBorder(
-                            borderRadius: .only(
-                              topRight: .circular(8),
-                              bottomRight: .circular(8),
-                              topLeft: .circular(24),
-                              bottomLeft: .circular(24),
-                            ),
-                          ),
-                        ),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        shape: const CircleBorder(),
+                        padding: const EdgeInsets.all(14),
+                        minimumSize: const Size(56, 56),
                       ),
                       onPressed: () {
                         GetIt.I<MediaPlayer>().playAll(playlist['songs']);
                       },
-                      icon: const Icon(FluentIcons.play_24_filled),
-                      label: const Text('Play it'),
+                      child: Tooltip(
+                        message: 'Play it',
+                        child: const Icon(FluentIcons.play_24_filled, size: 28),
+                      ),
                     ),
-                    SizedBox(width: 4),
-                    FilledButton.tonalIcon(
-                      style: const ButtonStyle(
-                        padding: WidgetStatePropertyAll(
-                          .symmetric(horizontal: 24, vertical: 16),
-                        ),
-                        shape: WidgetStatePropertyAll(
-                          RoundedRectangleBorder(
-                            borderRadius: .only(
-                              topLeft: .circular(8),
-                              bottomLeft: .circular(8),
-                              topRight: .circular(24),
-                              bottomRight: .circular(24),
-                            ),
-                          ),
+                    const SizedBox(width: 12),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 14,
                         ),
                       ),
-
                       onPressed: () {
                         final shuffled = List.from(playlist['songs']);
                         shuffled.shuffle();
@@ -139,8 +122,9 @@ class _PlaylistView extends StatelessWidget {
                       icon: const Icon(FluentIcons.arrow_shuffle_24_filled),
                       label: const Text('Shuffle'),
                     ),
-                    SizedBox(width: 8),
-                    IconButton.filled(
+                    const SizedBox(width: 8),
+                    IconButton(
+                      tooltip: 'More options',
                       enableFeedback: true,
                       onPressed: () {
                         Modals.showPlaylistBottomModal(context, {
@@ -148,7 +132,7 @@ class _PlaylistView extends StatelessWidget {
                           'playlistId': playlistKey,
                         });
                       },
-                      icon: Icon(Icons.more_vert),
+                      icon: Icon(Icons.more_horiz),
                     ),
                   ],
                 ),

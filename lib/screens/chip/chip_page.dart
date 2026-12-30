@@ -8,14 +8,21 @@ import 'package:gyawun/core/widgets/section_item.dart';
 import 'package:loading_indicator_m3e/loading_indicator_m3e.dart';
 
 class ChipPage extends StatelessWidget {
-  const ChipPage({super.key, required this.title, required this.endpoint});
+  const ChipPage({
+    super.key,
+    required this.title,
+    required this.endpoint,
+    this.searchQuery,
+  });
   final String title;
   final Map<String, dynamic> endpoint;
+  final String? searchQuery;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => ChipCubit(sl(), endpoint: endpoint)..fetch(),
+      create: (context) =>
+          ChipCubit(sl(), endpoint: endpoint, searchQuery: searchQuery)..fetch(),
       child: _ChipPage(title: title),
     );
   }
@@ -41,7 +48,24 @@ class _ChipPage extends StatelessWidget {
                 case ChipLoading():
                   return Center(child: LoadingIndicatorM3E());
                 case ChipError():
-                  return Center(child: Text(state.message ?? ''));
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.error_outline, size: 48),
+                          const SizedBox(height: 12),
+                          Text(state.message, textAlign: TextAlign.center),
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            onPressed: () => context.read<ChipCubit>().fetch(),
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
                 case ChipSuccess():
                   return NotificationListener<ScrollNotification>(
                     onNotification: (scrollInfo) {

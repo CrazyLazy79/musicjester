@@ -62,10 +62,13 @@ class SongTile extends StatelessWidget {
         maxLines: 1,
         style: Theme.of(
           context,
-        ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+        ).textTheme.bodyMedium?.copyWith(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
       ),
       leading: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(4),
         child: SongThumbnail(
           song: song,
           height: height,
@@ -91,9 +94,10 @@ class SongTile extends StatelessWidget {
                   song['artists']?.map((e) => e['name'])?.join(',') ??
                   '',
               maxLines: 1,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.onSurface.withAlpha(150),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               overflow: TextOverflow.ellipsis,
             ),
@@ -102,8 +106,10 @@ class SongTile extends StatelessWidget {
       ),
       trailing: song['videoId'] == null
           ? null
-          : IconButton.filledTonal(
+          : IconButton(
               onPressed: () => (onIconPress ?? _onIconPress)(context, song),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              iconSize: 20,
               icon: Icon(icon ?? FluentIcons.more_vertical_24_filled),
             ),
       isFirst: isFirst,

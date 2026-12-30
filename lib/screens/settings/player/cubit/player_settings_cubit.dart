@@ -2,8 +2,8 @@ import 'package:bloc/bloc.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 
-import '../../../../../../services/media_player.dart';
-import '../../../../../../services/settings_manager.dart';
+import 'package:gyawun/services/media_player.dart';
+import 'package:gyawun/services/settings_manager.dart';
 
 part 'player_settings_state.dart';
 
@@ -14,11 +14,11 @@ class PlayerSettingsCubit extends Cubit<PlayerSettingsState> {
   late final VoidCallback _listener;
 
   PlayerSettingsCubit()
-      : super(
-          PlayerSettingsLoaded(
-            skipSilence: GetIt.I<SettingsManager>().skipSilence,
-          ),
-        ) {
+    : super(
+        PlayerSettingsLoaded(
+          skipSilence: GetIt.I<SettingsManager>().skipSilence,
+        ),
+      ) {
     _listener = () {
       if (!isClosed) {
         _emitState();
@@ -31,11 +31,7 @@ class PlayerSettingsCubit extends Cubit<PlayerSettingsState> {
   void _emitState() {
     if (isClosed) return;
 
-    emit(
-      PlayerSettingsLoaded(
-        skipSilence: _settings.skipSilence,
-      ),
-    );
+    emit(PlayerSettingsLoaded(skipSilence: _settings.skipSilence));
   }
 
   Future<void> setSkipSilence(bool value) async {

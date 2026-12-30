@@ -8,14 +8,13 @@ class SectionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-        // height: context.isWideScreen ? 270 : 216,
-        height: 216,
+        height: 232,
         child: ListView.separated(
           addAutomaticKeepAlives: false,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           scrollDirection: Axis.horizontal,
           itemCount: items.length,
-          separatorBuilder: (context, index) => const SizedBox(width: 4),
+          separatorBuilder: (context, index) => const SizedBox(width: 8),
           itemBuilder: (context, index) {
             final item = items[index];
 

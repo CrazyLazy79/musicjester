@@ -103,7 +103,7 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -111,9 +111,9 @@ class SectionHeader extends StatelessWidget {
             child: Text(
               title,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                color: Theme.of(context).colorScheme.primary,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w700,
-                fontSize: 18,
+                fontSize: 22,
               ),
             ),
           ),
@@ -163,7 +163,7 @@ class SingleColumnList extends StatelessWidget {
       itemCount: songs.length,
       itemBuilder: (context, index) {
         return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 1, horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 1, horizontal: 8),
           child: SectionListTile(
             item: songs[index],
             isFirst: index == 0,

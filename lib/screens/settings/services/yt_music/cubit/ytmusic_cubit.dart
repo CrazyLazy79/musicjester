@@ -4,7 +4,7 @@ import 'package:get_it/get_it.dart';
 import 'package:yt_music/client.dart';
 import 'package:yt_music/ytmusic.dart';
 
-import '../../../../../../services/settings_manager.dart';
+import 'package:gyawun/services/settings_manager.dart';
 
 part 'ytmusic_state.dart';
 

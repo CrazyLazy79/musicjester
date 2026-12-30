@@ -13,10 +13,7 @@ class DownloadingLoaded extends DownloadingState {
   final List downloading;
   final List queued;
 
-  const DownloadingLoaded({
-    required this.downloading,
-    required this.queued,
-  });
+  const DownloadingLoaded({required this.downloading, required this.queued});
 }
 
 class DownloadingError extends DownloadingState {

@@ -11,13 +11,16 @@ import 'package:gyawun/core/widgets/expressive_list_tile.dart';
 import 'package:gyawun/core/widgets/internet_guard.dart';
 import 'package:gyawun/core/utils/service_locator.dart';
 import 'package:gyawun/screens/settings/widgets/color_icon.dart';
-import '../../../../generated/l10n.dart';
-import '../../../../services/library.dart';
-import '../../../../utils/adaptive_widgets/adaptive_widgets.dart';
-import '../../../../utils/bottom_modals.dart';
-import '../../utils/playlist_icon_widget.dart';
-import '../../utils/playlist_icons.dart';
-import 'cubit/library_cubit.dart';
+import 'package:gyawun/generated/l10n.dart';
+import 'package:gyawun/services/library.dart';
+import 'package:gyawun/services/local_music_service.dart';
+import 'package:gyawun/services/online_music_service.dart';
+import 'package:gyawun/services/remote_music_service.dart';
+import 'package:gyawun/utils/adaptive_widgets/adaptive_widgets.dart';
+import 'package:gyawun/utils/bottom_modals.dart';
+import 'package:gyawun/utils/playlist_icon_widget.dart';
+import 'package:gyawun/utils/playlist_icons.dart';
+import 'package:gyawun/screens/library/cubit/library_cubit.dart';
 
 class LibraryPage extends StatelessWidget {
   const LibraryPage({super.key});
@@ -147,6 +150,86 @@ class _LibraryBody extends StatelessWidget {
                           onLongPress: () {
                             Modals.showDownloadBottomModal(context);
                           },
+                        ),
+                        ListenableBuilder(
+                          listenable: sl<LocalMusicService>(),
+                          builder: (context, child) {
+                            final count = sl<LocalMusicService>().songs.length;
+                            return ExpressiveListTile(
+                              title: const Text('Local Music'),
+                              leading: ColorIcon(
+                                icon: FluentIcons.music_note_2_24_filled,
+                                boxColor: Theme.of(
+                                  context,
+                                ).colorScheme.primaryContainer,
+                                iconColor: Theme.of(
+                                  context,
+                                ).colorScheme.onPrimaryContainer,
+                                size: 30,
+                              ),
+                              subtitle: Text(
+                                count == 0
+                                    ? 'Choose a folder'
+                                    : S.of(context).nSongs(count),
+                              ),
+                              trailing: Icon(
+                                FluentIcons.chevron_right_24_filled,
+                              ),
+                              onTap: () => context.push('/library/local'),
+                            );
+                          },
+                        ),
+                        ListenableBuilder(
+                          listenable: sl<RemoteMusicService>(),
+                          builder: (context, child) {
+                            final service = sl<RemoteMusicService>();
+                            return ExpressiveListTile(
+                              title: const Text('Jellyfin / Navidrome'),
+                              leading: ColorIcon(
+                                icon: FluentIcons.server_24_filled,
+                                boxColor: Theme.of(
+                                  context,
+                                ).colorScheme.primaryContainer,
+                                iconColor: Theme.of(
+                                  context,
+                                ).colorScheme.onPrimaryContainer,
+                                size: 30,
+                              ),
+                              subtitle: Text(
+                                service.isLoggedIn
+                                    ? 'Connected to ${service.serverHost}'
+                                    : 'Not connected',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: Icon(
+                                FluentIcons.chevron_right_24_filled,
+                              ),
+                              onTap: () => context.push('/library/remote'),
+                            );
+                          },
+                        ),
+                        ExpressiveListTile(
+                          title: const Text('Free Music'),
+                          leading: ColorIcon(
+                            icon: FluentIcons.music_note_2_24_filled,
+                            boxColor: Theme.of(
+                              context,
+                            ).colorScheme.primaryContainer,
+                            iconColor: Theme.of(
+                              context,
+                            ).colorScheme.onPrimaryContainer,
+                            size: 30,
+                          ),
+                          subtitle: Text(
+                            OnlineSource.values
+                                .map((source) => source.label)
+                                .join(', '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: Icon(FluentIcons.chevron_right_24_filled),
+                          onTap: () => context.push('/library/online'),
                         ),
                         ExpressiveListTile(
                           title: Text(S.of(context).History),

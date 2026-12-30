@@ -7,12 +7,10 @@ import '../../../../services/history_manager.dart';
 part 'privacy_state.dart';
 
 class PrivacyCubit extends Cubit<PrivacyState> {
-  late final SettingsManager _settingsManager;
-  late final HistoryManager _historyManager;
+  final SettingsManager _settingsManager = GetIt.I<SettingsManager>();
+  final HistoryManager _historyManager = GetIt.I<HistoryManager>();
 
   PrivacyCubit() : super(PrivacyState.initial()) {
-    _settingsManager = GetIt.I<SettingsManager>();
-    _historyManager = GetIt.I<HistoryManager>();
     _load();
   }
 
@@ -25,12 +23,12 @@ class PrivacyCubit extends Cubit<PrivacyState> {
     );
   }
 
-  Future<void> togglePlaybackHistory(bool value) async {
+  void togglePlaybackHistory(bool value) {
     _settingsManager.playbackHistory = value;
     emit(state.copyWith(playbackHistory: value));
   }
 
-  Future<void> toggleSearchHistory(bool value) async {
+  void toggleSearchHistory(bool value) {
     _settingsManager.searchHistory = value;
     emit(state.copyWith(searchHistory: value));
   }

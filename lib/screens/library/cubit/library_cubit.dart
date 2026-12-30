@@ -4,8 +4,8 @@ import 'package:get_it/get_it.dart';
 import 'package:gyawun/services/download_manager.dart';
 import 'package:gyawun/services/favourites_manager.dart';
 
-import '../../../../services/library.dart';
-import '../../../services/history_manager.dart';
+import 'package:gyawun/services/library.dart';
+import 'package:gyawun/services/history_manager.dart';
 
 part 'library_state.dart';
 

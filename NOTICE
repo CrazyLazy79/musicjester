@@ -1,0 +1,19 @@
+Music Jester
+============
+
+Music Jester is a fork of Gyawun Music.
+
+Original project: Gyawun Music
+Copyright (C) Sheikh Haziq and contributors
+Source: https://github.com/sheikhhaziq/gyawun_music
+License: GNU General Public License v3.0 (see LICENSE)
+
+Changes in this fork:
+- New app name, icon, package ID and Linux desktop build.
+- Removed the original update checker and donation links.
+- Added optional Last.fm scrobbling.
+- Added an Android home-screen widget.
+- Uses app-specific storage on Android.
+- Added a Gyawun backup migration entry.
+
+Music Jester is not affiliated with or endorsed by the Gyawun project.

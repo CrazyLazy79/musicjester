@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'playlist_icon.dart';
+import 'song_source.dart';
 import 'playlist_icons.dart';
 import 'playlist_icon_widget.dart';
 import '../generated/l10n.dart';
@@ -23,6 +24,7 @@ import '../services/favourites_manager.dart';
 import '../services/library.dart';
 import '../services/media_player.dart';
 import '../services/settings_manager.dart';
+import '../services/vlc_player_service.dart';
 import '../utils/text_controller_builder.dart';
 import '../utils/playlist_thumbnail.dart';
 import '../themes/colors.dart';
@@ -299,6 +301,22 @@ class Modals {
       useSafeArea: true,
       builder: (context) => _accentSelector(context),
     );
+  }
+}
+
+Future<void> _shareUri(String url) {
+  return SharePlus.instance.share(ShareParams(uri: Uri.parse(url)));
+}
+
+Future<void> _playInVlc(BuildContext context, Map song) async {
+  BottomMessage.showText(context, 'Opening in VLC...');
+  try {
+    await VlcPlayerService.playSong(Map<String, dynamic>.from(song));
+    if (context.mounted) Navigator.pop(context);
+  } catch (_) {
+    if (context.mounted) {
+      BottomMessage.showText(context, 'Could not open VLC.');
+    }
   }
 }
 
@@ -978,7 +996,7 @@ BottomModalLayout _playerOptionsModal(BuildContext context, Map song) {
                           ? progress.data!
                           : GetIt.I<MediaPlayer>().player.speed,
                       onChanged: (speed) {
-                        GetIt.I<MediaPlayer>().player.setSpeed(speed);
+                        GetIt.I<MediaPlayer>().setPlaybackSpeed(speed);
                       },
                     ),
                   );
@@ -1000,7 +1018,9 @@ BottomModalLayout _playerOptionsModal(BuildContext context, Map song) {
               },
               trailing: Icon(Icons.chevron_right),
             ),
-          if (song['artists'] != null)
+          if (song['artists'] != null &&
+              song['thumbnails'] is List &&
+              (song['thumbnails'] as List).isNotEmpty)
             AdaptiveListTile(
               dense: true,
               title: Text(S.of(context).Artists),
@@ -1081,19 +1101,27 @@ BottomModalLayout _playerOptionsModal(BuildContext context, Map song) {
               },
             ),
           ),
-          AdaptiveListTile(
-            dense: true,
-            title: const Text('Share'),
-            leading: Icon(AdaptiveIcons.share),
-            onTap: () {
-              Navigator.pop(context);
-              Share.shareUri(
-                Uri.parse(
+          if (VlcPlayerService.isSupported &&
+              VlcPlayerService.isInstalled &&
+              songSourceOf(song).supportsVlc)
+            AdaptiveListTile(
+              dense: true,
+              title: const Text('Play in VLC'),
+              leading: const Icon(Icons.play_circle_outline),
+              onTap: () => _playInVlc(context, song),
+            ),
+          if (songSourceOf(song).supportsShare)
+            AdaptiveListTile(
+              dense: true,
+              title: const Text('Share'),
+              leading: Icon(AdaptiveIcons.share),
+              onTap: () {
+                Navigator.pop(context);
+                _shareUri(
                   'https://music.youtube.com/watch?v=${song['videoId']}',
-                ),
-              );
-            },
-          ),
+                );
+              },
+            ),
         ],
       ),
     ),
@@ -1142,9 +1170,8 @@ BottomModalLayout _songBottomModal(BuildContext context, Map song) {
           ? Text(song['subtitle'], maxLines: 1, overflow: TextOverflow.ellipsis)
           : null,
       trailing: IconButton(
-        onPressed: () => Share.shareUri(
-          Uri.parse('https://music.youtube.com/watch?v=${song['videoId']}'),
-        ),
+        onPressed: () =>
+            _shareUri('https://music.youtube.com/watch?v=${song['videoId']}'),
         icon: const Icon(CupertinoIcons.share),
       ),
     ),
@@ -1170,6 +1197,13 @@ BottomModalLayout _songBottomModal(BuildContext context, Map song) {
               await GetIt.I<MediaPlayer>().addToQueue(Map.from(song));
             },
           ),
+          if (VlcPlayerService.isSupported && VlcPlayerService.isInstalled)
+            AdaptiveListTile(
+              dense: true,
+              title: const Text('Play in VLC'),
+              leading: const Icon(Icons.play_circle_outline),
+              onTap: () => _playInVlc(context, song),
+            ),
           ListenableBuilder(
             listenable: GetIt.I<FavouritesManager>().listenable,
             builder: (context, child) {
@@ -1219,7 +1253,9 @@ BottomModalLayout _songBottomModal(BuildContext context, Map song) {
               GetIt.I<MediaPlayer>().startRelated(Map.from(song), radio: true);
             },
           ),
-          if (song['artists'] != null)
+          if (song['artists'] != null &&
+              song['thumbnails'] is List &&
+              (song['thumbnails'] as List).isNotEmpty)
             AdaptiveListTile(
               dense: true,
               title: Text(S.of(context).Artists),
@@ -1304,12 +1340,10 @@ BottomModalLayout _playlistBottomModal(BuildContext context, Map playlist) {
           : null,
       trailing: playlist['isPredefined'] != false
           ? IconButton(
-              onPressed: () => Share.shareUri(
-                Uri.parse(
-                  playlist['type'] == 'ARTIST'
-                      ? 'https://music.youtube.com/channel/${playlist['endpoint']['browseId']}'
-                      : 'https://music.youtube.com/playlist?list=${playlist['playlistId']}',
-                ),
+              onPressed: () => _shareUri(
+                playlist['type'] == 'ARTIST'
+                    ? 'https://music.youtube.com/channel/${playlist['endpoint']['browseId']}'
+                    : 'https://music.youtube.com/playlist?list=${playlist['playlistId']}',
               ),
               icon: const Icon(CupertinoIcons.share),
             )
@@ -1347,7 +1381,7 @@ BottomModalLayout _playlistBottomModal(BuildContext context, Map playlist) {
               GetIt.I<DownloadManager>().downloadPlaylist(playlist);
             },
           ),
-          if (playlist['isPredefined'] == false)
+          if (playlist['isPredefined'] == false) ...[
             AdaptiveListTile(
               dense: true,
               leading: const Icon(Icons.edit),
@@ -1362,6 +1396,36 @@ BottomModalLayout _playlistBottomModal(BuildContext context, Map playlist) {
                 );
               },
             ),
+            _playlistActionTile(
+              context,
+              icon: Icons.sort_by_alpha,
+              title: 'Sort A to Z',
+              action: (library) =>
+                  library.sortPlaylist(playlist['playlistId']),
+            ),
+            _playlistActionTile(
+              context,
+              icon: Icons.person,
+              title: 'Sort by artist',
+              action: (library) =>
+                  library.sortPlaylist(playlist['playlistId'], by: 'artist'),
+            ),
+            _playlistActionTile(
+              context,
+              icon: Icons.copy,
+              title: 'Duplicate playlist',
+              action: (library) =>
+                  library.duplicatePlaylist(playlist['playlistId']),
+            ),
+            _playlistActionTile(
+              context,
+              icon: Icons.clear_all,
+              title: 'Clear playlist',
+              confirm: 'Remove all songs from this playlist?',
+              action: (library) =>
+                  library.clearPlaylist(playlist['playlistId']),
+            ),
+          ],
           AdaptiveListTile(
             dense: true,
             title: Text(
@@ -1457,6 +1521,35 @@ BottomModalLayout _playlistBottomModal(BuildContext context, Map playlist) {
         ],
       ),
     ),
+  );
+}
+
+Widget _playlistActionTile(
+  BuildContext context, {
+  required IconData icon,
+  required String title,
+  required Future<String> Function(LibraryService library) action,
+  String? confirm,
+}) {
+  return AdaptiveListTile(
+    dense: true,
+    leading: Icon(icon),
+    title: Text(title),
+    onTap: () async {
+      if (confirm != null) {
+        Navigator.pop(context);
+        final ok = await Modals.showConfirmBottomModal(
+          context,
+          message: confirm,
+          isDanger: true,
+        );
+        if (ok != true || !context.mounted) return;
+      }
+      final message = await action(context.read<LibraryService>());
+      if (!context.mounted) return;
+      if (confirm == null) Navigator.pop(context);
+      BottomMessage.showText(context, message);
+    },
   );
 }
 

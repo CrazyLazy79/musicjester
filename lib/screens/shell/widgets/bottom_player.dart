@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gyawun/services/media_player.dart';
-import 'package:gyawun/utils/adaptive_widgets/buttons.dart';
-import 'package:gyawun/utils/adaptive_widgets/listtile.dart';
 import 'package:gyawun/utils/song_thumbnail.dart';
-import 'package:m3e_collection/m3e_collection.dart';
 import 'package:provider/provider.dart';
 
 class BottomPlayer extends StatelessWidget {
@@ -13,114 +10,231 @@ class BottomPlayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final mediaPlayer = GetIt.I<MediaPlayer>();
+    final isDark = theme.brightness == Brightness.dark;
+    final barColor = isDark ? Colors.black : theme.colorScheme.surface;
     return StreamBuilder(
       stream: mediaPlayer.currentTrackStream,
       builder: (context, snapshot) {
         final data = snapshot.data;
         final currentSong = data?.currentItem;
         if (currentSong == null) {
-          return const SizedBox(); // or loading indicator
+          return const SizedBox();
         }
-        return Container(
-          color: Theme.of(context).colorScheme.surfaceContainerLow,
-          child: GestureDetector(
-            onTap: () {
-              context.push('/player');
-            },
-            child: SafeArea(
-              top: false,
+        final title = currentSong.title;
+        final subtitle =
+            currentSong.artist ?? currentSong.extras?['subtitle'] as String?;
+        final compact = MediaQuery.sizeOf(context).width < 620;
+        final artwork = ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: SongThumbnail(
+            song: currentSong.extras!,
+            dp: MediaQuery.of(context).devicePixelRatio,
+            height: 48,
+            width: 48,
+            fit: BoxFit.cover,
+          ),
+        );
+        final songInfo = Row(
+          children: [
+            artwork,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+        final playPause = ValueListenableBuilder(
+          valueListenable: mediaPlayer.buttonState,
+          builder: (context, buttonState, child) {
+            if (buttonState == ButtonState.loading) {
+              return Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white : Colors.black,
+                  shape: BoxShape.circle,
+                ),
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: isDark ? Colors.black : Colors.white,
+                  ),
+                ),
+              );
+            }
+            return IconButton(
+              tooltip: buttonState == ButtonState.playing ? 'Pause' : 'Play',
+              onPressed: () {
+                final player = mediaPlayer.player;
+                player.playing ? player.pause() : player.play();
+              },
+              style: IconButton.styleFrom(
+                backgroundColor: isDark ? Colors.white : Colors.black,
+                foregroundColor: isDark ? Colors.black : Colors.white,
+                minimumSize: const Size(34, 34),
+                maximumSize: const Size(34, 34),
+                padding: EdgeInsets.zero,
+              ),
+              iconSize: 22,
+              icon: Icon(
+                buttonState == ButtonState.playing
+                    ? Icons.pause_rounded
+                    : Icons.play_arrow_rounded,
+              ),
+            );
+          },
+        );
+        final next = StreamBuilder(
+          stream: context.watch<MediaPlayer>().player.sequenceStateStream,
+          builder: (context, snapshot) {
+            if (!context.watch<MediaPlayer>().player.hasNext) {
+              return const SizedBox.shrink();
+            }
+            return IconButton(
+              tooltip: 'Next',
+              onPressed: () => mediaPlayer.player.seekToNext(),
+              icon: const Icon(Icons.skip_next_rounded, size: 26),
+            );
+          },
+        );
+        final previous = IconButton(
+          tooltip: 'Previous',
+          onPressed: () => mediaPlayer.player.seekToPrevious(),
+          icon: const Icon(Icons.skip_previous_rounded, size: 26),
+        );
+        final progress = ValueListenableBuilder(
+          valueListenable: mediaPlayer.progressBarState,
+          builder: (context, value, child) {
+            final total = value.total.inMilliseconds;
+            final current = total > 0
+                ? value.current.inMilliseconds.clamp(0, total)
+                : 0;
+            return SizedBox(
+              height: 2,
+              child: LinearProgressIndicator(
+                value: total > 0 ? current / total : 0,
+                backgroundColor: theme.colorScheme.onSurface.withValues(
+                  alpha: 0.12,
+                ),
+                color: theme.colorScheme.primary,
+              ),
+            );
+          },
+        );
+        final barHeight = compact ? 64.0 : 72.0;
+        return Material(
+          color: barColor,
+          child: SafeArea(
+            top: false,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => context.push('/player'),
               child: Dismissible(
                 key: Key('bottomplayer${currentSong.id}'),
                 direction: DismissDirection.down,
                 confirmDismiss: (direction) async {
-                  await GetIt.I<MediaPlayer>().stop();
+                  await mediaPlayer.stop();
                   return true;
                 },
                 child: Dismissible(
                   key: Key(currentSong.id),
                   confirmDismiss: (direction) async {
                     if (direction == DismissDirection.startToEnd) {
-                      await GetIt.I<MediaPlayer>().player.seekToPrevious();
+                      await mediaPlayer.player.seekToPrevious();
                     } else {
-                      await GetIt.I<MediaPlayer>().player.seekToNext();
+                      await mediaPlayer.player.seekToNext();
                     }
                     return Future.value(false);
                   },
-                  child: AdaptiveListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 8,
-                    ),
-                    leading: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: SongThumbnail(
-                        song: currentSong.extras!,
-                        dp: MediaQuery.of(context).devicePixelRatio,
-                        height: 50,
-                        width: 50,
-                        fit: BoxFit.fill,
-                      ),
-                    ),
-                    title: Text(
-                      currentSong.title,
-                      // style: textStyle(context, bold: true),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle:
-                        (currentSong.artist != null ||
-                            currentSong.extras!['subtitle'] != null)
-                        ? Text(
-                            currentSong.artist ??
-                                currentSong.extras!['subtitle'],
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          )
-                        : null,
-                    trailing: Row(
-                      children: [
-                        ValueListenableBuilder(
-                          valueListenable: GetIt.I<MediaPlayer>().buttonState,
-                          builder: (context, buttonState, child) {
-                            return (buttonState == ButtonState.loading)
-                                ? const ExpressiveLoadingIndicator()
-                                : AdaptiveIconButton(
-                                    onPressed: () {
-                                      GetIt.I<MediaPlayer>().player.playing
-                                          ? GetIt.I<MediaPlayer>().player
-                                                .pause()
-                                          : GetIt.I<MediaPlayer>().player
-                                                .play();
-                                    },
-                                    icon: Icon(
-                                      buttonState == ButtonState.playing
-                                          ? Icons.pause
-                                          : Icons.play_arrow,
-                                      size: 30,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      progress,
+                      SizedBox(
+                        height: barHeight,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: compact ? 12 : 16,
+                          ),
+                          child: compact
+                              ? Row(
+                                  children: [
+                                    Expanded(child: songInfo),
+                                    const SizedBox(width: 8),
+                                    playPause,
+                                    next,
+                                  ],
+                                )
+                              : Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Align(
+                                            alignment: Alignment.centerLeft,
+                                            child: ConstrainedBox(
+                                              constraints: const BoxConstraints(
+                                                maxWidth: 340,
+                                              ),
+                                              child: songInfo,
+                                            ),
+                                          ),
+                                        ),
+                                        IconButton(
+                                          tooltip: 'Now playing',
+                                          onPressed: () =>
+                                              context.push('/player'),
+                                          icon: const Icon(
+                                            Icons.queue_music_rounded,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  );
-                          },
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        previous,
+                                        const SizedBox(width: 4),
+                                        playPause,
+                                        const SizedBox(width: 4),
+                                        next,
+                                      ],
+                                    ),
+                                  ],
+                                ),
                         ),
-                        StreamBuilder(
-                          stream: context
-                              .watch<MediaPlayer>()
-                              .player
-                              .sequenceStateStream,
-                          builder: (context, snapshot) {
-                            if (context.watch<MediaPlayer>().player.hasNext) {
-                              return AdaptiveIconButton(
-                                onPressed: () {
-                                  GetIt.I<MediaPlayer>().player.seekToNext();
-                                },
-                                icon: Icon(Icons.skip_next, size: 25),
-                              );
-                            }
-                            return const SizedBox.shrink();
-                          },
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),

@@ -1,0 +1,57 @@
+/// Saved queue and position for "continue playback" after a restart.
+class SavedPlayback {
+  final List<Map<String, dynamic>> songs;
+  final int index;
+  final int positionMs;
+
+  const SavedPlayback({
+    required this.songs,
+    required this.index,
+    required this.positionMs,
+  });
+
+  String get queueKey => keyForSongs(songs);
+
+  String get title {
+    final song = songs[index.clamp(0, songs.length - 1)];
+    return song['title']?.toString() ?? 'Saved queue';
+  }
+
+  static String keyForSongs(List<Map<String, dynamic>> songs) {
+    if (songs.isEmpty) return '';
+    final first = songs.first['videoId'];
+    final last = songs.last['videoId'];
+    return '$first|$last|${songs.length}';
+  }
+
+  Map<String, dynamic> toMap() => {
+    'songs': songs,
+    'index': index,
+    'positionMs': positionMs,
+  };
+
+  static SavedPlayback? fromMap(Object? raw) {
+    if (raw is! Map) return null;
+    final rawSongs = raw['songs'];
+    if (rawSongs is! List || rawSongs.isEmpty) return null;
+    final songs = <Map<String, dynamic>>[];
+    for (final item in rawSongs) {
+      if (item is! Map) return null;
+      final song = Map<String, dynamic>.from(item);
+      final videoId = song['videoId'];
+      final title = song['title'];
+      if (videoId is! String || videoId.isEmpty) return null;
+      if (title is! String || title.isEmpty) return null;
+      songs.add(song);
+    }
+    final rawIndex = raw['index'];
+    final index = rawIndex is num ? rawIndex.toInt() : 0;
+    final rawPosition = raw['positionMs'];
+    final position = rawPosition is num ? rawPosition.toInt() : 0;
+    return SavedPlayback(
+      songs: songs,
+      index: index.clamp(0, songs.length - 1),
+      positionMs: position < 0 ? 0 : position,
+    );
+  }
+}

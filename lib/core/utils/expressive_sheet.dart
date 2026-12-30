@@ -153,7 +153,7 @@ class ExpressiveSheet {
                     itemCount: presets.length,
                     itemBuilder: (context, index) {
                       final color = presets[index];
-                      final isSelected = selectedColor?.value == color.value;
+                      final isSelected = selectedColor == color;
                       return GestureDetector(
                         onTap: () {
                           setState(() => selectedColor = color);

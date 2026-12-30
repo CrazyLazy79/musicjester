@@ -1,0 +1,251 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gyawun/services/local_music_service.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late Directory tempDir;
+  late Directory musicDir;
+  late Directory artDir;
+  late List<String> tagReads;
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('mj-local-test');
+    musicDir = Directory('${tempDir.path}/Music');
+    await musicDir.create(recursive: true);
+    artDir = Directory('${tempDir.path}/art');
+    tagReads = [];
+    Hive.init('${tempDir.path}/hive');
+  });
+
+  tearDown(() async {
+    await Hive.close();
+    if (await tempDir.exists()) await tempDir.delete(recursive: true);
+  });
+
+  Future<File> writeFile(String relative, String content) async {
+    final file = File('${musicDir.path}/$relative');
+    await file.parent.create(recursive: true);
+    await file.writeAsString(content);
+    return file;
+  }
+
+  Future<LocalMusicService> createService({
+    Map<String, LocalTrackInfo?> tags = const {},
+    Set<String> failing = const {},
+  }) {
+    return LocalMusicService.create(
+      artDirectory: artDir,
+      tagReader: (path) async {
+        final name = path.split(Platform.pathSeparator).last;
+        tagReads.add(name);
+        if (failing.contains(name)) throw Exception('bad tags');
+        return tags[name];
+      },
+    );
+  }
+
+  Map<String, dynamic> songByTitle(
+    List<Map<String, dynamic>> songs,
+    String title,
+  ) {
+    return songs.firstWhere((song) => song['title'] == title);
+  }
+
+  test('scans audio files, reads tags and keeps cover art', () async {
+    final cover = Uint8List.fromList([1, 2, 3, 4]);
+    final first = await writeFile('01 First.mp3', 'one');
+    await writeFile('sub/02 Second.flac', 'two');
+    await writeFile('notes.txt', 'not music');
+    await writeFile('cover.jpg', 'not music');
+    await writeFile('.hidden/secret.mp3', 'hidden');
+    await writeFile('.partials/part.mp3', 'partial');
+    await writeFile('03 Third.M4A', 'three');
+    await writeFile('sub/deep/04 Fourth.ogg', 'four');
+
+    final service = await createService(
+      tags: {
+        '01 First.mp3': LocalTrackInfo(
+          title: 'First Light',
+          artist: 'The Lights',
+          album: 'Dawn',
+          picture: cover,
+        ),
+        '02 Second.flac': const LocalTrackInfo(artist: 'Solo'),
+        '03 Third.M4A': null,
+      },
+      failing: {'04 Fourth.ogg'},
+    );
+
+    final count = await service.scanFolder(musicDir.path);
+    expect(count, 4);
+    expect(service.folderPath, musicDir.path);
+
+    final songs = service.songs;
+    expect(songs.map((song) => song['title']), [
+      '02 Second',
+      '03 Third',
+      '04 Fourth',
+      'First Light',
+    ]);
+
+    final firstSong = songByTitle(songs, 'First Light');
+    expect(firstSong['local'], true);
+    expect(firstSong['filePath'], first.path);
+    expect(firstSong['artist'], 'The Lights');
+    expect(firstSong['albumName'], 'Dawn');
+    expect(firstSong['subtitle'], 'The Lights • Dawn');
+    expect(firstSong['videoId'], startsWith('local:'));
+    final artPath = firstSong['localArtPath'] as String;
+    expect(File(artPath).existsSync(), true);
+    expect(await File(artPath).readAsBytes(), cover);
+
+    final secondSong = songByTitle(songs, '02 Second');
+    expect(secondSong['filePath'], endsWith('02 Second.flac'));
+    expect(secondSong['subtitle'], 'Solo');
+    expect(secondSong.containsKey('localArtPath'), false);
+
+    final thirdSong = songByTitle(songs, '03 Third');
+    expect(thirdSong['filePath'], endsWith('03 Third.M4A'));
+    expect(thirdSong['subtitle'], 'Unknown artist');
+
+    final fourthSong = songByTitle(songs, '04 Fourth');
+    expect(fourthSong['filePath'], endsWith('04 Fourth.ogg'));
+
+    expect(
+      songs.map((song) => song['videoId']).toSet().length,
+      songs.length,
+      reason: 'every song needs its own id',
+    );
+    expect(tagReads.contains('notes.txt'), false);
+    expect(tagReads.contains('secret.mp3'), false);
+    expect(tagReads.contains('part.mp3'), false);
+  });
+
+  test('restores the scanned songs after a restart', () async {
+    await writeFile('song.mp3', 'one');
+    final service = await createService(
+      tags: {
+        'song.mp3': const LocalTrackInfo(title: 'Saved Song', artist: 'Me'),
+      },
+    );
+    await service.scanFolder(musicDir.path);
+
+    await Hive.close();
+    Hive.init('${tempDir.path}/hive');
+    tagReads.clear();
+    final restored = await createService();
+
+    expect(restored.folderPath, musicDir.path);
+    expect(restored.songs.length, 1);
+    expect(restored.songs.single['title'], 'Saved Song');
+    expect(restored.songs.single['subtitle'], 'Me');
+    expect(tagReads, isEmpty, reason: 'restoring must not scan again');
+  });
+
+  test('scanning again refreshes the song list', () async {
+    final first = await writeFile('a.mp3', 'one');
+    await writeFile('b.mp3', 'two');
+    final service = await createService();
+    expect(await service.scanFolder(musicDir.path), 2);
+
+    await first.delete();
+    expect(await service.scanFolder(musicDir.path), 1);
+    expect(service.songs.single['title'], 'b');
+  });
+
+  test('clears the folder, its songs and its cover images', () async {
+    await writeFile('song.mp3', 'one');
+    final service = await createService(
+      tags: {
+        'song.mp3': LocalTrackInfo(
+          title: 'With Art',
+          picture: Uint8List.fromList([9, 9, 9]),
+        ),
+      },
+    );
+    await service.scanFolder(musicDir.path);
+    expect(service.songs.length, 1);
+    final artPath = service.songs.single['localArtPath'] as String;
+    expect(File(artPath).existsSync(), true);
+    await artDir.create(recursive: true);
+    await File('${artDir.path}/notes.txt').writeAsString('keep me');
+
+    await service.clearFolder();
+    expect(service.folderPath, isNull);
+    expect(service.songs, isEmpty);
+    expect(File(artPath).existsSync(), false);
+    expect(File('${artDir.path}/notes.txt').existsSync(), true);
+  });
+
+  test('deletes cover images that no longer belong to a song', () async {
+    final removed = await writeFile('removed.mp3', 'one');
+    await writeFile('untagged.mp3', 'two');
+    await writeFile('kept.mp3', 'three');
+    final tags = <String, LocalTrackInfo?>{
+      'removed.mp3': LocalTrackInfo(
+        title: 'Removed Art',
+        picture: Uint8List.fromList([1, 1, 1]),
+      ),
+      'untagged.mp3': LocalTrackInfo(
+        title: 'Lost Art',
+        picture: Uint8List.fromList([2, 2, 2]),
+      ),
+      'kept.mp3': LocalTrackInfo(
+        title: 'Kept Art',
+        picture: Uint8List.fromList([3, 3, 3]),
+      ),
+    };
+    final service = await createService(tags: tags);
+    await service.scanFolder(musicDir.path);
+    expect(service.songs.length, 3);
+    final removedArt = songByTitle(service.songs, 'Removed Art')['localArtPath'];
+    final lostArt = songByTitle(service.songs, 'Lost Art')['localArtPath'];
+    final keptArt = songByTitle(service.songs, 'Kept Art')['localArtPath'];
+    for (final path in [removedArt, lostArt, keptArt]) {
+      expect(File(path as String).existsSync(), true);
+    }
+    await File('${artDir.path}/notes.txt').writeAsString('keep me');
+
+    await removed.delete();
+    tags['untagged.mp3'] = const LocalTrackInfo(title: 'Lost Art');
+    expect(await service.scanFolder(musicDir.path), 2);
+
+    expect(File(removedArt as String).existsSync(), false);
+    expect(File(lostArt as String).existsSync(), false);
+    expect(File(keptArt as String).existsSync(), true);
+    expect(File('${artDir.path}/notes.txt').existsSync(), true);
+    expect(
+      songByTitle(service.songs, 'Lost Art').containsKey('localArtPath'),
+      false,
+    );
+  });
+
+  test('filters songs by title, artist or album', () {
+    final songs = <Map<String, dynamic>>[
+      {'title': 'Blue Moon', 'artist': 'The Tests', 'albumName': 'Night'},
+      {'title': 'Red River', 'artist': 'Other Band', 'albumName': 'Day'},
+      {'title': 'Green', 'artist': 'Blue Singer', 'albumName': 'Colors'},
+    ];
+    expect(LocalMusicService.filterSongs(songs, ' blue ').length, 2);
+    expect(LocalMusicService.filterSongs(songs, 'river').single['title'], 'Red River');
+    expect(LocalMusicService.filterSongs(songs, 'day').single['title'], 'Red River');
+    expect(LocalMusicService.filterSongs(songs, 'zzz'), isEmpty);
+    expect(LocalMusicService.filterSongs(songs, '   ').length, 3);
+    expect(LocalMusicService.filterSongs(const [], 'blue'), isEmpty);
+  });
+
+  test('rejects a folder that does not exist', () async {
+    final service = await createService();
+    await expectLater(
+      service.scanFolder('${tempDir.path}/not-there'),
+      throwsA(isA<LocalMusicException>()),
+    );
+    expect(service.folderPath, isNull);
+    expect(service.songs, isEmpty);
+  });
+}

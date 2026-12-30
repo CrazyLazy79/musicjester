@@ -1,7 +1,3 @@
-import 'dart:io';
-
-import 'package:easy_folder_picker/FolderPicker.dart';
-import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gyawun/core/widgets/expressive_app_bar.dart';
@@ -37,7 +33,13 @@ class BackupStoragePage extends StatelessWidget {
           } else if (result is BackupFailure) {
             BottomMessage.showText(context, S.of(context).Backup_Failed);
           } else if (result is RestoreSuccess) {
-            BottomMessage.showText(context, S.of(context).Restore_Success);
+            BottomMessage.showText(
+              context,
+              result.relinked > 0
+                  ? '${S.of(context).Restore_Success} '
+                        '${result.relinked} downloaded tracks linked again.'
+                  : S.of(context).Restore_Success,
+            );
           } else if (result is RestoreFailure) {
             BottomMessage.showText(context, S.of(context).Restore_Failed);
           }
@@ -76,39 +78,33 @@ class _BackupStoragePage extends StatelessWidget {
                     vertical: 8,
                   ),
                   children: [
-                    if (Platform.isAndroid) ...[
-                      ExpressiveListGroup(
-                        title: 'Storage',
-                        children: [
-                          ExpressiveListTile(
-                            title: Text("App Folder"),
-                            leading: const SettingsColorIcon(
-                              icon: FluentIcons.folder_24_filled,
-                            ),
-
-                            subtitle: Text(state.appFolder),
-                            trailing: FilledButton.tonal(
-                              child: const Text('Change'),
-                              onPressed: () async {
-                                final appFolder = Directory(state.appFolder);
-                                final rootDirectory = await appFolder.exists()
-                                    ? appFolder
-                                    : Directory(state.defaultPath);
-                                if (!context.mounted) return;
-                                final dir = await FolderPicker.pick(
-                                  context: context,
-                                  allowFolderCreation: true,
-                                  rootDirectory: rootDirectory,
-                                );
-                                if (dir != null) {
-                                  cubit.setAppFolder(dir.path);
-                                }
-                              },
-                            ),
-                          ),
-                        ],
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Text(
+                        'Backups do not include your Last.fm keys or your app '
+                        'folder path. After a restore, the files stay in your '
+                        'current folder. Missing downloads can be found again '
+                        'by choosing their new folder.',
+                        style: tinyTextStyle(context),
                       ),
-                    ],
+                    ),
+                    SizedBox(height: 16),
+                    ExpressiveListGroup(
+                      title: 'Move from Gyawun',
+                      children: [
+                        ExpressiveListTile(
+                          title: const Text('Migrate from Gyawun'),
+                          subtitle: const Text(
+                            'Import favourites, playlists, history, settings '
+                            'and download records from a Gyawun backup file',
+                          ),
+                          leading: const SettingsColorIcon(
+                            icon: Icons.swap_horiz_rounded,
+                          ),
+                          onTap: () => cubit.restore(context),
+                        ),
+                      ],
+                    ),
 
                     SizedBox(height: 24),
 
@@ -130,10 +126,13 @@ class _BackupStoragePage extends StatelessWidget {
 
                         ExpressiveListTile(
                           title: Text(S.of(context).Restore),
+                          subtitle: const Text(
+                            'Restore a Music Jester or Gyawun backup file',
+                          ),
                           leading: const SettingsColorIcon(
                             icon: Icons.restore_rounded,
                           ),
-                          onTap: cubit.restore,
+                          onTap: () => cubit.restore(context),
                         ),
                       ],
                     ),
@@ -147,10 +146,6 @@ class _BackupStoragePage extends StatelessWidget {
     );
   }
 }
-
-/* ──────────────────────────────────────────────────────────────── */
-/* BACKUP SELECTION MODAL (UI ONLY)                                  */
-/* ──────────────────────────────────────────────────────────────── */
 
 Future<(String, List)?> showBackupSelector(BuildContext context) async {
   return await showModalBottomSheet(

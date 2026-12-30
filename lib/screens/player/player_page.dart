@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gyawun/screens/player/widgets/play_pause_button.dart';
+import 'package:gyawun/utils/song_source.dart';
 import 'package:gyawun/utils/song_thumbnail.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
@@ -16,9 +17,11 @@ import 'package:text_scroll/text_scroll.dart';
 import 'package:yt_music/ytmusic.dart';
 
 import '../../generated/l10n.dart';
+import '../../services/bottom_message.dart';
 import '../../services/download_manager.dart';
 import '../../services/favourites_manager.dart';
 import '../../services/media_player.dart';
+import '../../services/vlc_player_service.dart';
 import '../../themes/colors.dart';
 import '../../themes/dark.dart';
 import '../../themes/text_styles.dart';
@@ -511,26 +514,27 @@ class NameAndControls extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    ListenableBuilder(
-                      listenable: GetIt.I<FavouritesManager>().listenable,
-                      builder: (context, child) {
-                        return AdaptiveIconButton(
-                          icon: Icon(
-                            GetIt.I<FavouritesManager>().isFavourite(
-                                  song?.extras,
-                                )
-                                ? AdaptiveIcons.heart_fill
-                                : AdaptiveIcons.heart,
-                            size: 30,
-                          ),
-                          onPressed: () async {
-                            GetIt.I<FavouritesManager>().addOrRemove(
-                              song?.extras,
-                            );
-                          },
-                        );
-                      },
-                    ),
+                    if (songSourceOf(song?.extras).supportsFavourites)
+                      ListenableBuilder(
+                        listenable: GetIt.I<FavouritesManager>().listenable,
+                        builder: (context, child) {
+                          return AdaptiveIconButton(
+                            icon: Icon(
+                              GetIt.I<FavouritesManager>().isFavourite(
+                                    song?.extras,
+                                  )
+                                  ? AdaptiveIcons.heart_fill
+                                  : AdaptiveIcons.heart,
+                              size: 30,
+                            ),
+                            onPressed: () async {
+                              GetIt.I<FavouritesManager>().addOrRemove(
+                                song?.extras,
+                              );
+                            },
+                          );
+                        },
+                      ),
                     AdaptiveIconButton(
                       onPressed: () {
                         mediaPlayer.player.seekToPrevious();
@@ -571,7 +575,8 @@ class NameAndControls extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                if (song != null)
+                if (song != null &&
+                    songSourceOf(song!.extras).supportsDownload)
                   RepaintBoundary(
                     child: ListenableBuilder(
                       listenable: GetIt.I<DownloadManager>().songListenable(
@@ -616,14 +621,51 @@ class NameAndControls extends StatelessWidget {
                       },
                     ),
                   ),
-                AdaptiveIconButton(
-                  onPressed: () {
-                    Modals.showPlayerOptionsModal(
-                      context,
-                      mediaPlayer.currentSongNotifier.value!.extras!,
-                    );
-                  },
-                  icon: Icon(AdaptiveIcons.more_vertical, size: 30),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (song != null &&
+                        songSourceOf(song!.extras).supportsVlc &&
+                        Platform.isLinux &&
+                        VlcPlayerService.isInstalled)
+                      Tooltip(
+                        message: 'Play in VLC',
+                        child: AdaptiveIconButton(
+                          onPressed: () async {
+                            BottomMessage.showText(
+                              context,
+                              'Opening in VLC...',
+                            );
+                            try {
+                              await VlcPlayerService.playSong(
+                                Map<String, dynamic>.from(song!.extras!),
+                              );
+                            } catch (_) {
+                              if (context.mounted) {
+                                BottomMessage.showText(
+                                  context,
+                                  'Could not open VLC.',
+                                );
+                              }
+                            }
+                          },
+                          icon: const Icon(
+                            Icons.play_circle_outline,
+                            size: 30,
+                          ),
+                        ),
+                      ),
+                    if (songSourceOf(song?.extras).supportsPlayerOptions)
+                      AdaptiveIconButton(
+                        onPressed: () {
+                          Modals.showPlayerOptionsModal(
+                            context,
+                            mediaPlayer.currentSongNotifier.value!.extras!,
+                          );
+                        },
+                        icon: Icon(AdaptiveIcons.more_vertical, size: 30),
+                      ),
+                  ],
                 ),
               ],
             ),

@@ -23,22 +23,19 @@ class LibraryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Material(
-      color: Theme.of(context).colorScheme.surfaceContainer,
-      borderRadius: BorderRadiusGeometry.only(
-        topLeft: Radius.circular(isFirst ? 20 : 4),
-        topRight: Radius.circular(isFirst ? 20 : 4),
-        bottomLeft: Radius.circular(isLast ? 20 : 4),
-        bottomRight: Radius.circular(isLast ? 20 : 4),
-      ),
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
+        borderRadius: BorderRadius.circular(4),
+        hoverColor: theme.colorScheme.onSurface.withValues(alpha: 0.08),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Row(
             children: [
-              if (leading != null) ...[leading!, const SizedBox(width: 16)],
+              if (leading != null) ...[leading!, const SizedBox(width: 12)],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -46,22 +43,30 @@ class LibraryTile extends StatelessWidget {
                   children: [
                     if (title != null)
                       DefaultTextStyle(
-                        style: Theme.of(context).textTheme.bodyLarge!,
+                        style: theme.textTheme.bodyMedium!.copyWith(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         child: title!,
                       ),
                     if (subtitle != null) ...[
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
                       DefaultTextStyle(
-                        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                          color: Theme.of(context).textTheme.bodySmall!.color,
+                        style: theme.textTheme.bodySmall!.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontSize: 12,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         child: subtitle!,
                       ),
                     ],
                   ],
                 ),
               ),
-              if (trailing != null) ...[const SizedBox(width: 16), trailing!],
+              if (trailing != null) ...[const SizedBox(width: 8), trailing!],
             ],
           ),
         ),

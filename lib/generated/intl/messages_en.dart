@@ -56,7 +56,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Backed up successfully at",
     ),
     "Battery_Optimisation_message": MessageLookupByLibrary.simpleMessage(
-      "Click here disable battery optimisation for Gyawun to work properly",
+      "Click here disable battery optimisation for Music Jester to work properly",
     ),
     "Battery_Optimisation_title": MessageLookupByLibrary.simpleMessage(
       "Battery Optimisation Detected",
@@ -136,7 +136,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "File_Not_Found": MessageLookupByLibrary.simpleMessage("File not found"),
     "Go_To_Downloads": MessageLookupByLibrary.simpleMessage("Go to Downloads"),
     "Google_Account": MessageLookupByLibrary.simpleMessage("Google Account"),
-    "Gyawun": MessageLookupByLibrary.simpleMessage("Gyawun"),
+    "Gyawun": MessageLookupByLibrary.simpleMessage("Music Jester"),
     "High": MessageLookupByLibrary.simpleMessage("High"),
     "History": MessageLookupByLibrary.simpleMessage("History"),
     "Home": MessageLookupByLibrary.simpleMessage("Home"),
@@ -222,7 +222,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Save": MessageLookupByLibrary.simpleMessage("Save"),
     "Saved": MessageLookupByLibrary.simpleMessage("Saved"),
-    "Search_Gyawun": MessageLookupByLibrary.simpleMessage("Search Gyawun"),
+    "Search_Gyawun": MessageLookupByLibrary.simpleMessage(
+      "Search Music Jester",
+    ),
     "Search_History_Deleted": MessageLookupByLibrary.simpleMessage(
       "Search History Deleted",
     ),

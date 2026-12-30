@@ -23,14 +23,13 @@ class SectionListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
-    final thumbnail = item['thumbnails'][0];
+    final thumbnails = item['thumbnails'] as List? ?? const [];
+    final thumbnail = thumbnails.isNotEmpty ? thumbnails[0] : null;
 
     return Material(
       color: Colors.transparent,
-      elevation: 0,
-      shadowColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
       child: ListTile(
         onTap: () async {
           if (item['endpoint'] != null && item['videoId'] == null) {
@@ -45,54 +44,55 @@ class SectionListTile extends StatelessWidget {
           }
         },
         enableFeedback: true,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadiusGeometry.only(
-            topLeft: Radius.circular(isFirst ? 20 : 4),
-            topRight: Radius.circular(isFirst ? 20 : 4),
-            bottomLeft: Radius.circular(isLast ? 20 : 4),
-            bottomRight: Radius.circular(isLast ? 20 : 4),
-          ),
-        ),
-        tileColor: Theme.of(context).colorScheme.surfaceContainer,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        hoverColor: theme.colorScheme.onSurface.withValues(alpha: 0.08),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
         leading: thumbnail?['url'] == null
             ? null
             : SizedBox(
-                width: 50,
-                height: 50,
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(
-                      item['type'] == 'ARTIST'
-                          ? ((50 * pixelRatio).round() / 2)
-                          : 8,
+                width: 48,
+                height: 48,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(
+                    item['type'] == 'ARTIST' ? 24 : 4,
+                  ),
+                  child: Image(
+                    image: CachedNetworkImageProvider(
+                      thumbnail!['url'],
+                      maxHeight: (48 * pixelRatio).round(),
+                      maxWidth: (48 * pixelRatio).round(),
                     ),
-                    image: DecorationImage(
-                      image: CachedNetworkImageProvider(
-                        thumbnail!['url'],
-                        maxHeight: (50 * pixelRatio).round(),
-                        maxWidth: (50 * pixelRatio).round(),
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => ColoredBox(
+                      color: theme.colorScheme.surfaceContainerHigh,
+                      child: Icon(
+                        item['type'] == 'ARTIST'
+                            ? Icons.person
+                            : Icons.music_note,
+                        size: 22,
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
-                      fit: BoxFit.fitWidth,
                     ),
                   ),
                 ),
               ),
         title: Text(
-          item['title'],
+          item['title'] ?? '',
           maxLines: 1,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w500,
+            fontSize: 14,
+          ),
         ),
         subtitle: Text(
           item['subtitle'] ??
-              item['artists']?.map((e) => e['name'])?.join(',') ??
+              item['artists']?.map((e) => e['name'])?.join(', ') ??
               '',
           maxLines: 1,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-            color: Theme.of(context).colorScheme.onSurface.withAlpha(150),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontSize: 12,
           ),
           overflow: TextOverflow.ellipsis,
         ),
@@ -101,9 +101,14 @@ class SectionListTile extends StatelessWidget {
                 onPressed: () {
                   Modals.showSongBottomModal(context, item);
                 },
+                color: theme.colorScheme.onSurfaceVariant,
+                iconSize: 20,
                 icon: const Icon(Icons.more_vert_rounded),
               )
-            : Icon(FluentIcons.chevron_right_24_filled),
+            : Icon(
+                FluentIcons.chevron_right_24_filled,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
       ),
     );
   }

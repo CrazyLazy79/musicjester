@@ -38,11 +38,9 @@ class ExpressiveListTile extends StatelessWidget {
     // Determine default values based on context (Standalone vs Grouped)
     final effectiveBorderRadius =
         borderRadius ??
-        (isInGroup ? BorderRadius.zero : BorderRadius.circular(24));
+        (isInGroup ? BorderRadius.zero : BorderRadius.circular(4));
 
-    final effectiveFillColor =
-        fillColor ??
-        (isInGroup ? Colors.transparent : colorScheme.surfaceContainerHigh);
+    final effectiveFillColor = fillColor ?? Colors.transparent;
 
     // Colors
     final selectedColor = colorScheme.secondaryContainer;
@@ -73,7 +71,7 @@ class ExpressiveListTile extends StatelessWidget {
           splashColor: splashColor,
           enableFeedback: enableFeedback,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               children: [
                 // Leading

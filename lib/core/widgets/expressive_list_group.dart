@@ -27,19 +27,18 @@ class ExpressiveListGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final backgroundColor = colorScheme.surfaceContainerHigh;
-    final borderRadius = BorderRadius.circular(24);
+    final borderRadius = BorderRadius.circular(8);
 
     Widget? headerWidget = header;
 
     if (headerWidget == null && title != null) {
       headerWidget = Padding(
-        padding: const EdgeInsets.only(left: 16, bottom: 8, top: 8),
+        padding: const EdgeInsets.only(left: 12, bottom: 8, top: 16),
         child: Text(
           title!,
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            color: colorScheme.primary,
-            fontWeight: FontWeight.bold,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: colorScheme.onSurface,
+            fontWeight: FontWeight.w700,
           ),
         ),
       );
@@ -49,12 +48,12 @@ class ExpressiveListGroup extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (headerWidget != null) headerWidget,
+        ?headerWidget,
 
         ExpressiveListGroupScope(
           child: Container(
             decoration: BoxDecoration(
-              color: backgroundColor.withValues(alpha: 0.5),
+              color: Colors.transparent,
               borderRadius: borderRadius,
             ),
             clipBehavior: Clip.hardEdge,
@@ -78,9 +77,9 @@ class ExpressiveListGroup extends StatelessWidget {
           Divider(
             height: 1,
             thickness: 1,
-            indent: 76,
-            endIndent: 16,
-            color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+            indent: 64,
+            endIndent: 12,
+            color: colorScheme.onSurface.withValues(alpha: 0.06),
           ),
         );
       }

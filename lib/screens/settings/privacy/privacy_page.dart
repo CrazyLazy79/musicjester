@@ -7,11 +7,10 @@ import 'package:gyawun/core/widgets/expressive_list_tile.dart';
 import 'package:gyawun/core/widgets/expressive_switch_list_tile.dart';
 import 'package:gyawun/screens/settings/widgets/color_icon.dart';
 
-import '../../../../generated/l10n.dart';
-import '../../../../utils/bottom_modals.dart';
-import '../../../../services/bottom_message.dart';
-
-import 'cubit/privacy_cubit.dart';
+import 'package:gyawun/generated/l10n.dart';
+import 'package:gyawun/utils/bottom_modals.dart';
+import 'package:gyawun/services/bottom_message.dart';
+import 'package:gyawun/screens/settings/privacy/cubit/privacy_cubit.dart';
 
 class PrivacyPage extends StatelessWidget {
   const PrivacyPage({super.key});
@@ -54,7 +53,7 @@ class _PrivacyView extends StatelessWidget {
     return Scaffold(
       body: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) {
-          return [ExpressiveAppBar(title: "Privacy", hasLeading: true)];
+          return [const ExpressiveAppBar(title: 'Privacy', hasLeading: true)];
         },
         body: Center(
           child: Container(
@@ -67,7 +66,7 @@ class _PrivacyView extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   children: [
                     ExpressiveListGroup(
-                      title: "Playback",
+                      title: 'Playback',
                       children: [
                         ExpressiveSwitchListTile(
                           title: Text(S.of(context).Enable_Playback_History),
@@ -99,9 +98,9 @@ class _PrivacyView extends StatelessWidget {
                         ),
                       ],
                     ),
-                    SizedBox(height: 24),
+                    const SizedBox(height: 24),
                     ExpressiveListGroup(
-                      title: "Search",
+                      title: 'Search',
                       children: [
                         ExpressiveSwitchListTile(
                           title: Text(S.of(context).Enable_Search_History),

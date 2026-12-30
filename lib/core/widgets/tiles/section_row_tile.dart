@@ -12,90 +12,110 @@ class SectionRowTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
-    final imageHeight = 150;
+    const imageHeight = 160.0;
     final isHorizontal =
         item['aspectRatio'] != null && item['aspectRatio'] != 1;
-    final imageWidth = (isHorizontal ? imageHeight * (16 / 9) : imageHeight)
-        .toInt();
-    final thumbnail = (item['thumbnails'] as List).length > 2
-        ? item['thumbnails'][1]['url']
-        : item['thumbnails'][0]['url'];
-    return Material(
-      color: Colors.transparent,
-      elevation: 0,
-      shadowColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        enableFeedback: true,
-        onTap: () async {
-          if (item['endpoint'] != null && item['videoId'] == null) {
-            context.push('/browse', extra: {'endpoint': item['endpoint']});
-          } else {
-            await GetIt.I<MediaPlayer>().playSong(Map.from(item));
-          }
-        },
-        onLongPress: () {
-          if (item['videoId'] != null) {
-            Modals.showSongBottomModal(context, item);
-          } else if (item['playlistId'] != null) {
-            Modals.showPlaylistBottomModal(context, item);
-          }
-        },
-        onSecondaryTap: () {
-          if (item['videoId'] != null) {
-            Modals.showSongBottomModal(context, item);
-          } else if (item['playlistId'] != null) {
-            Modals.showPlaylistBottomModal(context, item);
-          }
-        },
-        child: RepaintBoundary(
-          child: SizedBox(
-            height: 216,
-            width: imageWidth.toDouble() + 16,
+    final imageWidth = isHorizontal ? imageHeight * (16 / 9) : imageHeight;
+    final thumbnails = item['thumbnails'] as List? ?? const [];
+    final thumbnail = thumbnails.length > 2
+        ? thumbnails[1]['url']
+        : thumbnails.isNotEmpty
+        ? thumbnails[0]['url']
+        : null;
+    final isArtist = item['type'] == 'ARTIST';
+    return SizedBox(
+      width: imageWidth + 16,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(4),
+          enableFeedback: true,
+          hoverColor: theme.colorScheme.onSurface.withValues(alpha: 0.08),
+          onTap: () async {
+            if (item['endpoint'] != null && item['videoId'] == null) {
+              context.push('/browse', extra: {'endpoint': item['endpoint']});
+            } else {
+              await GetIt.I<MediaPlayer>().playSong(Map.from(item));
+            }
+          },
+          onLongPress: () {
+            if (item['videoId'] != null) {
+              Modals.showSongBottomModal(context, item);
+            } else if (item['playlistId'] != null) {
+              Modals.showPlaylistBottomModal(context, item);
+            }
+          },
+          onSecondaryTap: () {
+            if (item['videoId'] != null) {
+              Modals.showSongBottomModal(context, item);
+            } else if (item['playlistId'] != null) {
+              Modals.showPlaylistBottomModal(context, item);
+            }
+          },
+          child: RepaintBoundary(
             child: Padding(
-              padding: const EdgeInsets.all(8.0),
+              padding: const EdgeInsets.all(8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Ink(
-                    height: imageHeight.toDouble(),
-                    width: imageWidth.toDouble(),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(
-                        (item['type'] == 'ARTIST')
-                            ? (imageWidth * pixelRatio)
-                            : 8,
-                      ),
-                      image: DecorationImage(
-                        image: CachedNetworkImageProvider(
-                          thumbnail,
-                          maxHeight: (imageHeight * pixelRatio).round(),
-                          maxWidth: (imageWidth * pixelRatio).round(),
-                        ),
-                        fit: BoxFit.fill,
-                      ),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(isArtist ? 80 : 4),
+                    child: SizedBox(
+                      height: imageHeight,
+                      width: imageWidth,
+                      child: thumbnail == null
+                          ? ColoredBox(
+                              color: theme.colorScheme.surfaceContainerHigh,
+                              child: Icon(
+                                isArtist ? Icons.person : Icons.music_note,
+                                size: 48,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            )
+                          : Image(
+                              image: CachedNetworkImageProvider(
+                                thumbnail,
+                                maxHeight: (imageHeight * pixelRatio).round(),
+                                maxWidth: (imageWidth * pixelRatio).round(),
+                              ),
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  ColoredBox(
+                                    color:
+                                        theme.colorScheme.surfaceContainerHigh,
+                                    child: Icon(
+                                      isArtist ? Icons.person : Icons.music_note,
+                                      size: 48,
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                            ),
                     ),
                   ),
+                  const SizedBox(height: 8),
                   Text(
-                    item['title'],
+                    item['title'] ?? '',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
                     ),
                   ),
-                  if (item['subtitle'] != null && item['subtitle']!.isNotEmpty)
-                    Text(
-                      item['subtitle']!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSurface.withAlpha(150),
+                  if (item['subtitle'] != null &&
+                      item['subtitle']!.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        item['subtitle']!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                 ],

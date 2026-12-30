@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
@@ -17,35 +18,82 @@ import 'package:yt_music/modals/yt_config.dart';
 import 'package:yt_music/ytmusic.dart';
 
 import 'generated/l10n.dart';
+import 'services/app_logger.dart';
+import 'services/bottom_message.dart';
 import 'services/download_manager.dart';
 import 'services/favourites_manager.dart';
 import 'services/file_storage.dart';
 import 'services/history_manager.dart';
 import 'services/library.dart';
+import 'services/lastfm_service.dart';
+import 'services/local_music_service.dart';
 import 'services/lyrics.dart';
 import 'services/media_player.dart';
+import 'services/online_music_service.dart';
+import 'services/radio_service.dart';
+import 'services/remote_music_service.dart';
 import 'services/settings_manager.dart';
+import 'services/yt_audio_stream.dart';
 import 'utils/router.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (Platform.isAndroid) {
-    await JustAudioBackground.init(
-      androidNotificationChannelId: 'com.jhelum.gyawun.audio',
-      androidNotificationChannelName: 'Audio playback',
-      androidNotificationOngoing: true,
-      // androidStopForegroundOnPause: false,
+  await AppLogger.init();
+  FlutterError.onError = (details) {
+    AppLogger.error(
+      'flutter',
+      details.exceptionAsString(),
+      error: details.exception,
+      stackTrace: details.stack,
     );
-  }
+    FlutterError.presentError(details);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    AppLogger.error(
+      'platform',
+      'Unhandled error',
+      error: error,
+      stackTrace: stack,
+    );
+    return false;
+  };
 
   if (Platform.isWindows || Platform.isLinux) {
     JustAudioMediaKit.ensureInitialized();
     JustAudioMediaKit.bufferSize = 8 * 1024 * 1024;
-    JustAudioMediaKit.title = 'Gyawun Music';
+    JustAudioMediaKit.title = 'Music Jester';
     JustAudioMediaKit.prefetchPlaylist = true;
     JustAudioMediaKit.pitch = true;
   }
+
+  // On Linux this registers the MPRIS service, so desktop media keys work.
+  if (Platform.isAndroid || Platform.isLinux) {
+    try {
+      await JustAudioBackground.init(
+        androidNotificationChannelId: 'app.musicjester.audio',
+        androidNotificationChannelName: 'Audio playback',
+        androidNotificationOngoing: true,
+      );
+    } catch (e, s) {
+      AppLogger.error(
+        'playback',
+        'Could not start background audio service',
+        error: e,
+        stackTrace: s,
+      );
+    }
+  }
   await initialiseHive();
+  try {
+    await createAudioStreamServer();
+  } catch (e, s) {
+    AppLogger.error(
+      'stream',
+      'Could not start the audio stream server',
+      error: e,
+      stackTrace: s,
+    );
+  }
   await SystemChrome.setEnabledSystemUIMode(
     SystemUiMode.edgeToEdge,
     overlays: [SystemUiOverlay.top],
@@ -60,6 +108,18 @@ void main() async {
 
   SettingsManager settingsManager = await SettingsManager.create();
   GetIt.I.registerSingleton<SettingsManager>(settingsManager);
+  GetIt.I.registerSingleton<RadioService>(
+    RadioService(
+      baseUrl:
+          Platform.environment['MUSIC_JESTER_RADIO_URL'] ??
+          RadioService.defaultBaseUrl,
+    ),
+  );
+  GetIt.I.registerSingleton<RemoteMusicService>(
+    await RemoteMusicService.create(),
+  );
+  GetIt.I.registerSingleton<OnlineMusicService>(OnlineMusicService());
+  GetIt.I.registerSingleton<LastFmService>(await LastFmService.create());
 
   final ytConfig = await getYtConfig(settingsManager);
   YTMusic ytMusic = YTMusic(config: ytConfig!);
@@ -79,6 +139,9 @@ void main() async {
 
   DownloadManager downloadManager = await DownloadManager.create();
   GetIt.I.registerSingleton<DownloadManager>(downloadManager);
+
+  LocalMusicService localMusicService = await LocalMusicService.create();
+  GetIt.I.registerSingleton<LocalMusicService>(localMusicService);
 
   HistoryManager historyManager = await HistoryManager.create();
   GetIt.I.registerSingleton<HistoryManager>(historyManager);
@@ -119,14 +182,31 @@ class Gyawun extends StatelessWidget {
             (settings.dynamicColors && darkScheme != null
                 ? darkScheme.primary
                 : settings.accentColor) ??
-            Colors.red;
+            const Color(0xFF1DB954);
         final isPureBlack = settings.amoledBlack;
+        final lightScheme = ColorScheme.fromSeed(seedColor: primaryColor);
+        final appDarkScheme = ColorScheme.fromSeed(
+          seedColor: primaryColor,
+          brightness: Brightness.dark,
+        ).copyWith(
+          surface: isPureBlack ? Colors.black : const Color(0xFF121212),
+          onSurface: Colors.white,
+          onSurfaceVariant: const Color(0xFFB3B3B3),
+          surfaceContainerLowest: isPureBlack
+              ? Colors.black
+              : const Color(0xFF0A0A0A),
+          surfaceContainerLow: const Color(0xFF121212),
+          surfaceContainer: const Color(0xFF1E1E1E),
+          surfaceContainerHigh: const Color(0xFF282828),
+          surfaceContainerHighest: const Color(0xFF333333),
+        );
         return Shortcuts(
           shortcuts: <LogicalKeySet, Intent>{
             LogicalKeySet(LogicalKeyboardKey.select): const ActivateIntent(),
           },
           child: MaterialApp.router(
-            title: 'Gyawun Music',
+            title: 'Music Jester',
+            scaffoldMessengerKey: appMessengerKey,
             routerConfig: router,
             locale: Locale(settings.language),
             localizationsDelegates: const [
@@ -138,20 +218,15 @@ class Gyawun extends StatelessWidget {
             supportedLocales: S.delegate.supportedLocales,
             debugShowCheckedModeBanner: false,
             themeMode: settings.themeMode,
-            theme: ColorScheme.fromSeed(
-              seedColor: primaryColor,
-            ).toM3EThemeData(base: AppTheme.light(primary: primaryColor)),
-            darkTheme:
-                ColorScheme.fromSeed(
-                  brightness: Brightness.dark,
-                  surface: isPureBlack ? Colors.black : null,
-                  seedColor: primaryColor,
-                ).toM3EThemeData(
-                  base: AppTheme.dark(
-                    primary: primaryColor,
-                    isPureBlack: isPureBlack,
-                  ),
-                ),
+            theme: lightScheme.toM3EThemeData(
+              base: AppTheme.light(primary: primaryColor),
+            ),
+            darkTheme: appDarkScheme.toM3EThemeData(
+              base: AppTheme.dark(
+                primary: primaryColor,
+                isPureBlack: isPureBlack,
+              ),
+            ),
           ),
         );
       },

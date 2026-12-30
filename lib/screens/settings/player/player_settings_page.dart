@@ -9,6 +9,7 @@ import 'package:gyawun/core/widgets/expressive_switch_list_tile.dart';
 import 'package:gyawun/screens/settings/widgets/color_icon.dart';
 
 import '../../../generated/l10n.dart';
+import '../../../utils/saved_playback_dialog.dart';
 import 'cubit/player_settings_cubit.dart';
 
 class PlayerSettingsPage extends StatelessWidget {
@@ -58,6 +59,19 @@ class PlayerSettingsPage extends StatelessWidget {
                                   .read<PlayerSettingsCubit>()
                                   .setSkipSilence(value);
                             },
+                          ),
+                          ExpressiveListTile(
+                            title: const Text('Saved queues'),
+                            subtitle: const Text(
+                              'Continue or delete saved playback queues',
+                            ),
+                            leading: const SettingsColorIcon(
+                              icon: Icons.queue_music,
+                            ),
+                            trailing: const Icon(
+                              FluentIcons.chevron_right_24_filled,
+                            ),
+                            onTap: () => showSavedPlaybackPicker(context),
                           ),
                         ],
                       ),

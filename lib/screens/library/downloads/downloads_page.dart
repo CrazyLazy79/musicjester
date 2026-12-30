@@ -8,12 +8,12 @@ import 'package:gyawun/core/widgets/expressive_list_tile.dart';
 import 'package:gyawun/services/download_manager.dart';
 import 'package:gyawun/utils/adaptive_widgets/icons.dart';
 
-import '../../../../generated/l10n.dart';
-import '../../../../utils/bottom_modals.dart';
-import '../../../../utils/playlist_thumbnail.dart';
-import '../../../core/widgets/expressive_list_group.dart';
-import '../../../services/favourites_manager.dart';
-import 'cubit/downloads_cubit.dart';
+import 'package:gyawun/generated/l10n.dart';
+import 'package:gyawun/utils/bottom_modals.dart';
+import 'package:gyawun/utils/playlist_thumbnail.dart';
+import 'package:gyawun/core/widgets/expressive_list_group.dart';
+import 'package:gyawun/services/favourites_manager.dart';
+import 'package:gyawun/screens/library/downloads/cubit/downloads_cubit.dart';
 
 class DownloadsPage extends StatelessWidget {
   const DownloadsPage({super.key});

@@ -9,10 +9,17 @@
 # packages, and plugins designed to encourage good coding practices.
 analyzer:
   exclude:
+    - lib/generated/intl/**
     - build/**
     - android/**
     - web/**
     - windows/**
+    - linux/**
+  # Flutter 3.50 deprecates the material/cupertino libraries. The UI uses
+  # m3e_collection 0.3.7 and m3e_design 0.2.1, which still use the old
+  # ThemeData types. Ignore this notice until those packages migrate.
+  errors:
+    deprecated_member_use: ignore
 include: package:flutter_lints/flutter.yaml
 
 linter:

@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:gyawun/services/download_manager.dart';
 import 'package:gyawun/services/yt_audio_stream.dart';
@@ -11,7 +13,15 @@ import 'package:rxdart/rxdart.dart';
 import 'package:yt_music/ytmusic.dart';
 
 import '../utils/add_history.dart';
+import '../utils/song_source.dart';
+import 'app_logger.dart';
+import 'bottom_message.dart';
+import 'playback_recovery.dart';
+import 'playback_session_store.dart';
+import 'playback_state.dart';
+import 'scrobble_tracker.dart';
 import 'settings_manager.dart';
+import 'sleep_timer.dart';
 
 class MediaPlayer extends ChangeNotifier {
   late final AudioPlayer _player;
@@ -26,8 +36,7 @@ class MediaPlayer extends ChangeNotifier {
   final ValueNotifier<ButtonState> _buttonState = ValueNotifier(
     ButtonState.loading,
   );
-  Timer? _timer;
-  final ValueNotifier<Duration?> _timerDuration = ValueNotifier(null);
+  late final SleepTimer _sleepTimer;
 
   final ValueNotifier<LoopMode> _loopMode = ValueNotifier(LoopMode.off);
 
@@ -38,6 +47,13 @@ class MediaPlayer extends ChangeNotifier {
   bool _shuffleModeEnabled = false;
 
   Object? _activeSession;
+  final ScrobbleTracker _scrobble = ScrobbleTracker();
+
+  final PlaybackSessionStore _sessionStore = PlaybackSessionStore();
+  List<SavedPlayback> _savedSessions = [];
+  List<SavedPlayback> _pendingSavedPlaybacks = [];
+  DateTime _lastSavedAt = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _recovering = false;
 
   MediaPlayer() {
     if (Platform.isAndroid) {
@@ -49,13 +65,32 @@ class MediaPlayer extends ChangeNotifier {
         _loudnessEnhancer,
       ],
     );
-    _player = AudioPlayer(audioPipeline: pipeline);
+    // Start sooner on Android and keep a larger forward buffer for streams.
+    const audioLoadConfiguration = AudioLoadConfiguration(
+      androidLoadControl: AndroidLoadControl(
+        minBufferDuration: Duration(seconds: 10),
+        maxBufferDuration: Duration(seconds: 50),
+        bufferForPlaybackDuration: Duration(milliseconds: 1000),
+        bufferForPlaybackAfterRebufferDuration: Duration(seconds: 3),
+        backBufferDuration: Duration(seconds: 5),
+      ),
+    );
+    _player = AudioPlayer(
+      audioPipeline: pipeline,
+      audioLoadConfiguration: audioLoadConfiguration,
+    );
 
     GetIt.I.registerSingleton<AndroidLoudnessEnhancer>(_loudnessEnhancer);
     if (Platform.isAndroid && _equalizer != null) {
       GetIt.I.registerSingleton<AndroidEqualizer>(_equalizer!);
     }
 
+    _sleepTimer = SleepTimer(
+      readVolume: () => _player.volume,
+      setVolume: _player.setVolume,
+      pause: _player.pause,
+      onTick: notifyListeners,
+    );
     _init();
   }
 
@@ -67,7 +102,12 @@ class MediaPlayer extends ChangeNotifier {
   ValueNotifier<ProgressBarState> get progressBarState => _progressBarState;
   bool get shuffleModeEnabled => _shuffleModeEnabled;
   ValueNotifier<LoopMode> get loopMode => _loopMode;
-  ValueNotifier<Duration?> get timerDuration => _timerDuration;
+  ValueNotifier<Duration?> get timerDuration => _sleepTimer.duration;
+  SavedPlayback? get pendingSavedPlayback =>
+      _pendingSavedPlaybacks.isEmpty ? null : _pendingSavedPlaybacks.first;
+  List<SavedPlayback> get pendingSavedPlaybacks =>
+      List.unmodifiable(_pendingSavedPlaybacks);
+  List<SavedPlayback> get savedPlaybacks => List.unmodifiable(_savedSessions);
   Object _startSession() => _activeSession = Object();
   bool _isSessionValid(Object? session) => _activeSession == session;
 
@@ -121,15 +161,212 @@ class MediaPlayer extends ChangeNotifier {
     _listenToChangesInSong();
     _listenToShuffle();
     _listenToAutofetch();
+    _listenToInterruptions();
+    await _loadPlaybackState();
 
     Timer.periodic(const Duration(seconds: 10), (timer) {
-      if (currentSongNotifier.value != null && _player.playing) {
-        GetIt.I<YTMusic>().addPlayingStats(
-          currentSongNotifier.value!.id,
-          _player.position,
-        );
+      final current = currentSongNotifier.value;
+      if (current != null &&
+          songSourceOf(current.extras).countsPlayStats &&
+          _player.playing) {
+        GetIt.I<YTMusic>().addPlayingStats(current.id, _player.position);
       }
     });
+  }
+
+  Future<void> _listenToInterruptions() async {
+    if (Platform.isLinux || Platform.isWindows) return;
+    try {
+      final session = await AudioSession.instance;
+      await session.configure(const AudioSessionConfiguration.music());
+      session.interruptionEventStream.listen((event) {
+        if (event.begin) {
+          _player.pause();
+        } else if (event.type == AudioInterruptionType.pause) {
+          _player.play();
+        }
+      });
+      session.becomingNoisyEventStream.listen((_) {
+        _player.pause();
+      });
+    } catch (e) {
+      AppLogger.error('playback', 'Could not set audio focus handling', error: e);
+    }
+  }
+
+  Future<void> _loadPlaybackState() async {
+    final sessions = await _sessionStore.load();
+    if (sessions.isEmpty) return;
+    _savedSessions = sessions;
+    _pendingSavedPlaybacks = List.of(sessions);
+    notifyListeners();
+  }
+
+  Future<void> _storeSavedSessions() => _sessionStore.save(_savedSessions);
+
+  void _savePlaybackState({bool force = false, int? positionMs}) {
+    if (_sessionStore.box == null) return;
+    final songs = _queueSongs();
+    final index = _currentIndex.value;
+    if (songs == null || index == null || index < 0 || index >= songs.length) {
+      return;
+    }
+    // Only songs that can be resumed later are saved.
+    if (songs.any((song) => !songSourceOf(song).savesPlaybackQueue)) {
+      return;
+    }
+    final now = DateTime.now();
+    if (!force && now.difference(_lastSavedAt) < const Duration(seconds: 5)) {
+      return;
+    }
+    _lastSavedAt = now;
+    final saved = SavedPlayback(
+      songs: songs,
+      index: index,
+      positionMs: positionMs ?? _player.position.inMilliseconds,
+    );
+    _savedSessions.removeWhere(
+      (session) => session.queueKey == saved.queueKey,
+    );
+    _savedSessions.insert(0, saved);
+    if (_savedSessions.length > 5) {
+      _savedSessions = _savedSessions.sublist(0, 5);
+    }
+    unawaited(_storeSavedSessions());
+  }
+
+  /// Hides the startup prompt but keeps saved queues for later.
+  void dismissSavedPlaybackPrompt() {
+    _pendingSavedPlaybacks.clear();
+    notifyListeners();
+  }
+
+  Future<void> forgetSavedPlayback(SavedPlayback saved) async {
+    _savedSessions.removeWhere(
+      (session) => session.queueKey == saved.queueKey,
+    );
+    _pendingSavedPlaybacks.removeWhere(
+      (session) => session.queueKey == saved.queueKey,
+    );
+    await _storeSavedSessions();
+    notifyListeners();
+  }
+
+  Future<void> resumeSavedPlayback([SavedPlayback? target]) async {
+    final saved = target ?? pendingSavedPlayback;
+    if (saved == null) return;
+    _pendingSavedPlaybacks.clear();
+    final session = _startSession();
+    try {
+      final sources = await _getAudioSources(
+        saved.songs.map((song) => Map<String, dynamic>.from(song)).toList(),
+      );
+      if (!_isSessionValid(session)) return;
+      final index = saved.index.clamp(0, sources.length - 1);
+      _warmSong(Map<String, dynamic>.from(saved.songs[index]));
+      await _player.setAudioSources(
+        sources,
+        initialIndex: index,
+        initialPosition: Duration(milliseconds: saved.positionMs),
+      );
+      await _player.play();
+      _savePlaybackState(force: true, positionMs: saved.positionMs);
+      _showPlaybackMessage('Continuing saved playback.');
+    } catch (e, s) {
+      AppLogger.error(
+        'playback',
+        'Could not resume saved playback',
+        error: e,
+        stackTrace: s,
+      );
+      _showPlaybackMessage('Could not resume the saved queue.');
+    }
+    notifyListeners();
+  }
+
+  void _showPlaybackMessage(String text) {
+    appMessengerKey.currentState?.showSnackBar(
+      SnackBar(content: Text(text), duration: const Duration(seconds: 4)),
+    );
+  }
+
+  List<Map<String, dynamic>>? _queueSongs() {
+    final songs = <Map<String, dynamic>>[];
+    for (final source in _songList) {
+      final tag = source.tag;
+      if (tag is! MediaItem || tag.extras == null) return null;
+      songs.add(Map<String, dynamic>.from(tag.extras!));
+    }
+    return songs;
+  }
+
+  Future<RecoveryAction?> _askRecoveryAction(MediaItem item) async {
+    final context = appNavigatorKey.currentContext;
+    if (context == null) return RecoveryAction.stop;
+    return showDialog<RecoveryAction>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Could not play "${item.title}"'),
+        content: const Text('Retry the track, or stop playback.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, RecoveryAction.stop),
+            child: const Text('Stop'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, RecoveryAction.retry),
+            child: const Text('Retry'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _recoverPlayback() async {
+    if (_recovering) return;
+    final songs = _queueSongs();
+    final index = _currentIndex.value;
+    if (songs == null || songs.isEmpty || index == null) return;
+    if (index < 0 || index >= songs.length) return;
+    final item = _songList[index].tag as MediaItem;
+    final session = _startSession();
+    _recovering = true;
+    try {
+      await PlaybackRecovery.run(
+        isActive: () => _isSessionValid(session),
+        reload: () async {
+          final sources = await _getAudioSources(songs);
+          if (!_isSessionValid(session)) return;
+          // Reload the whole queue at the same index.
+          await PlaybackRecovery.reloadOnce(
+            load: () async {
+              await _player.setAudioSources(sources, initialIndex: index);
+              if (!_isSessionValid(session)) return;
+              await _player.play();
+            },
+            // just_audio reports playback failures on errorStream. They do
+            // not come as errors on playbackEventStream.
+            errors: _player.errorStream,
+            isActive: () => _isSessionValid(session),
+          );
+        },
+        askAction: () => _askRecoveryAction(item),
+        onRetryFailed: (error, stackTrace, attempt) {
+          AppLogger.error(
+            'playback',
+            'Retry $attempt failed for ${item.title}',
+            error: error,
+            stackTrace: stackTrace,
+          );
+        },
+        onStopped: () =>
+            _showPlaybackMessage('Playback stopped. Check your connection.'),
+        pause: () => _player.pause(),
+      );
+    } finally {
+      _recovering = false;
+    }
   }
 
   Future<void> _loadLoudnessEnhancer() async {
@@ -218,10 +455,13 @@ class MediaPlayer extends ChangeNotifier {
             : null;
       }
 
-      if (shouldAdd == true && _currentSongNotifier.value != null) {
+      if (shouldAdd == true &&
+          _currentSongNotifier.value != null &&
+          songSourceOf(_currentSongNotifier.value!.extras).savesHistory) {
         addHistory(_currentSongNotifier.value!.extras!);
       }
 
+      _prefetchAroundCurrent();
       notifyListeners();
     });
   }
@@ -238,10 +478,45 @@ class MediaPlayer extends ChangeNotifier {
       } else if (processingState != ProcessingState.completed) {
         _buttonState.value = ButtonState.playing;
       } else {
-        _player.seek(Duration.zero);
-        _player.pause();
+        if (_playbackEndedEarly()) {
+          final progress = _progressBarState.value;
+          AppLogger.error(
+            'playback',
+            'Playback ended early',
+            error:
+                'position ${progress.current.inSeconds}s of ${progress.total.inSeconds}s',
+          );
+          unawaited(_recoverPlayback());
+        } else {
+          _player.seek(Duration.zero);
+          _player.pause();
+        }
       }
+      if (!isPlaying) _savePlaybackState(force: true);
     });
+    // just_audio reports playback failures on errorStream. They do not come
+    // as errors on playbackEventStream.
+    _player.errorStream.listen(
+      (error) {
+        AppLogger.error('playback', 'Playback error', error: error);
+        _recoverPlayback();
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        AppLogger.error(
+          'playback',
+          'Playback error stream failed',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      },
+    );
+  }
+
+  /// A stream cut by a network failure can end with `completed` long before
+  /// the track is over. Treat that as a playback failure, not a normal end.
+  bool _playbackEndedEarly() {
+    final progress = _progressBarState.value;
+    return playbackEndedEarly(progress.current, progress.total);
   }
 
   void _listenToCurrentPosition() {
@@ -254,6 +529,12 @@ class MediaPlayer extends ChangeNotifier {
           total: oldState.total,
         );
       }
+      _scrobble.maybeScrobble(
+        position,
+        playing: _player.playing,
+        totalDuration: _player.duration,
+      );
+      _savePlaybackState();
     });
   }
 
@@ -280,6 +561,7 @@ class MediaPlayer extends ChangeNotifier {
           total: position ?? Duration.zero,
         );
       }
+      _scrobble.updateDuration(position);
     });
   }
 
@@ -300,11 +582,61 @@ class MediaPlayer extends ChangeNotifier {
             : null;
         if (_songList.isNotEmpty && _currentIndex.value != null) {
           final MediaItem item = _songList[_currentIndex.value!].tag;
-          addHistory(item.extras!);
+          if (songSourceOf(item.extras).savesHistory) {
+            addHistory(item.extras!);
+          }
+          _scrobble.start(item);
         }
+        _savePlaybackState(force: true, positionMs: 0);
+        _prefetchAroundCurrent();
         notifyListeners();
       }
     });
+  }
+
+  bool _isYouTubeSong(Map<String, dynamic> song) =>
+      songSourceOf(song) == SongSource.youtube;
+
+  bool _isDownloadedSong(Map<String, dynamic> song) {
+    final download = GetIt.I<DownloadManager>().getDownload(song['videoId']);
+    return download != null &&
+        download['status'] == 'DOWNLOADED' &&
+        download['path'] != null;
+  }
+
+  /// Resolves the YouTube audio address now, and optionally saves the first
+  /// bytes, so playback does not wait for this lookup later.
+  void _warmSong(Map<String, dynamic>? song, {bool preload = false}) {
+    if (song == null || !_isYouTubeSong(song) || _isDownloadedSong(song)) {
+      return;
+    }
+    final videoId = song['videoId']?.toString() ?? '';
+    if (videoId.isEmpty) return;
+    final quality = GetIt.I<SettingsManager>().streamingQuality.name
+        .toLowerCase();
+    if (preload) {
+      unawaited(prefetchAudioStream(videoId, quality: quality));
+    } else {
+      unawaited(() async {
+        try {
+          await resolveAudioStream(videoId, quality: quality);
+        } catch (_) {
+          // The normal playback path will try again.
+        }
+      }());
+    }
+  }
+
+  /// Warms the current YouTube song and preloads the next song in the queue.
+  void _prefetchAroundCurrent() {
+    final index = _currentIndex.value;
+    if (index == null) return;
+    final songs = _queueSongs();
+    if (songs == null || index < 0 || index >= songs.length) return;
+    _warmSong(songs[index]);
+    if (index + 1 < songs.length) {
+      _warmSong(songs[index + 1], preload: true);
+    }
   }
 
   Future<List> _fetchAndQueueSongs({
@@ -365,6 +697,59 @@ class MediaPlayer extends ChangeNotifier {
   }
 
   Future<AudioSource> _getAudioSource(Map<String, dynamic> song) async {
+    final source = songSourceOf(song);
+    if (source == SongSource.radio) {
+      final streamUrl = song['streamUrl']?.toString() ?? '';
+      if (streamUrl.isEmpty) {
+        throw Exception('Radio station has no stream URL.');
+      }
+      final tag = MediaItem(
+        id: song['videoId'] ?? 'radio',
+        title: song['title'] ?? 'Radio',
+        artist: song['subtitle'],
+        extras: song,
+      );
+      return AudioSource.uri(Uri.parse(streamUrl), tag: tag);
+    }
+    if (source == SongSource.local) {
+      final filePath = song['filePath']?.toString() ?? '';
+      if (filePath.isEmpty || !await File(filePath).exists()) {
+        throw Exception('Local file not found.');
+      }
+      final artPath = song['localArtPath']?.toString() ?? '';
+      final tag = MediaItem(
+        id: song['videoId'] ?? filePath,
+        title: song['title'] ?? 'Unknown title',
+        artist: song['artist']?.toString(),
+        album: song['albumName']?.toString(),
+        artUri: artPath.isNotEmpty ? Uri.file(artPath) : null,
+        extras: song,
+      );
+      return AudioSource.file(filePath, tag: tag);
+    }
+    if (source == SongSource.remote) {
+      final streamUrl = song['streamUrl']?.toString() ?? '';
+      if (streamUrl.isEmpty) {
+        throw Exception('Server track has no stream URL.');
+      }
+      final thumbnails = song['thumbnails'];
+      final artUrl =
+          thumbnails is List &&
+              thumbnails.isNotEmpty &&
+              thumbnails.first is Map &&
+              thumbnails.first['url'] != null
+          ? thumbnails.first['url'].toString()
+          : '';
+      final tag = MediaItem(
+        id: song['videoId'] ?? 'remote',
+        title: song['title'] ?? 'Unknown title',
+        artist: song['artist']?.toString(),
+        album: song['albumName']?.toString(),
+        artUri: artUrl.isNotEmpty ? Uri.parse(artUrl) : null,
+        extras: song,
+      );
+      return AudioSource.uri(Uri.parse(streamUrl), tag: tag);
+    }
     MediaItem tag = MediaItem(
       id: song['videoId'],
       title: song['title'] ?? 'Title',
@@ -387,9 +772,21 @@ class MediaPlayer extends ChangeNotifier {
     if (isDownloaded) {
       return AudioSource.file(downloadSong['path'], tag: tag);
     } else {
+      final quality = GetIt.I<SettingsManager>().streamingQuality.name
+          .toLowerCase();
+      final serverUrl = audioStreamServerUrl;
+      if (serverUrl != null) {
+        return AudioSource.uri(
+          Uri.parse(
+            '$serverUrl?id=${Uri.encodeQueryComponent(song['videoId'])}'
+            '&quality=$quality',
+          ),
+          tag: tag,
+        );
+      }
       return YouTubeAudioSource(
         videoId: song['videoId'],
-        quality: GetIt.I<SettingsManager>().streamingQuality.name.toLowerCase(),
+        quality: quality,
         tag: tag,
       );
     }
@@ -424,16 +821,58 @@ class MediaPlayer extends ChangeNotifier {
   }
 
   Future<void> playSong(Map<String, dynamic> song) async {
-    final session = _startSession();
     if (song['videoId'] == null) return;
+    final session = _startSession();
 
     // clear sources and set the tapped song as the single source so it plays immediately
-    await _player.clearAudioSources();
+    try {
+      _warmSong(Map<String, dynamic>.from(song));
+      await _player.clearAudioSources();
+      final source = await _getAudioSource(song);
+      if (!_isSessionValid(session)) return;
+      await _player.setAudioSources([source]);
+      await _player.play();
+    } catch (e, s) {
+      AppLogger.error(
+        'playback',
+        'Could not start "${song['title']}"',
+        error: e,
+        stackTrace: s,
+      );
+      if (!_isSessionValid(session)) return;
+      await _retrySong(song, session);
+    }
+  }
 
-    final source = await _getAudioSource(song);
+  Future<void> _retrySong(
+    Map<String, dynamic> song,
+    Object session,
+  ) async {
+    for (var attempt = 1; attempt <= 2; attempt++) {
+      await Future.delayed(Duration(seconds: attempt));
+      if (!_isSessionValid(session)) return;
+      try {
+        final source = await _getAudioSource(
+          Map<String, dynamic>.from(song),
+        );
+        if (!_isSessionValid(session)) return;
+        await _player.setAudioSources([source]);
+        if (!_isSessionValid(session)) return;
+        await _player.play();
+        return;
+      } catch (e, s) {
+        AppLogger.error(
+          'playback',
+          'Retry $attempt failed for "${song['title']}"',
+          error: e,
+          stackTrace: s,
+        );
+      }
+    }
     if (!_isSessionValid(session)) return;
-    await _player.setAudioSources([source]);
-    await _player.play();
+    _showPlaybackMessage(
+      'Could not play "${song['title'] ?? 'this track'}". Check your connection.',
+    );
   }
 
   Future<void> playNext(Map<String, dynamic> mediaItem) async {
@@ -469,15 +908,42 @@ class MediaPlayer extends ChangeNotifier {
 
   Future<void> playAll(List songs, {int index = 0}) async {
     final session = _startSession();
-    await _player.clearAudioSources();
+    try {
+      await _player.clearAudioSources();
 
-    // Build full list and set atomically
-    final List<AudioSource> sources = await _getAudioSources(songs);
+      // Build full list and set atomically
+      final List<AudioSource> sources = await _getAudioSources(songs);
+      if (!_isSessionValid(session)) return;
+      if (sources.isEmpty) return;
 
-    if (!_isSessionValid(session)) return;
-    await _player.setAudioSources(sources);
-    await _player.seek(Duration.zero, index: index);
-    if (!_player.playing) await _player.play();
+      final startIndex = index.clamp(0, sources.length - 1);
+      _warmSong(Map<String, dynamic>.from(songs[startIndex]));
+      try {
+        await _player.setAudioSources(sources, initialIndex: startIndex);
+        if (!_isSessionValid(session)) return;
+        await _player.seek(Duration.zero, index: startIndex);
+        if (!_player.playing) await _player.play();
+      } catch (e, s) {
+        AppLogger.error(
+          'playback',
+          'Could not start queue item $startIndex',
+          error: e,
+          stackTrace: s,
+        );
+        if (!_isSessionValid(session)) return;
+        _showPlaybackMessage('Playback failed. Could not start this queue.');
+        unawaited(_recoverPlayback());
+      }
+    } catch (e, s) {
+      if (!_isSessionValid(session)) return;
+      AppLogger.error(
+        'playback',
+        'Could not build the playback queue',
+        error: e,
+        stackTrace: s,
+      );
+      _showPlaybackMessage('Could not load this queue. Check your connection.');
+    }
   }
 
   Future<void> addToQueue(Map<String, dynamic> mediaItem) async {
@@ -511,43 +977,71 @@ class MediaPlayer extends ChangeNotifier {
     bool isArtist = false,
   }) async {
     final session = _startSession();
-    await _player.clearAudioSources();
-    if (!isArtist) {
-      await addToQueue(song);
+    try {
+      await _player.clearAudioSources();
+      if (!isArtist) {
+        final source = await _getAudioSource(song);
+        if (!_isSessionValid(session)) return;
+        await _player.setAudioSource(source);
+      }
+      List songs = await _fetchAndQueueSongs(
+        videoId: song['videoId'],
+        playlistId: song['playlistRadioId'],
+        radio: radio,
+        shuffle: shuffle,
+        maxContinuations: 0,
+        session: session,
+      );
+      if (!_isSessionValid(session)) return;
+      if (songs.isNotEmpty) songs.removeAt(0);
+      await _addSongListToQueue(songs);
+      if (!_isSessionValid(session)) return;
+      await _player.play();
+    } catch (e, s) {
+      if (!_isSessionValid(session)) return;
+      AppLogger.error(
+        'playback',
+        'Could not start related playback',
+        error: e,
+        stackTrace: s,
+      );
+      _showPlaybackMessage('Could not start the radio. Check your connection.');
     }
-    List songs = await _fetchAndQueueSongs(
-      videoId: song['videoId'],
-      playlistId: song['playlistRadioId'],
-      radio: radio,
-      shuffle: shuffle,
-      maxContinuations: 0,
-      session: session,
-    );
-    if (!_isSessionValid(session)) return;
-    if (songs.isNotEmpty) songs.removeAt(0);
-    await _addSongListToQueue(songs);
-    await _player.play();
   }
 
   Future<void> startPlaylistSongs(Map endpoint) async {
     final session = _startSession();
-    await _player.clearAudioSources();
-    List songs = await _fetchAndQueueSongs(
-      playlistId: endpoint['playlistId'],
-      params: endpoint['params'],
-      maxContinuations: endpoint['type'] == 'ARTIST' ? 0 : 50,
-      session: session,
-    );
-    if (songs.isNotEmpty && songs.first['videoId'] == null) {
-      // if API returned a placeholder, convert or handle accordingly
+    try {
+      await _player.clearAudioSources();
+      List songs = await _fetchAndQueueSongs(
+        playlistId: endpoint['playlistId'],
+        params: endpoint['params'],
+        maxContinuations: endpoint['type'] == 'ARTIST' ? 0 : 50,
+        session: session,
+      );
+      if (!_isSessionValid(session)) return;
+      await _addSongListToQueue(songs);
+      if (!_isSessionValid(session)) return;
+      await _player.play();
+    } catch (e, s) {
+      if (!_isSessionValid(session)) return;
+      AppLogger.error(
+        'playback',
+        'Could not start playlist playback',
+        error: e,
+        stackTrace: s,
+      );
+      _showPlaybackMessage(
+        'Could not start this playlist. Check your connection.',
+      );
     }
-    if (!_isSessionValid(session)) return;
-    await _addSongListToQueue(songs);
-    await _player.play();
   }
 
   Future<void> stop() async {
     _activeSession = null;
+    _savedSessions.clear();
+    _pendingSavedPlaybacks.clear();
+    await _sessionStore.clear();
     await _player.stop();
     await _player.clearAudioSources();
     await _player.seek(Duration.zero, index: 0);
@@ -588,41 +1082,46 @@ class MediaPlayer extends ChangeNotifier {
     player.playerStateStream.listen((state) async {
       if (state.processingState == ProcessingState.completed &&
           _songList.isNotEmpty &&
+          !_recovering &&
+          !_playbackEndedEarly() &&
+          songSourceOf(currentSongNotifier.value?.extras).supportsAutofetch &&
           GetIt.I<SettingsManager>().autofetchSongs) {
         final session = _startSession();
-        List songs = await _fetchAndQueueSongs(
-          videoId: _songList[_currentIndex.value ?? 0].tag.id,
-          maxContinuations: 0,
-          session: session,
-        );
-        if (!_isSessionValid(session)) return;
-        if (songs.isNotEmpty) songs.removeAt(0);
-        await _player.clearAudioSources();
-        await _addSongListToQueue(songs);
-        await _player.play();
+        try {
+          List songs = await _fetchAndQueueSongs(
+            videoId: _songList[_currentIndex.value ?? 0].tag.id,
+            maxContinuations: 0,
+            session: session,
+          );
+          if (!_isSessionValid(session)) return;
+          if (songs.isNotEmpty) songs.removeAt(0);
+          await _player.clearAudioSources();
+          await _addSongListToQueue(songs);
+          await _player.play();
+        } catch (e, s) {
+          AppLogger.error(
+            'playback',
+            'Could not autofetch more songs',
+            error: e,
+            stackTrace: s,
+          );
+        }
       }
     });
   }
 
-  void setTimer(Duration duration) {
-    int seconds = duration.inSeconds;
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      seconds--;
-      _timerDuration.value = Duration(seconds: seconds);
-      if (seconds == 0) {
-        cancelTimer();
-        _player.pause();
-      }
-      notifyListeners();
-    });
+  Future<void> setPlaybackSpeed(double speed) async {
+    final value = speed.clamp(0.25, 2.0).toDouble();
+    try {
+      await _player.setSpeed(value);
+    } catch (e) {
+      AppLogger.error('playback', 'Could not set playback speed', error: e);
+    }
   }
 
-  void cancelTimer() {
-    _timerDuration.value = null;
-    _timer?.cancel();
-    notifyListeners();
-  }
+  void setTimer(Duration duration) => _sleepTimer.start(duration);
+
+  void cancelTimer() => _sleepTimer.cancel();
 }
 
 enum ButtonState { loading, paused, playing }

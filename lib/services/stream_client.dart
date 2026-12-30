@@ -57,11 +57,7 @@ class AudioStreamClient {
           return send(request);
         });
         if (validate) {
-          try {
-            _validateResponse(response, response.statusCode);
-          } on FatalFailureException {
-            continue;
-          }
+          _validateResponse(response, response.statusCode);
         }
         final stream = StreamController<List<int>>();
         response.stream.listen(

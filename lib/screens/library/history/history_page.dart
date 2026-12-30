@@ -6,10 +6,10 @@ import 'package:flutter_swipe_action_cell/core/cell.dart';
 import 'package:gyawun/core/widgets/song_tile.dart';
 import 'package:gyawun/themes/text_styles.dart';
 
-import '../../../../generated/l10n.dart';
-import '../../../../utils/bottom_modals.dart';
-import '../../../../utils/adaptive_widgets/adaptive_widgets.dart';
-import 'cubit/history_cubit.dart';
+import 'package:gyawun/generated/l10n.dart';
+import 'package:gyawun/utils/bottom_modals.dart';
+import 'package:gyawun/utils/adaptive_widgets/adaptive_widgets.dart';
+import 'package:gyawun/screens/library/history/cubit/history_cubit.dart';
 
 class HistoryPage extends StatelessWidget {
   const HistoryPage({super.key});

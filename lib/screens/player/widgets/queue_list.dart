@@ -35,15 +35,13 @@ class QueueList extends StatelessWidget {
                   children: [
                     Expanded(
                       child: ReorderableListView(
-                        onReorder: (oldIndex, newIndex) async {
-                          if (newIndex > oldIndex) newIndex -= 1;
-                          await player.moveAudioSource(oldIndex, newIndex);
-                        },
+                        onReorderItem: player.moveAudioSource,
                         children: [
                           for (int i = 0; i < sequence.length; i++)
                             QueueTile(
-                              key:
-                                  Key('${sequence[i].tag?.id ?? "unknown"}_$i'),
+                              key: Key(
+                                '${sequence[i].tag?.id ?? "unknown"}_$i',
+                              ),
                               index: i,
                               isCurrent: i == currentIndex,
                               source: sequence[i],
@@ -57,8 +55,9 @@ class QueueList extends StatelessWidget {
                         builder: (context, snapshot) {
                           final shuffle = snapshot.data ?? false;
                           return Padding(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 16.0),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16.0,
+                            ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
@@ -71,8 +70,9 @@ class QueueList extends StatelessWidget {
                                     ),
                                     foregroundColor: WidgetStatePropertyAll(
                                       shuffle
-                                          ? Theme.of(context)
-                                              .scaffoldBackgroundColor
+                                          ? Theme.of(
+                                              context,
+                                            ).scaffoldBackgroundColor
                                           : Colors.white,
                                     ),
                                   ),
@@ -145,11 +145,7 @@ class ArtworkWidget extends StatelessWidget {
   final MediaItem song;
   final bool isCurrent;
 
-  const ArtworkWidget({
-    super.key,
-    required this.song,
-    required this.isCurrent,
-  });
+  const ArtworkWidget({super.key, required this.song, required this.isCurrent});
 
   @override
   Widget build(BuildContext context) {
@@ -171,7 +167,7 @@ class ArtworkWidget extends StatelessWidget {
             Container(
               height: 50,
               width: 50,
-              color: Colors.black.withValues(alpha:0.6),
+              color: Colors.black.withValues(alpha: 0.6),
             ),
           if (isCurrent)
             const Positioned(
@@ -180,10 +176,7 @@ class ArtworkWidget extends StatelessWidget {
               left: 8,
               top: 8,
               child: Center(
-                child: Icon(
-                  Icons.music_note_outlined,
-                  color: Colors.white,
-                ),
+                child: Icon(Icons.music_note_outlined, color: Colors.white),
               ),
             ),
         ],

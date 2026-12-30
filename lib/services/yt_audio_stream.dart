@@ -2,36 +2,211 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
+
+import 'youtube_clients.dart';
+
+final YoutubeExplode ytExplode = YoutubeExplode();
+String? audioStreamServerUrl;
+
+final Map<String, ({AudioOnlyStreamInfo stream, DateTime time})>
+_audioStreamCache = {};
+final Map<String, Future<AudioOnlyStreamInfo>> _resolvingAudioStreams = {};
+
+/// How many bytes of a song are fetched before playback starts.
+const int prefetchPrefixBytes = 1024 * 1024;
+
+/// How many prefetched songs are kept in memory.
+const int maxPrefetchedSongs = 4;
+
+/// First bytes of upcoming songs, keyed by song and quality.
+final Map<String, List<int>> _prefetchedAudio = {};
+final Map<String, Future<void>> _prefetchingAudio = {};
+
+String _qualityKey(String quality) => quality == 'low' ? 'low' : 'high';
+
+String _streamKey(String videoId, String quality) =>
+    '$videoId:${_qualityKey(quality)}';
+
+Future<AudioOnlyStreamInfo> resolveAudioStream(
+  String videoId, {
+  String quality = 'high',
+}) {
+  final key = _streamKey(videoId, quality);
+  final cached = _audioStreamCache[key];
+  if (cached != null &&
+      DateTime.now().difference(cached.time) < const Duration(minutes: 30)) {
+    return Future.value(cached.stream);
+  }
+  // Share one request when the player and the prefetch ask at the same time.
+  final inFlight = _resolvingAudioStreams[key];
+  if (inFlight != null) return inFlight;
+  final future = _loadAudioStream(videoId, quality: quality, key: key);
+  _resolvingAudioStreams[key] = future;
+  return future.whenComplete(() {
+    if (identical(_resolvingAudioStreams[key], future)) {
+      _resolvingAudioStreams.remove(key);
+    }
+  });
+}
+
+Future<AudioOnlyStreamInfo> _loadAudioStream(
+  String videoId, {
+  required String quality,
+  required String key,
+}) async {
+  // Some videos return 403 without the watch page, so keep this lookup.
+  final manifest = await ytExplode.videos.streams.getManifest(
+    videoId,
+    requireWatchPage: true,
+    ytClients: kYouTubeClients,
+  );
+  final supportedStreams = manifest.audioOnly.sortByBitrate();
+  final audioStream = _qualityKey(quality) == 'low'
+      ? supportedStreams.lastOrNull
+      : supportedStreams.firstOrNull;
+
+  if (audioStream == null) {
+    throw Exception('No audio stream available for this video.');
+  }
+  _audioStreamCache[key] = (stream: audioStream, time: DateTime.now());
+  return audioStream;
+}
+
+/// Resolves the stream address and saves the first bytes of [videoId].
+/// Errors are ignored; normal playback then fetches the song itself.
+Future<void> prefetchAudioStream(
+  String videoId, {
+  String quality = 'high',
+  int maxBytes = prefetchPrefixBytes,
+}) async {
+  final key = _streamKey(videoId, quality);
+  if (_prefetchedAudio.containsKey(key)) return;
+  final inFlight = _prefetchingAudio[key];
+  if (inFlight != null) return inFlight;
+  final future = _prefetchAudioUncached(videoId, quality, key, maxBytes);
+  _prefetchingAudio[key] = future;
+  try {
+    await future;
+  } finally {
+    if (identical(_prefetchingAudio[key], future)) {
+      _prefetchingAudio.remove(key);
+    }
+  }
+}
+
+Future<void> _prefetchAudioUncached(
+  String videoId,
+  String quality,
+  String key,
+  int maxBytes,
+) async {
+  try {
+    final audioStream = await resolveAudioStream(videoId, quality: quality);
+    final length = math.min(maxBytes, audioStream.size.totalBytes);
+    if (length <= 0) return;
+    final bytes = <int>[];
+    await for (final chunk in streamAudioBytes(audioStream, 0, length)) {
+      bytes.addAll(chunk);
+      if (bytes.length >= length) break;
+    }
+    if (bytes.isEmpty) return;
+    _prefetchedAudio.remove(key);
+    _prefetchedAudio[key] = bytes.length > length
+        ? bytes.sublist(0, length)
+        : bytes;
+    while (_prefetchedAudio.length > maxPrefetchedSongs) {
+      _prefetchedAudio.remove(_prefetchedAudio.keys.first);
+    }
+  } catch (_) {
+    // Prefetch is optional. Normal playback will fetch the stream.
+  }
+}
+
+/// Returns the saved bytes for the inclusive range [start]..[end], or null.
+List<int>? slicePrefetchedBytes(List<int>? bytes, int start, int end) {
+  if (bytes == null || bytes.isEmpty) return null;
+  if (start < 0 || start >= bytes.length || end < start) return null;
+  final last = math.min(end, bytes.length - 1);
+  return bytes.sublist(start, last + 1);
+}
+
+/// Returns already fetched bytes of [videoId] for the range [start]..[end].
+List<int>? prefetchedAudioSlice(
+  String videoId,
+  String quality,
+  int start,
+  int end,
+) {
+  return slicePrefetchedBytes(
+    _prefetchedAudio[_streamKey(videoId, quality)],
+    start,
+    end,
+  );
+}
+
+/// Forgets resolved stream addresses and prefetched bytes.
+void clearAudioStreamCaches() {
+  _audioStreamCache.clear();
+  _prefetchedAudio.clear();
+}
+
+Future<String> resolveAudioUrl(
+  String videoId, {
+  String quality = 'high',
+}) async {
+  final audioStream = await resolveAudioStream(videoId, quality: quality);
+  return audioStream.url.toString();
+}
+
+/// Reads exactly [end] - [start] bytes from a YouTube audio stream.
+Stream<List<int>> streamAudioBytes(
+  AudioOnlyStreamInfo audioStream,
+  int start,
+  int end,
+) async* {
+  if (end <= start) return;
+
+  final client = http.Client();
+  try {
+    final request = http.Request('GET', audioStream.url);
+    request.headers['Range'] = 'bytes=$start-${end - 1}';
+    final response = await client.send(request);
+    if (response.statusCode != 200 && response.statusCode != 206) {
+      throw Exception('YouTube returned HTTP ${response.statusCode}.');
+    }
+
+    var remaining = end - start;
+    await for (final chunk in response.stream) {
+      if (remaining <= 0) break;
+      if (chunk.length <= remaining) {
+        yield chunk;
+        remaining -= chunk.length;
+      } else {
+        yield chunk.sublist(0, remaining);
+        remaining = 0;
+      }
+    }
+  } finally {
+    client.close();
+  }
+}
 
 class YouTubeAudioSource extends StreamAudioSource {
   final String videoId;
   final String quality; // 'high' or 'low'
-  final YoutubeExplode ytExplode;
 
-  YouTubeAudioSource({required this.videoId, required this.quality, super.tag})
-    : ytExplode = YoutubeExplode();
+  YouTubeAudioSource({required this.videoId, required this.quality, super.tag});
 
   @override
   Future<StreamAudioResponse> request([int? start, int? end]) async {
     try {
-      final manifest = await ytExplode.videos.streams.getManifest(
-        videoId,
-        requireWatchPage: true,
-        ytClients: [YoutubeApiClient.androidVr],
-      );
-      final supportedStreams = manifest.audioOnly.sortByBitrate();
-
-      final audioStream = quality == 'high'
-          ? supportedStreams.firstOrNull
-          : supportedStreams.lastOrNull;
-
-      if (audioStream == null) {
-        throw Exception('No audio stream available for this video.');
-      }
+      final audioStream = await resolveAudioStream(videoId, quality: quality);
 
       start ??= 0;
       end ??= (audioStream.isThrottled
@@ -41,7 +216,7 @@ class YouTubeAudioSource extends StreamAudioSource {
         end = audioStream.size.totalBytes;
       }
 
-      final stream = ytExplode.videos.streams.get(audioStream, start, end);
+      final stream = streamAudioBytes(audioStream, start, end);
       return StreamAudioResponse(
         sourceLength: audioStream.size.totalBytes,
         contentLength: end - start,
@@ -54,8 +229,6 @@ class YouTubeAudioSource extends StreamAudioSource {
     }
   }
 }
-
-final YoutubeExplode ytExplode = YoutubeExplode();
 
 /// Starts a generic HTTP server that listens for requests to stream YouTube audio.
 ///
@@ -76,6 +249,7 @@ Future<String> createAudioStreamServer() async {
   final host = server.address.host;
   final port = server.port;
   final url = 'http://$host:$port/audio';
+  audioStreamServerUrl = url;
 
   debugPrint(
     'Generic streaming server started on $url. Use ?id=...&quality=... to stream.',
@@ -90,13 +264,33 @@ Future<String> createAudioStreamServer() async {
 // HANDLER FUNCTION (Modified to read parameters from the request URI)
 // ----------------------------------------------------------------------------
 
+Stream<List<int>> _prefetchedThenRemote(
+  List<int> prefetched,
+  AudioOnlyStreamInfo audioStreamInfo,
+  int start,
+  int end,
+) async* {
+  yield prefetched;
+  final nextStart = start + prefetched.length;
+  if (nextStart <= end) {
+    yield* streamAudioBytes(audioStreamInfo, nextStart, end + 1);
+  }
+}
+
 Future<void> handleAudioRequest(HttpRequest request) async {
   final response = request.response;
+  final isHead = request.method == 'HEAD';
 
   // 1. Check the path and extract parameters from URL query
   if (request.uri.path != '/audio') {
     response.statusCode = HttpStatus.notFound;
     response.write('404 Not Found');
+    await response.close();
+    return;
+  }
+
+  if (request.method != 'GET' && !isHead) {
+    response.statusCode = HttpStatus.methodNotAllowed;
     await response.close();
     return;
   }
@@ -115,19 +309,11 @@ Future<void> handleAudioRequest(HttpRequest request) async {
   debugPrint('Processing request for video ID: $videoId (Quality: $quality)');
 
   try {
-    // 2. Get the Stream Manifest and select the audio stream
-    final manifest = await ytExplode.videos.streamsClient.getManifest(
-      videoId,
-      requireWatchPage: true,
-      ytClients: [YoutubeApiClient.androidVr],
-    );
-
-    final supportedStreams = manifest.audioOnly.sortByBitrate();
-    final audioStreamInfo = quality == 'high'
-        ? supportedStreams.firstOrNull
-        : supportedStreams.lastOrNull;
-
-    if (audioStreamInfo == null) {
+    // 2. Get the audio stream
+    final AudioOnlyStreamInfo audioStreamInfo;
+    try {
+      audioStreamInfo = await resolveAudioStream(videoId, quality: quality);
+    } catch (_) {
       response.statusCode = HttpStatus.internalServerError;
       response.write('No audio stream available for video $videoId.');
       await response.close();
@@ -135,6 +321,16 @@ Future<void> handleAudioRequest(HttpRequest request) async {
     }
 
     final totalLength = audioStreamInfo.size.totalBytes;
+    final mimeType = audioStreamInfo.codec.mimeType;
+
+    if (isHead) {
+      response.statusCode = HttpStatus.ok;
+      response.headers.set(HttpHeaders.acceptRangesHeader, 'bytes');
+      response.headers.contentType = ContentType.parse(mimeType);
+      response.headers.contentLength = totalLength;
+      await response.close();
+      return;
+    }
 
     // 3. Parse the client's 'Range' header (same logic)
 
@@ -177,16 +373,22 @@ Future<void> handleAudioRequest(HttpRequest request) async {
       }
     }
 
-    // 4. Get the *actual* byte stream from YouTube
-    final stream = ytExplode.videos.streamsClient.get(
-      audioStreamInfo,
-      start,
-      end + 1,
-    );
+    // 4. Use prefetched bytes first, then read the rest from YouTube.
+    final prefetched = prefetchedAudioSlice(videoId, quality, start, end);
+    final Stream<List<int>> stream;
+    if (prefetched != null && prefetched.isNotEmpty) {
+      stream = _prefetchedThenRemote(
+        prefetched,
+        audioStreamInfo,
+        start,
+        end,
+      );
+    } else {
+      stream = streamAudioBytes(audioStreamInfo, start, end + 1);
+    }
 
     // 5. Set the HTTP headers and pipe the stream (same logic)
     final contentLength = end - start + 1;
-    final mimeType = audioStreamInfo.codec.mimeType;
 
     response.statusCode = isPartial ? HttpStatus.partialContent : HttpStatus.ok;
     response.headers.set(HttpHeaders.acceptRangesHeader, 'bytes');
@@ -208,5 +410,11 @@ Future<void> handleAudioRequest(HttpRequest request) async {
     );
   } catch (e) {
     debugPrint('Error serving audio for ID $videoId: $e');
+    try {
+      response.statusCode = HttpStatus.internalServerError;
+    } catch (_) {}
+    try {
+      await response.close();
+    } catch (_) {}
   }
 }

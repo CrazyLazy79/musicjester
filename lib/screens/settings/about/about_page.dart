@@ -1,5 +1,7 @@
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gyawun/core/widgets/expressive_app_bar.dart';
 import 'package:gyawun/core/widgets/expressive_list_group.dart';
 import 'package:gyawun/core/widgets/expressive_list_tile.dart';
@@ -30,13 +32,54 @@ class _AboutPageState extends State<AboutPage> {
     if (!mounted) return;
 
     setState(() {
-      // Example: 2.0.16-beta.3 or 2.0.16
       _version = info.version;
     });
   }
 
   void _open(String url) {
     launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  }
+
+  void _showText(BuildContext context, String title, String body) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        scrollable: true,
+        content: SelectableText(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _stripLeadingHeading(String text, String title) {
+    final trimmed = text.trimLeft();
+    final lines = trimmed.split('\n');
+    if (lines.isNotEmpty &&
+        lines.first.trim().toLowerCase() == '# ${title.toLowerCase()}') {
+      return lines.skip(1).join('\n').trimLeft();
+    }
+    return text;
+  }
+
+  Future<void> _showDocument(
+    BuildContext context,
+    String title,
+    String asset,
+  ) async {
+    try {
+      final text = await rootBundle.loadString(asset);
+      if (!context.mounted) return;
+      _showText(context, title, _stripLeadingHeading(text, title));
+    } catch (_) {
+      if (!context.mounted) return;
+      _showText(context, title, 'The $asset file is missing from this build.');
+    }
   }
 
   @override
@@ -88,7 +131,7 @@ class _AboutPageState extends State<AboutPage> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'Gyawun Music',
+                        'Music Jester',
                         style: textTheme.headlineMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: colorScheme.onSurface,
@@ -115,6 +158,18 @@ class _AboutPageState extends State<AboutPage> {
                             ),
                           ),
                         ),
+                      const SizedBox(height: 12),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Text(
+                          'Music Jester is a fork of Gyawun Music. '
+                          'Gyawun is open source under the GNU GPL v3.',
+                          textAlign: TextAlign.center,
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -122,18 +177,82 @@ class _AboutPageState extends State<AboutPage> {
                 const SizedBox(height: 16),
 
                 ExpressiveListGroup(
+                  title: "Music Jester",
+                  children: [
+                    ExpressiveListTile(
+                      leading: const SettingsColorIcon(
+                        icon: Icons.info_outline,
+                      ),
+                      title: const Text("About this fork"),
+                      subtitle: const Text("What is different from Gyawun"),
+                      trailing: const Icon(FluentIcons.chevron_right_24_filled),
+                      onTap: () => _showText(
+                        context,
+                        'About Music Jester',
+                        'Music Jester is a separate build of Gyawun Music. '
+                            'It has its own app name, package ID, icon and '
+                            'settings. It does not share data with Gyawun. '
+                            'You can import a Gyawun backup from '
+                            'Settings > Backup and storage.',
+                      ),
+                    ),
+                    ExpressiveListTile(
+                      leading: const SettingsColorIcon(icon: Icons.description),
+                      title: const Text("License"),
+                      subtitle: const Text("GNU GPL v3"),
+                      trailing: const Icon(FluentIcons.chevron_right_24_filled),
+                      onTap: () => _showDocument(context, 'License', 'LICENSE'),
+                    ),
+                    ExpressiveListTile(
+                      leading: const SettingsColorIcon(
+                        icon: Icons.article_outlined,
+                      ),
+                      title: const Text("Notice"),
+                      subtitle: const Text(
+                        "Copyright and changes in this fork",
+                      ),
+                      trailing: const Icon(FluentIcons.chevron_right_24_filled),
+                      onTap: () => _showDocument(context, 'Notice', 'NOTICE'),
+                    ),
+                    ExpressiveListTile(
+                      leading: const SettingsColorIcon(icon: Icons.privacy_tip),
+                      title: const Text("Privacy policy"),
+                      trailing: const Icon(FluentIcons.chevron_right_24_filled),
+                      onTap: () => _showDocument(
+                        context,
+                        'Privacy policy',
+                        'PRIVACY.md',
+                      ),
+                    ),
+                    ExpressiveListTile(
+                      leading: const SettingsColorIcon(
+                        icon: Icons.bug_report_outlined,
+                      ),
+                      title: const Text("Recent problems"),
+                      subtitle: const Text(
+                        "View, copy or clear the local problem log",
+                      ),
+                      trailing: const Icon(FluentIcons.chevron_right_24_filled),
+                      onTap: () => context.go('/settings/problems'),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 24),
+
+                ExpressiveListGroup(
                   title: "About",
                   children: [
                     ExpressiveListTile(
                       leading: const SettingsColorIcon(icon: Icons.person),
-                      title: const Text("Developer"),
-                      subtitle: const Text("Sheikh Haziq"),
+                      title: const Text("Original developer"),
+                      subtitle: const Text("Sheikh Haziq (Gyawun)"),
                       trailing: const Icon(FluentIcons.chevron_right_24_filled),
                       onTap: () => _open('https://github.com/sheikhhaziq'),
                     ),
                     ExpressiveListTile(
                       leading: const SettingsColorIcon(icon: Icons.link),
-                      title: const Text("Website"),
+                      title: const Text("Gyawun website"),
                       trailing: const Icon(FluentIcons.chevron_right_24_filled),
                       onTap: () => _open('https://gyawunmusic.vercel.app'),
                     ),
@@ -150,7 +269,7 @@ class _AboutPageState extends State<AboutPage> {
                       title: const Text("Contributors"),
                       trailing: const Icon(FluentIcons.chevron_right_24_filled),
                       onTap: () => _open(
-                        'https://github.com/jhelumcorp/gyawun/contributors',
+                        'https://github.com/sheikhhaziq/gyawun_music/graphs/contributors',
                       ),
                     ),
                     ExpressiveListTile(
@@ -165,29 +284,22 @@ class _AboutPageState extends State<AboutPage> {
                 const SizedBox(height: 24),
 
                 ExpressiveListGroup(
-                  title: "Development",
+                  title: "Gyawun project",
                   children: [
                     ExpressiveListTile(
                       leading: const SettingsColorIcon(icon: Icons.code),
-                      title: const Text("Source Code"),
+                      title: const Text("Gyawun source code"),
                       trailing: const Icon(FluentIcons.chevron_right_24_filled),
                       onTap: () =>
-                          _open('https://github.com/jhelumcorp/gyawun'),
+                          _open('https://github.com/sheikhhaziq/gyawun_music'),
                     ),
                     ExpressiveListTile(
                       leading: const SettingsColorIcon(icon: Icons.bug_report),
-                      title: const Text("Bug Report"),
+                      title: const Text("Report a Gyawun bug"),
+                      subtitle: const Text("For Gyawun only, not Music Jester"),
                       trailing: const Icon(FluentIcons.chevron_right_24_filled),
                       onTap: () => _open(
                         'https://github.com/sheikhhaziq/gyawun_music/issues/new?template=bug_report.yml',
-                      ),
-                    ),
-                    ExpressiveListTile(
-                      leading: const SettingsColorIcon(icon: Icons.description),
-                      title: const Text("Feature Request"),
-                      trailing: const Icon(FluentIcons.chevron_right_24_filled),
-                      onTap: () => _open(
-                        'https://github.com/sheikhhaziq/gyawun_music/discussions',
                       ),
                     ),
                   ],

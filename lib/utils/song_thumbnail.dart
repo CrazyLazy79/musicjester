@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:audiotags/audiotags.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -5,6 +7,7 @@ import 'package:get_it/get_it.dart';
 import 'package:gyawun/utils/enhanced_image.dart';
 
 import '../services/download_manager.dart';
+import 'song_source.dart';
 
 class SongThumbnail extends StatefulWidget {
   final Map song;
@@ -120,6 +123,18 @@ class _SongThumbnailState extends State<SongThumbnail> {
     );
   }
 
+  Widget _fallbackIcon() {
+    final size = widget.width ?? widget.height ?? 48.0;
+    final icon = songSourceOf(widget.song).isRadio
+        ? Icons.radio
+        : Icons.music_note;
+    return SizedBox(
+      height: widget.height,
+      width: widget.width,
+      child: Center(child: Icon(icon, size: size * 0.6)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isCheckingLocal) {
@@ -128,7 +143,31 @@ class _SongThumbnailState extends State<SongThumbnail> {
     if (_localImageProvider != null) {
       return _buildDisplayImage(_localImageProvider!);
     }
-    final String baseUrl = widget.song['thumbnails'].first['url'];
+    final localArt = widget.song['localArtPath']?.toString() ?? '';
+    if (localArt.isNotEmpty && File(localArt).existsSync()) {
+      return RepaintBoundary(
+        child: Image.file(
+          File(localArt),
+          height: widget.height,
+          width: widget.width,
+          fit: widget.fit,
+          filterQuality: widget.filterQuality,
+          gaplessPlayback: true,
+          errorBuilder: (context, error, stackTrace) => _fallbackIcon(),
+        ),
+      );
+    }
+    final thumbnails = widget.song['thumbnails'];
+    final String baseUrl =
+        (thumbnails is List &&
+            thumbnails.isNotEmpty &&
+            thumbnails.first is Map &&
+            thumbnails.first['url'] != null)
+        ? thumbnails.first['url'].toString()
+        : '';
+    if (baseUrl.trim().isEmpty) {
+      return _fallbackIcon();
+    }
     final List<String> urls = [
       getEnhancedImage(baseUrl, dp: widget.dp, width: widget.width),
       getEnhancedImage(baseUrl, quality: 'medium'),

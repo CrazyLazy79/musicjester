@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import '../themes/text_styles.dart';
 import '../utils/adaptive_widgets/theme.dart';
 
+final GlobalKey<ScaffoldMessengerState> appMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
+
 class BottomMessage {
   static void showText(BuildContext context, String text,
       {Duration duration = const Duration(milliseconds: 1500)}) {

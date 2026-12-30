@@ -1,45 +1,35 @@
 <div align="center">
 
-![Gyawun Music Banner](cover.png)
+![Music Jester Banner](cover.png)
 
-# 🎵 Gyawun Music
+# 🎵 Music Jester
 
-**Where Music Knows No Bounds**
+**A fork of Gyawun Music**
 
-*Experience the freedom of unlimited, ad-free music streaming from YouTube Music*
+> Music Jester is a separate build. It is not affiliated with or endorsed by the Gyawun project.
 
-[![GitHub release](https://img.shields.io/github/v/release/sheikhhaziq/gyawun_music?style=for-the-badge)](https://github.com/sheikhhaziq/gyawun_music/releases/latest)
-[![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=for-the-badge)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/sheikhhaziq/gyawun_music?style=for-the-badge)](https://github.com/sheikhhaziq/gyawun_music/stargazers)
-[![Downloads](https://img.shields.io/github/downloads/sheikhhaziq/gyawun_music/total?style=for-the-badge)](https://github.com/sheikhhaziq/gyawun_music/releases)
-
-[![Join us on Telegram](https://img.shields.io/badge/Join_us_on_Telegram-0088cc?style=for-the-badge&logo=telegram)](https://t.me/jhelumcorp)
-
-[Download](https://github.com/sheikhhaziq/gyawun_music/releases/latest) • [Website](https://gyawunmusic.vercel.app/) • [Contribute](CONTRIBUTING.md) • [Report Bug](https://github.com/sheikhhaziq/gyawun_music/issues)
-
----
+*A music player for YouTube Music and more, built with Flutter*
 
 </div>
 
-## ✨ What Makes Gyawun Special
+## ✨ About Music Jester
 
-Gyawun isn't just another music player—it's your gateway to an uninterrupted musical journey. Built with Flutter and powered by YouTube Music's vast library, Gyawun brings you millions of songs without the noise of advertisements, subscription walls, or unnecessary restrictions.
+Music Jester is a music player for Android and Linux desktop. It plays music from YouTube Music, radio, local files and free music sources. It keeps your music, playlists, history and settings on your device.
 
-Immerse yourself in crystal-clear audio quality, discover artists from every corner of the globe, and let the rhythm carry you wherever you go. With Gyawun, music flows freely, as it should.
+It is a fork of [Gyawun Music](https://github.com/sheikhhaziq/gyawun_music) by Sheikh Haziq. Music Jester has its own app name, package ID, icon and settings. It does not share data with Gyawun, and it can be installed next to Gyawun.
 
 ## 🚀 Features
 
 ### Core Experience
-- 🎧 **Unlimited Streaming** - Access millions of songs from YouTube Music
-- 🚫 **Ad-Free Playback** - Enjoy uninterrupted listening, always
+- 🎧 **Music Streaming** - Search and play songs from YouTube Music
 - 🎼 **High-Quality Audio** - Adjustable audio quality to suit your preference
 - 🌙 **Background Playback** - Keep the music playing while you multitask
-- 💾 **Offline Downloads** - Save your favorite tracks for offline listening
-- ⏰ **Sleep Timer** - Fall asleep to your favorite music with auto-stop
+- 💾 **Offline Downloads** - Save your favourite tracks for offline listening
+- ⏰ **Sleep Timer** - Fall asleep to your favourite music with auto-stop
 
 ### Discovery & Organization
 - 🔍 **Smart Search** - Find songs, artists, and playlists effortlessly
-- ❤️ **Favorites** - Build your personal collection of beloved tracks
+- ❤️ **Favourites** - Build your personal collection of beloved tracks
 - 📝 **Custom Playlists** - Curate and organize music your way
 - 🔄 **Flexible Queue** - Reorder songs on the fly
 - 📜 **Listening History** - Never lose track of what you've played
@@ -50,90 +40,77 @@ Immerse yourself in crystal-clear audio quality, discover artists from every cor
 - 🌓 **Dark Mode** - Easy on the eyes, day or night
 - 🎚️ **Audio Enhancement** - Built-in equalizer and loudness enhancer
 - 🌍 **Multi-Language Support** - Available in multiple languages
-- 🔄 **Cross-Device Sync** - Sync recommendations across devices using visitor ID
-- 🎙️ **Podcast Support** - Stream your favorite podcasts alongside music
+- 🎙️ **Podcast Support** - Stream your favourite podcasts alongside music
+
+### Music Jester changes
+- 🎵 **Last.fm Scrobbling** - Optional scrobbling with your own Last.fm API key
+- 📱 **Android Home-Screen Widget** - Open the app and control playback from the home screen
+- 🖥️ **Linux Desktop Build** - Debian package with a desktop menu entry
+- ▶️ **Play in VLC** - On Linux, send a song to your installed VLC player
+- 📦 **Backup and Migrate** - Save or restore your data and import a Gyawun backup
+- 🔒 **App-Specific Storage** - No broad storage permission on Android
+- 🛟 **Playback Recovery** - Retries a failed stream, then skips to the next track
+- 🎧 **Audio Focus** - Pauses for calls and phone interruptions, then resumes
+- 📶 **Offline Scrobbles** - Saves Last.fm scrobbles when offline and sends them later
+- 💾 **Continue Playback** - Offers to resume your queue and position after a restart
+- 🖥️ **Desktop Tray and Media Keys** - Tray controls and MPRIS media keys on Linux
+- 🩺 **Diagnostics** - Copy the local error log from Settings > About
+- 📁 **Local Music** - Scan a folder on the device and search its songs
+- 📻 **Internet Radio** - Browse and play stations from Radio Browser
+- 🎸 **Genre Shortcuts** - Rock, Rap, Country, Pop, Jazz and more on Home, Radio and Free Music
+- 📝 **More Playlist Actions** - Sort by title or artist, duplicate a playlist and clear it
+- 🌐 **Free Music** - Search Audius, Openverse, Internet Archive, Deezer 30s previews and ccMixter
+- 🖥️ **Jellyfin and Navidrome** - Connect to a Subsonic or Jellyfin server and browse albums, artists and playlists
 
 ## 📱 Installation
 
-### Android
+See [INSTALL.md](INSTALL.md) for the Android APK and the Linux Debian package. The built releases and their SHA-256 hashes are in the project folder and in [INSTALL.md](INSTALL.md).
 
-Download the latest APK from our [releases page](https://github.com/sheikhhaziq/gyawun_music/releases/latest) and install it on your device.
+## 🛠️ Building from Source
 
-### Building from Source
+Music Jester uses Flutter 3.50.3. The Android build uses AGP 9.1.1, Gradle 9.3.1, Kotlin 2.2.20 and Android SDK platform 36. The Linux build needs the GTK 3 and mpv development packages.
 
 ```bash
-# Clone the repository
-git clone https://github.com/sheikhhaziq/gyawun_music.git
-cd gyawun_music
-
-# This project uses FVM for Flutter version management
-# Install FVM if you haven't already: https://fvm.app/docs/getting_started/installation
-# The Flutter version is specified in .fvmrc
-
-# Install the correct Flutter version
-fvm install
-
-# Use the project's Flutter version
-fvm use
-
 # Install dependencies
-fvm flutter pub get
+flutter pub get
 
-# Run the app
-fvm flutter run
+# Patch plugins for AGP 9 (run after every flutter pub get)
+bash tool/patch_plugins.sh
+
+# Build the Android APK
+FLUTTER_BIN=/path/to/flutter/bin/flutter bash tool/build_android.sh
+
+# Build the Linux app and Debian package
+FLUTTER_BIN=/path/to/flutter/bin/flutter bash tool/build_linux.sh
+bash tool/package_deb.sh
 ```
 
-## 🎯 Roadmap
-
-We're constantly evolving. Here's what we're working on:
-
-- [ ] iOS Support
-- [ ] Desktop Applications (Windows, macOS, Linux)
-- [ ] Advanced Audio Controls
-- [ ] Social Features (Share playlists, collaborative playlists)
-- [ ] Import/Export Playlists
-- [ ] Enhanced Podcast Features
+See [BUILD.md](BUILD.md) for the exact tool versions, plugin patches and build notes.
 
 ## 🤝 Contributing
 
-Gyawun is built by music lovers, for music lovers. We welcome contributions from developers, designers, translators, and enthusiasts of all skill levels.
-
-Whether you want to fix bugs, add features, improve documentation, or translate the app into your language, your contributions make Gyawun better for everyone.
-
-Please read our [Contributing Guidelines](CONTRIBUTING.md) to get started.
-
-## 👥 Community
-
-Join our growing community of music enthusiasts:
-
-- 💬 [Telegram Group](https://t.me/jhelumcorp) - Chat, share music, and get support
-- 🐛 [Issue Tracker](https://github.com/sheikhhaziq/gyawun_music/issues) - Report bugs
-- 💡 [Discussions](https://github.com/sheikhhaziq/gyawun_music/discussions) - Request features, share ideas and feedback
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you start.
 
 ## 🙏 Acknowledgments
 
-A heartfelt thank you to our incredible contributors who have helped shape Gyawun:
-
-[![Contributors](https://contrib.rocks/image?repo=sheikhhaziq/gyawun_music)](https://github.com/sheikhhaziq/gyawun_music/graphs/contributors)
+Music Jester is based on [Gyawun Music](https://github.com/sheikhhaziq/gyawun_music), created by Sheikh Haziq and its contributors. Thank you to everyone who helped build the original project.
 
 ## ⚖️ Legal
 
 **Disclaimer:** This project and its contents are not affiliated with, funded, authorized, endorsed by, or in any way associated with YouTube, Google LLC, or any of its affiliates and subsidiaries. Any trademark, service mark, trade name, or other intellectual property rights used in this project are owned by the respective owners.
 
-Gyawun is an open-source project created for educational and personal use. Users are responsible for ensuring their usage complies with YouTube's Terms of Service and applicable laws in their jurisdiction.
+Music Jester is an open-source project created for educational and personal use. Users are responsible for ensuring their usage complies with YouTube's Terms of Service and applicable laws in their jurisdiction.
 
 ## 📄 License
 
-This project is licensed under the GNU General Public License v3.0 - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the GNU General Public License v3.0. See the [LICENSE](LICENSE) file for details. See [NOTICE](NOTICE) for the changes in this fork. See [PRIVACY.md](PRIVACY.md) for the privacy policy.
 
 ---
 
 <div align="center">
 
-**Made with ❤️ by the Gyawun community**
+**Music Jester** · *Let the music play on*
 
-*Let the music play on*
-
-[⬆ Back to Top](#-gyawun-music)
+[⬆ Back to Top](#-music-jester)
 
 </div>

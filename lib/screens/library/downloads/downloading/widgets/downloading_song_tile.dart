@@ -50,6 +50,23 @@ class DownloadingSongTile extends StatelessWidget {
                   .onSurface
                   .withValues(alpha: 0.3),
             ),
+      trailing: song['status'] == 'DOWNLOADING'
+          ? IconButton(
+              tooltip: 'Pause download',
+              onPressed: () async {
+                await GetIt.I<DownloadManager>().pauseDownload(song['videoId']);
+              },
+              icon: const Icon(Icons.pause),
+            )
+          : song['status'] == 'PAUSED'
+          ? IconButton(
+              tooltip: 'Resume download',
+              onPressed: () async {
+                await GetIt.I<DownloadManager>().resumeDownload(song);
+              },
+              icon: const Icon(Icons.play_arrow),
+            )
+          : null,
       description: song['type'] == 'EPISODE' && song['description'] != null
           ? ExpandableText(
               song['description'].split('\n')?[0] ?? '',

@@ -12,11 +12,11 @@ import 'package:gyawun/core/utils/service_locator.dart';
 import 'package:gyawun/screens/search/cubit/search_cubit.dart';
 import 'package:loading_indicator_m3e/loading_indicator_m3e.dart';
 
-import '../../../generated/l10n.dart';
-import '../../../services/media_player.dart';
-import '../../../utils/adaptive_widgets/adaptive_widgets.dart';
-import '../../../utils/bottom_modals.dart';
-import '../../core/widgets/tiles/section_list_tile.dart';
+import 'package:gyawun/generated/l10n.dart';
+import 'package:gyawun/services/media_player.dart';
+import 'package:gyawun/utils/adaptive_widgets/adaptive_widgets.dart';
+import 'package:gyawun/utils/bottom_modals.dart';
+import 'package:gyawun/core/widgets/tiles/section_list_tile.dart';
 
 class SearchPage extends StatelessWidget {
   const SearchPage({super.key, this.endpoint, this.isMore = false});

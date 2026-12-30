@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:io';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/services/update_service/update_service.dart';
-import 'package:navigation_rail_m3e/navigation_rail_m3e.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
 import '../../generated/l10n.dart';
+import '../../utils/saved_playback_dialog.dart';
 import 'widgets/bottom_player.dart';
 
 class AppShell extends StatefulWidget {
@@ -20,7 +22,9 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  late StreamSubscription _intentSub;
+  StreamSubscription? _intentSub;
+  bool _resumePromptShown = false;
+
   @override
   void initState() {
     super.initState();
@@ -38,6 +42,26 @@ class _AppShellState extends State<AppShell> {
     }
 
     UpdateService.autoCheck(context);
+    final mediaPlayer = GetIt.I<MediaPlayer>();
+    mediaPlayer.addListener(_onMediaPlayerChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybeOfferSavedPlayback();
+    });
+  }
+
+  void _onMediaPlayerChanged() {
+    if (!mounted || _resumePromptShown) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybeOfferSavedPlayback();
+    });
+  }
+
+  void _maybeOfferSavedPlayback() {
+    if (!mounted || _resumePromptShown) return;
+    final mediaPlayer = GetIt.I<MediaPlayer>();
+    if (mediaPlayer.pendingSavedPlaybacks.isEmpty) return;
+    _resumePromptShown = true;
+    showSavedPlaybackPicker(context, startup: true);
   }
 
   void _handleIntent(SharedMediaFile value) {
@@ -64,7 +88,8 @@ class _AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
-    _intentSub.cancel();
+    GetIt.I<MediaPlayer>().removeListener(_onMediaPlayerChanged);
+    _intentSub?.cancel();
     super.dispose();
   }
 
@@ -77,49 +102,113 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    double screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final frameColor = isDark
+        ? Colors.black
+        : theme.colorScheme.surfaceContainerLow;
+    final panelColor = isDark
+        ? const Color(0xFF121212)
+        : theme.colorScheme.surface;
+    final selectedIndex = widget.navigationShell.currentIndex;
+    final wideSidebar = screenWidth >= 900;
+
+    final destinations = [
+      _NavDestination(
+        icon: FluentIcons.home_24_regular,
+        selectedIcon: FluentIcons.home_24_filled,
+        label: S.of(context).Home,
+      ),
+      _NavDestination(
+        icon: FluentIcons.library_24_regular,
+        selectedIcon: FluentIcons.library_24_filled,
+        label: 'Library',
+      ),
+      const _NavDestination(
+        icon: Icons.radio_outlined,
+        selectedIcon: Icons.radio,
+        label: 'Radio',
+      ),
+      _NavDestination(
+        icon: FluentIcons.settings_24_regular,
+        selectedIcon: FluentIcons.settings_24_filled,
+        label: S.of(context).Settings,
+      ),
+    ];
+
     return Scaffold(
+      backgroundColor: frameColor,
       body: Column(
         children: [
           Expanded(
             child: Row(
               children: [
                 if (screenWidth >= 450)
-                  NavigationRailM3E(
-                    type: screenWidth > 1000
-                        ? NavigationRailM3EType.expanded
-                        : NavigationRailM3EType.collapsed,
-                    onDestinationSelected: _goBranch,
-                    sections: [
-                      NavigationRailM3ESection(
-                        destinations: [
-                          NavigationRailM3EDestination(
-                            selectedIcon: const Icon(
-                              FluentIcons.home_24_filled,
-                            ),
-                            icon: const Icon(FluentIcons.home_24_regular),
-                            label: S.of(context).Home,
+                  Container(
+                    width: wideSidebar ? 240 : 72,
+                    margin: const EdgeInsets.fromLTRB(8, 8, 0, 8),
+                    decoration: BoxDecoration(
+                      color: panelColor,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      crossAxisAlignment: wideSidebar
+                          ? CrossAxisAlignment.start
+                          : CrossAxisAlignment.center,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            wideSidebar ? 20 : 0,
+                            20,
+                            16,
+                            16,
                           ),
-                          NavigationRailM3EDestination(
-                            selectedIcon: const Icon(
-                              FluentIcons.library_24_filled,
-                            ),
-                            icon: const Icon(FluentIcons.library_24_regular),
-                            label: 'Library',
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                FluentIcons.music_note_2_24_filled,
+                                color: theme.colorScheme.primary,
+                              ),
+                              if (wideSidebar) ...[
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    'Music Jester',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
-                          NavigationRailM3EDestination(
-                            selectedIcon: const Icon(
-                              FluentIcons.settings_24_filled,
-                            ),
-                            icon: const Icon(FluentIcons.settings_24_regular),
-                            label: S.of(context).Settings,
+                        ),
+                        for (var i = 0; i < destinations.length; i++)
+                          _SidebarItem(
+                            destination: destinations[i],
+                            selected: selectedIndex == i,
+                            expanded: wideSidebar,
+                            onTap: () => _goBranch(i),
                           ),
-                        ],
-                      ),
-                    ],
-                    selectedIndex: widget.navigationShell.currentIndex,
+                      ],
+                    ),
                   ),
-                Expanded(child: widget.navigationShell),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: ColoredBox(
+                        color: panelColor,
+                        child: widget.navigationShell,
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -128,32 +217,98 @@ class _AppShellState extends State<AppShell> {
       ),
       bottomNavigationBar: screenWidth < 450
           ? NavigationBar(
-              selectedIndex: widget.navigationShell.currentIndex,
+              selectedIndex: selectedIndex,
               labelBehavior: .onlyShowSelected,
               destinations: [
-                NavigationDestination(
-                  selectedIcon: const Icon(FluentIcons.home_24_filled),
-                  icon: const Icon(FluentIcons.home_24_regular),
-                  label: S.of(context).Home,
-                ),
-                NavigationDestination(
-                  selectedIcon: const Icon(FluentIcons.library_24_filled),
-                  icon: const Icon(FluentIcons.library_24_regular),
-                  label: 'Library',
-                ),
-                NavigationDestination(
-                  selectedIcon: const Icon(FluentIcons.settings_24_filled),
-                  icon: const Icon(FluentIcons.settings_24_regular),
-                  label: S.of(context).Settings,
-                ),
+                for (final destination in destinations)
+                  NavigationDestination(
+                    selectedIcon: Icon(destination.selectedIcon),
+                    icon: Icon(destination.icon),
+                    label: destination.label,
+                  ),
               ],
-              backgroundColor: Theme.of(
-                context,
-              ).colorScheme.surfaceContainerLow,
-              // colo: Theme.of(context).colorScheme.onSurface,
+              backgroundColor: panelColor,
               onDestinationSelected: _goBranch,
             )
           : null,
     );
+  }
+}
+
+class _NavDestination {
+  const _NavDestination({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+  });
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+}
+
+class _SidebarItem extends StatelessWidget {
+  const _SidebarItem({
+    required this.destination,
+    required this.selected,
+    required this.expanded,
+    required this.onTap,
+  });
+
+  final _NavDestination destination;
+  final bool selected;
+  final bool expanded;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = selected
+        ? theme.colorScheme.onSurface
+        : theme.colorScheme.onSurfaceVariant;
+    final content = Row(
+      mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
+      children: [
+        Icon(
+          selected ? destination.selectedIcon : destination.icon,
+          color: color,
+          size: 24,
+        ),
+        if (expanded) ...[
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              destination.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: color,
+                fontSize: 15,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+    final item = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(4),
+          hoverColor: theme.colorScheme.onSurface.withValues(alpha: 0.08),
+          child: Container(
+            height: 44,
+            padding: EdgeInsets.symmetric(horizontal: expanded ? 12 : 0),
+            alignment: expanded ? Alignment.centerLeft : Alignment.center,
+            child: content,
+          ),
+        ),
+      ),
+    );
+    if (expanded) return item;
+    return Tooltip(message: destination.label, child: item);
   }
 }

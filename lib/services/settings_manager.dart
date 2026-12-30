@@ -5,7 +5,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 class SettingsManager extends ChangeNotifier {
   final Box _box;
 
-  ThemeMode _themeMode = ThemeMode.system;
+  ThemeMode _themeMode = ThemeMode.dark;
   final List<ThemeMode> _themeModes = [
     ThemeMode.system,
     ThemeMode.light,
@@ -37,7 +37,12 @@ class SettingsManager extends ChangeNotifier {
   String? _apiKey;
   String? _clientName;
   String? _clientVersion;
+  String? _lastFmApiKey;
+  String? _lastFmApiSecret;
+  String? _lastFmSessionKey;
+  String? _lastFmUsername;
   String _appFolder = FileStorage.defaultPath;
+  List<String> _recentFolders = [];
 
   ThemeMode get themeMode => _themeMode;
   List<ThemeMode> get themeModes => _themeModes;
@@ -72,9 +77,32 @@ class SettingsManager extends ChangeNotifier {
   String? get apiKey => _apiKey;
   String? get clientName => _clientName;
   String? get clientVersion => _clientVersion;
+  String? get lastFmApiKey => _lastFmApiKey;
+  String? get lastFmApiSecret => _lastFmApiSecret;
+  String? get lastFmSessionKey => _lastFmSessionKey;
+  String? get lastFmUsername => _lastFmUsername;
+  bool get lastFmConnected =>
+      (_lastFmSessionKey?.isNotEmpty ?? false) &&
+      (_lastFmApiKey?.isNotEmpty ?? false) &&
+      (_lastFmApiSecret?.isNotEmpty ?? false);
   String get appFolder => _appFolder;
+  List<String> get recentFolders => List.unmodifiable(_recentFolders);
 
-  Map get settings => _box.toMap();
+  static const Set<String> privateBackupKeys = {
+    'APP_FOLDER',
+    'RECENT_FOLDERS',
+    'YTMUSIC_AUTH',
+    'LASTFM_API_KEY',
+    'LASTFM_API_SECRET',
+    'LASTFM_SESSION_KEY',
+    'LASTFM_USERNAME',
+  };
+
+  Map<String, dynamic> get settingsForBackup {
+    final data = Map<String, dynamic>.from(_box.toMap());
+    data.removeWhere((key, _) => privateBackupKeys.contains(key));
+    return data;
+  }
 
   SettingsManager._(this._box) {
     _init();
@@ -88,7 +116,7 @@ class SettingsManager extends ChangeNotifier {
   }
 
   void _init() {
-    _themeMode = _themeModes[_box.get('THEME_MODE', defaultValue: 0)];
+    _themeMode = _themeModes[_box.get('THEME_MODE', defaultValue: 2)];
     _language = _languages.firstWhere(
       (language) =>
           language['value'] == _box.get('LANGUAGE', defaultValue: 'en-IN'),
@@ -121,7 +149,27 @@ class SettingsManager extends ChangeNotifier {
     _apiKey = _box.get('YT_API_KEY');
     _clientName = _box.get('YT_CLIENT_NAME');
     _clientVersion = _box.get('YT_CLIENT_VERSION');
+    _lastFmApiKey = _box.get('LASTFM_API_KEY');
+    _lastFmApiSecret = _box.get('LASTFM_API_SECRET');
+    _lastFmSessionKey = _box.get('LASTFM_SESSION_KEY');
+    _lastFmUsername = _box.get('LASTFM_USERNAME');
     _appFolder = _box.get('APP_FOLDER', defaultValue: FileStorage.defaultPath);
+    final recent = _box.get('RECENT_FOLDERS');
+    _recentFolders = recent is List
+        ? recent.whereType<String>().where((path) => path.isNotEmpty).toList()
+        : [];
+  }
+
+  Future<void> addRecentFolder(String path) async {
+    final value = path.trim();
+    if (value.isEmpty) return;
+    _recentFolders.remove(value);
+    _recentFolders.insert(0, value);
+    if (_recentFolders.length > 5) {
+      _recentFolders = _recentFolders.sublist(0, 5);
+    }
+    await _box.put('RECENT_FOLDERS', _recentFolders);
+    notifyListeners();
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
@@ -182,6 +230,22 @@ class SettingsManager extends ChangeNotifier {
   set appFolder(String value) {
     _box.put('APP_FOLDER', value);
     _appFolder = value;
+    notifyListeners();
+  }
+
+  void setLastFmApiKeys({required String apiKey, required String apiSecret}) {
+    _box.put('LASTFM_API_KEY', apiKey);
+    _box.put('LASTFM_API_SECRET', apiSecret);
+    _lastFmApiKey = apiKey;
+    _lastFmApiSecret = apiSecret;
+    notifyListeners();
+  }
+
+  void setLastFmSession({String? sessionKey, String? username}) {
+    _box.put('LASTFM_SESSION_KEY', sessionKey);
+    _box.put('LASTFM_USERNAME', username);
+    _lastFmSessionKey = sessionKey;
+    _lastFmUsername = username;
     notifyListeners();
   }
 
@@ -272,11 +336,11 @@ class SettingsManager extends ChangeNotifier {
   }
 
   Future<void> setSettings(Map value) async {
-    await Future.forEach(value.entries, (entry) async {
+    for (final entry in value.entries) {
       await _box.put(entry.key, entry.value);
-    });
-    notifyListeners();
+    }
     _init();
+    notifyListeners();
   }
 }
 

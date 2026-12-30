@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gyawun/screens/library/downloads/downloading/widgets/downloading_section_tile.dart';
 
-import '../../../../../generated/l10n.dart';
-import 'cubit/downloading_cubit.dart';
-import 'widgets/downloading_song_tile.dart';
+import 'package:gyawun/generated/l10n.dart';
+import 'package:gyawun/screens/library/downloads/downloading/cubit/downloading_cubit.dart';
+import 'package:gyawun/screens/library/downloads/downloading/widgets/downloading_song_tile.dart';
 
 class DownloadingPage extends StatelessWidget {
   const DownloadingPage({super.key});

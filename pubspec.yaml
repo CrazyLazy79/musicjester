@@ -1,7 +1,7 @@
 name: gyawun
-description: "A new Flutter project."
+description: "Music Jester, a fork of Gyawun Music."
 publish_to: 'none'
-version: 2.0.18-beta.1+218
+version: 2.0.18-jester4+2223
 
 environment:
   sdk: '>=3.10.0 <4.0.0'
@@ -16,6 +16,7 @@ dependencies:
   google_fonts: ^9.0.0
   intl: any
   http: ^1.5.0
+  crypto: ^3.0.6
   hive: ^2.2.3
   hive_flutter: ^1.1.0
   youtube_explode_dart:
@@ -43,11 +44,10 @@ dependencies:
   
   path: ^1.9.0
   file_picker: ^11.0.3
-  dynamic_color: ^1.7.0
+  dynamic_color: ^1.8.1
   audiotags: ^1.4.3
   pub_semver: ^2.1.4
   device_info_plus: ^12.1.0
-  flutter_expandable_fab: ^3.0.0
   flutter_lyric: ^4.1.0
   media_kit_libs_windows_audio: any
   media_kit_libs_linux: any
@@ -79,11 +79,13 @@ dependencies:
       url: https://github.com/sheikhhaziq/yt_music.git
   connectivity_plus: ^7.0.0
   audio_service_mpris: ^0.2.0
+  audio_session: ^0.2.4
   fluentui_system_icons: ^1.1.273
   navigation_rail_m3e: ^0.3.5
   m3e_collection: ^0.3.7
   font_awesome_flutter: ^11.0.0
   permission_handler: ^11.4.0
+  dbus: ^0.7.15
 
 dev_dependencies:
   flutter_test:
@@ -97,5 +99,8 @@ flutter:
   generate: true
   assets:
     - assets/images/
+    - LICENSE
+    - NOTICE
+    - PRIVACY.md
 flutter_intl:
   enabled: true

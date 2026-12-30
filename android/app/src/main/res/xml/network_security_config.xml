@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Music Jester allows plain http:// only for local servers (localhost and
+    private LAN addresses). See RemoteMusicService.normalizeServerUrl.
+    Android cannot list IP ranges here, so the OS must allow cleartext and the
+    app enforces the rule for every server URL.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

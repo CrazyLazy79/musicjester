@@ -1,1 +1,7 @@
-Immerse yourself in the world of Gyawun, where music knows no bounds. Enjoy uninterrupted, ad-free streaming with an extensive library of songs spanning genres and artists from every corner of the globe. With Gyawun, the rhythm never fades. Download now and let the music carry you away. 
+Music Jester is a fork of Gyawun Music. It plays music from YouTube Music with no ads and no interruptions. Browse songs, albums, playlists and artists from around the world. Save favourites, build playlists, download music and keep your listening history.
+
+Music Jester has its own name, icon and package ID, so you can install it next to Gyawun Music. You can import a Gyawun backup from Settings > Backup and storage.
+
+Optional Last.fm scrobbling is included. Add your own Last.fm API key and secret, connect your account, and your played tracks are sent to Last.fm.
+
+Music Jester is open source under the GNU GPL v3. It is not affiliated with or endorsed by the Gyawun project.

@@ -6,7 +6,7 @@ import 'typography.dart';
 class AppTheme {
   static ThemeData light({Color? primary}) {
     final colorScheme = ColorScheme.fromSeed(
-            seedColor: primary??Colors.red,
+            seedColor: primary ?? const Color(0xFF1DB954),
             brightness: Brightness.light,
           );
 
@@ -15,6 +15,11 @@ class AppTheme {
       textTheme: appTextTheme(ThemeData.light().textTheme),
       colorScheme: colorScheme,
       visualDensity: VisualDensity.adaptivePlatformDensity,
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        side: BorderSide.none,
+        backgroundColor: colorScheme.surfaceContainerHigh,
+      ),
       appBarTheme: AppBarTheme(
         systemOverlayStyle: const SystemUiOverlayStyle(
           statusBarBrightness: Brightness.light,
@@ -34,16 +39,21 @@ class AppTheme {
 
   static ThemeData dark({Color? primary, bool isPureBlack = false}) {
     final colorScheme = ColorScheme.fromSeed(
-            seedColor: primary??Colors.deepPurpleAccent,
+            seedColor: primary ?? const Color(0xFF1DB954),
             brightness: Brightness.dark,
           );
     return ThemeData.dark(useMaterial3: true).copyWith(
       scaffoldBackgroundColor: isPureBlack
           ? Colors.black
-          : colorScheme.surface,
+          : const Color(0xFF121212),
       textTheme: appTextTheme(ThemeData.dark().textTheme),
       colorScheme: colorScheme,
       visualDensity: VisualDensity.adaptivePlatformDensity,
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        side: BorderSide.none,
+        backgroundColor: colorScheme.surfaceContainerHigh,
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: isPureBlack ? Colors.black : null,
         surfaceTintColor: isPureBlack ? Colors.black : null,

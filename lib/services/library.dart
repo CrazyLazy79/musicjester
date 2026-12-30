@@ -182,6 +182,51 @@ class LibraryService extends ChangeNotifier {
     }
   }
 
+  Future<String> duplicatePlaylist(String playlistId) async {
+    Map? playlist = await _box.get(playlistId);
+    if (playlist == null) return 'Playlist does not exist';
+    await _box.put('CSTMPL${DateTime.now().millisecondsSinceEpoch}', {
+      'title': '${playlist['title']} (Copy)',
+      'iconId': playlist['iconId'] ?? 'musicNoteList',
+      'isPredefined': false,
+      'songs': List.from(playlist['songs'] ?? []),
+      'createdAt': DateTime.now().millisecondsSinceEpoch,
+    });
+    notifyListeners();
+    return 'Playlist duplicated';
+  }
+
+  Future<String> sortPlaylist(String playlistId, {String by = 'title'}) async {
+    Map? playlist = await _box.get(playlistId);
+    if (playlist == null) return 'Playlist does not exist';
+    final songs = List.from(playlist['songs'] ?? []);
+    songs.sort((a, b) {
+      final String left;
+      final String right;
+      if (by == 'artist') {
+        left = (a['artist'] ?? a['artists']?.first?['name'] ?? '').toString();
+        right = (b['artist'] ?? b['artists']?.first?['name'] ?? '').toString();
+      } else {
+        left = (a['title'] ?? '').toString();
+        right = (b['title'] ?? '').toString();
+      }
+      return left.toLowerCase().compareTo(right.toLowerCase());
+    });
+    playlist['songs'] = songs;
+    await _box.put(playlistId, playlist);
+    notifyListeners();
+    return by == 'artist' ? 'Sorted by artist' : 'Sorted A to Z';
+  }
+
+  Future<String> clearPlaylist(String playlistId) async {
+    Map? playlist = await _box.get(playlistId);
+    if (playlist == null) return 'Playlist does not exist';
+    playlist['songs'] = [];
+    await _box.put(playlistId, playlist);
+    notifyListeners();
+    return 'Playlist cleared';
+  }
+
   Future setPlaylists(Map value) async {
     await Future.forEach(value.entries, (entry) async {
       await _box.put(entry.key, entry.value);

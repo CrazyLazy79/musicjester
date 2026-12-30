@@ -11,20 +11,29 @@ import 'package:gyawun/screens/library/downloads/playlist/download_playlist_page
 import 'package:gyawun/screens/library/favourites/favourites_page.dart';
 import 'package:gyawun/screens/library/history/history_page.dart';
 import 'package:gyawun/screens/library/library_page.dart';
+import 'package:gyawun/screens/library/local/local_music_page.dart';
+import 'package:gyawun/screens/library/online/online_music_page.dart';
+import 'package:gyawun/screens/library/remote/remote_music_page.dart';
 import 'package:gyawun/screens/library/playlist/playlist_details_page.dart';
 import 'package:gyawun/screens/player/player_page.dart';
+import 'package:gyawun/screens/radio/radio_page.dart';
 import 'package:gyawun/screens/search/search_page.dart';
 import 'package:gyawun/screens/settings/about/about_page.dart';
 import 'package:gyawun/screens/settings/appearance/appearance_page.dart';
 import 'package:gyawun/screens/settings/backup_storage/backup_storage_page.dart';
+import 'package:gyawun/screens/settings/lastfm/lastfm_page.dart';
 import 'package:gyawun/screens/settings/player/equalizer/equalizer_page.dart';
 import 'package:gyawun/screens/settings/player/player_settings_page.dart';
 import 'package:gyawun/screens/settings/privacy/privacy_page.dart';
+import 'package:gyawun/screens/settings/problems/recent_problems_page.dart';
 import 'package:gyawun/screens/settings/services/yt_music/yt_music_page.dart';
 import 'package:gyawun/screens/settings/settings_page.dart';
 import 'package:gyawun/screens/shell/app_shell.dart';
+import 'package:gyawun/services/bottom_message.dart';
+import 'package:gyawun/services/remote_music_service.dart';
 
 GoRouter router = GoRouter(
+  navigatorKey: appNavigatorKey,
   initialLocation: '/',
   routes: [
     ShellRoute(
@@ -80,8 +89,10 @@ List<StatefulShellBranch> branches = [
               builder: (context, state) {
                 Map<String, dynamic> args = state.extra as Map<String, dynamic>;
                 return ChipPage(
-                    title: args['title'] ?? '',
-                    endpoint: args['endpoint'] ?? {});
+                  title: args['title'] ?? '',
+                  endpoint: args['endpoint'] ?? {},
+                  searchQuery: args['searchQuery'] as String?,
+                );
               },
             ),
             GoRoute(
@@ -136,6 +147,41 @@ List<StatefulShellBranch> branches = [
           ],
         ),
         GoRoute(
+          path: 'local',
+          builder: (context, state) => const LocalMusicPage(),
+        ),
+        GoRoute(
+          path: 'online',
+          builder: (context, state) => const OnlineMusicPage(),
+        ),
+        GoRoute(
+          path: 'remote',
+          builder: (context, state) => const RemoteMusicPage(),
+          routes: [
+            GoRoute(
+              path: 'album',
+              builder: (context, state) {
+                final album = state.extra as RemoteAlbum;
+                return RemoteAlbumPage(album: album);
+              },
+            ),
+            GoRoute(
+              path: 'artist',
+              builder: (context, state) {
+                final artist = state.extra as RemoteArtist;
+                return RemoteArtistPage(artist: artist);
+              },
+            ),
+            GoRoute(
+              path: 'playlist',
+              builder: (context, state) {
+                final playlist = state.extra as RemotePlaylist;
+                return RemotePlaylistPage(playlist: playlist);
+              },
+            ),
+          ],
+        ),
+        GoRoute(
           path: 'history',
           builder: (context, state) => const HistoryPage(),
         ),
@@ -150,6 +196,9 @@ List<StatefulShellBranch> branches = [
         ),
       ],
     ),
+  ]),
+  StatefulShellBranch(routes: [
+    GoRoute(path: '/radio', builder: (context, state) => const RadioPage()),
   ]),
   StatefulShellBranch(routes: [
     GoRoute(
@@ -174,6 +223,10 @@ List<StatefulShellBranch> branches = [
             builder: (context, state) => const YTMusicPage(),
           ),
           GoRoute(
+            path: 'lastfm',
+            builder: (context, state) => const LastFmPage(),
+          ),
+          GoRoute(
             path: 'backup_storage',
             builder: (context, state) => const BackupStoragePage(),
           ),
@@ -184,6 +237,10 @@ List<StatefulShellBranch> branches = [
           GoRoute(
             path: 'about',
             builder: (context, state) => const AboutPage(),
+          ),
+          GoRoute(
+            path: 'problems',
+            builder: (context, state) => const RecentProblemsPage(),
           ),
         ]),
   ])

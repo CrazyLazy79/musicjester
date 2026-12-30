@@ -10,9 +10,8 @@ final class ChipLoading extends ChipState {
 }
 
 final class ChipError extends ChipState {
-  final String? message;
-  final String? stackTrace;
-  const ChipError([this.message, this.stackTrace]);
+  final String message;
+  const ChipError(this.message);
 }
 
 final class ChipSuccess extends ChipState {

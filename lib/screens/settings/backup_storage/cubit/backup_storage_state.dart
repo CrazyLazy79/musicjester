@@ -41,7 +41,8 @@ class BackupFailure extends BackupResult {
 }
 
 class RestoreSuccess extends BackupResult {
-  const RestoreSuccess();
+  final int relinked;
+  const RestoreSuccess({this.relinked = 0});
 }
 
 class RestoreFailure extends BackupResult {

@@ -8,10 +8,10 @@ import 'package:gyawun/core/widgets/song_tile.dart';
 import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/themes/text_styles.dart';
 
-import '../../../../generated/l10n.dart';
-import '../../../../utils/bottom_modals.dart';
-import '../../../../utils/adaptive_widgets/adaptive_widgets.dart';
-import 'cubit/favourites_cubit.dart';
+import 'package:gyawun/generated/l10n.dart';
+import 'package:gyawun/utils/bottom_modals.dart';
+import 'package:gyawun/utils/adaptive_widgets/adaptive_widgets.dart';
+import 'package:gyawun/screens/library/favourites/cubit/favourites_cubit.dart';
 
 class FavouritesPage extends StatelessWidget {
   const FavouritesPage({super.key});
