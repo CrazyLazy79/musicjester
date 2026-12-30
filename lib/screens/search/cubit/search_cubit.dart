@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc/bloc.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
@@ -25,6 +27,10 @@ class SearchCubit extends Cubit<SearchState> {
         ..clear()
         ..addAll(SearchSource.values.where((s) => saved.contains(s.name)));
     }
+    _reconnectSubscription = NetworkStatus.onReconnect.listen(
+      (_) => _refreshSkippedOnReconnect(),
+      onError: (_) {},
+    );
   }
 
   final YTMusic _ytmusic;
@@ -33,6 +39,8 @@ class SearchCubit extends Cubit<SearchState> {
   late final SearchHistory _searchHistory;
   final Set<SearchSource> _enabledSources = {...SearchSource.values};
   String _query = '';
+  bool _hasSkipped = false;
+  StreamSubscription<void>? _reconnectSubscription;
 
   Set<SearchSource> get enabledSources => Set.unmodifiable(_enabledSources);
 
@@ -66,7 +74,20 @@ class SearchCubit extends Cubit<SearchState> {
       _query,
       enabled: _enabledSources,
     );
+    _hasSkipped = results.skipped.isNotEmpty;
     if (!isClosed) emit(SearchSuccess(results));
+  }
+
+  Future<void> _refreshSkippedOnReconnect() async {
+    if (isClosed || _query.isEmpty || !_hasSkipped) return;
+    _hasSkipped = false;
+    await _runSearch();
+  }
+
+  @override
+  Future<void> close() async {
+    await _reconnectSubscription?.cancel();
+    return super.close();
   }
 
   Future<List<Map<String, dynamic>>> getSuggestions(String query) async {

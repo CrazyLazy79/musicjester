@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -157,6 +159,7 @@ void main() {
   setUp(() async {
     await GetIt.I.reset();
     NetworkStatus.debugCheck = () async => [ConnectivityResult.wifi];
+    NetworkStatus.debugChanges = const Stream.empty();
     ytmusic = _FakeYTMusic();
     downloads = _FakeDownloadManager();
     local = _FakeLocalMusicService([
@@ -180,6 +183,7 @@ void main() {
 
   tearDown(() async {
     NetworkStatus.debugCheck = null;
+    NetworkStatus.debugChanges = null;
     await GetIt.I.reset();
   });
 
@@ -279,6 +283,34 @@ void main() {
     expect(find.text('Skipped while offline.'), findsNWidgets(2));
     expect(find.text('No matches in Streaming.'), findsNothing);
     expect(find.text('No matches in Remote servers.'), findsNothing);
+  });
+
+  testWidgets('reconnect refreshes skipped search sections automatically', (
+    tester,
+  ) async {
+    final changes = StreamController<List<ConnectivityResult>>();
+    addTearDown(changes.close);
+    NetworkStatus.debugChanges = changes.stream;
+    NetworkStatus.debugCheck = () async => [ConnectivityResult.none];
+    ytmusic.streamingSong = {
+      'videoId': 'yt-1',
+      'title': 'Blue Stream',
+      'subtitle': 'Stream Artist',
+    };
+    await tester.pumpWidget(wrap());
+    await tester.pumpAndSettle();
+
+    await submitSearch(tester, 'blue');
+    expect(find.text('Skipped while offline.'), findsNWidgets(2));
+    expect(ytmusic.searchCalls, 0);
+
+    NetworkStatus.debugCheck = () async => [ConnectivityResult.wifi];
+    changes.add([ConnectivityResult.wifi]);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Blue Stream'), findsOneWidget);
+    expect(find.text('Skipped while offline.'), findsNothing);
+    expect(ytmusic.searchCalls, 1);
   });
 
   testWidgets('shows a Downloaded badge on downloaded streaming results', (

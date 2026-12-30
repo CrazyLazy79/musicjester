@@ -59,6 +59,9 @@ class MediaPlayer extends ChangeNotifier {
   bool _recovering = false;
   String? _prefetchedNextVideoId;
   String? _latePrefetchVideoId;
+  Map<String, dynamic>? _pendingSongRetry;
+  Object? _pendingSongSession;
+  _PendingQueueRetry? _pendingQueueRetry;
   double? _fadeOutBaseVolume;
   double? _fadeInBaseVolume;
   Timer? _fadeInTimer;
@@ -99,6 +102,10 @@ class MediaPlayer extends ChangeNotifier {
       pause: _player.pause,
       onTick: notifyListeners,
     );
+    NetworkStatus.onReconnect.listen(
+      (_) => unawaited(_retryAfterReconnect()),
+      onError: (_) {},
+    );
     _init();
   }
 
@@ -121,9 +128,71 @@ class MediaPlayer extends ChangeNotifier {
       List.unmodifiable(_pendingSavedPlaybacks);
   List<SavedPlayback> get savedPlaybacks => List.unmodifiable(_savedSessions);
   Object _startSession() {
+    _clearPendingRetries();
     _activeQueueId.value = null;
     _cancelCrossfade();
     return _activeSession = Object();
+  }
+
+  void _clearPendingRetries() {
+    _pendingSongRetry = null;
+    _pendingSongSession = null;
+    _pendingQueueRetry = null;
+  }
+
+  void _rememberPendingSong(Map<String, dynamic> song, Object session) {
+    if (songSourceOf(song) == SongSource.local) return;
+    _pendingSongRetry = Map<String, dynamic>.from(song);
+    _pendingSongSession = session;
+  }
+
+  Future<void> _retryAfterReconnect() async {
+    if (_recovering || await NetworkStatus.isOffline()) return;
+    final queueRetry = _pendingQueueRetry;
+    if (queueRetry != null) {
+      _pendingQueueRetry = null;
+      await _recoverPlayback(songs: queueRetry.songs, index: queueRetry.index);
+      return;
+    }
+    final song = _pendingSongRetry;
+    final session = _pendingSongSession;
+    if (song == null || session == null) return;
+    _pendingSongRetry = null;
+    _pendingSongSession = null;
+    if (!_isSessionValid(session)) return;
+    await _playPendingSong(song, session);
+  }
+
+  Future<void> _playPendingSong(
+    Map<String, dynamic> song,
+    Object session,
+  ) async {
+    try {
+      _warmSong(Map<String, dynamic>.from(song));
+      final source = await _getAudioSource(Map<String, dynamic>.from(song));
+      if (!_isSessionValid(session)) return;
+      await _player.setAudioSources([source]);
+      if (!_isSessionValid(session)) return;
+      await _player.play();
+      _showPlaybackMessage(
+        'Back online. Playing "${song['title'] ?? 'this track'}".',
+      );
+    } on OfflinePlaybackException {
+      _rememberPendingSong(song, session);
+    } catch (e, s) {
+      if (!_isSessionValid(session)) return;
+      if (await NetworkStatus.isOffline()) {
+        _rememberPendingSong(song, session);
+        return;
+      }
+      AppLogger.error(
+        'playback',
+        'Could not reload "${song['title']}" after reconnect',
+        error: e,
+        stackTrace: s,
+      );
+      _rememberPendingSong(song, session);
+    }
   }
 
   Duration get _crossfadeDuration =>
@@ -213,6 +282,7 @@ class MediaPlayer extends ChangeNotifier {
       }
     });
   }
+
   bool _isSessionValid(Object? session) => _activeSession == session;
 
   Stream<
@@ -294,7 +364,11 @@ class MediaPlayer extends ChangeNotifier {
         _player.pause();
       });
     } catch (e) {
-      AppLogger.error('playback', 'Could not set audio focus handling', error: e);
+      AppLogger.error(
+        'playback',
+        'Could not set audio focus handling',
+        error: e,
+      );
     }
   }
 
@@ -329,9 +403,7 @@ class MediaPlayer extends ChangeNotifier {
       index: index,
       positionMs: positionMs ?? _player.position.inMilliseconds,
     );
-    _savedSessions.removeWhere(
-      (session) => session.queueKey == saved.queueKey,
-    );
+    _savedSessions.removeWhere((session) => session.queueKey == saved.queueKey);
     _savedSessions.insert(0, saved);
     if (_savedSessions.length > 5) {
       _savedSessions = _savedSessions.sublist(0, 5);
@@ -346,9 +418,7 @@ class MediaPlayer extends ChangeNotifier {
   }
 
   Future<void> forgetSavedPlayback(SavedPlayback saved) async {
-    _savedSessions.removeWhere(
-      (session) => session.queueKey == saved.queueKey,
-    );
+    _savedSessions.removeWhere((session) => session.queueKey == saved.queueKey);
     _pendingSavedPlaybacks.removeWhere(
       (session) => session.queueKey == saved.queueKey,
     );
@@ -404,14 +474,14 @@ class MediaPlayer extends ChangeNotifier {
     return songs;
   }
 
-  Future<RecoveryAction?> _askRecoveryAction(MediaItem item) async {
+  Future<RecoveryAction?> _askRecoveryAction(String title) async {
     final context = appNavigatorKey.currentContext;
     if (context == null) return RecoveryAction.stop;
     return showDialog<RecoveryAction>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Could not play "${item.title}"'),
+        title: Text('Could not play "$title"'),
         content: const Text('Retry the track, or stop playback.'),
         actions: [
           TextButton(
@@ -427,50 +497,101 @@ class MediaPlayer extends ChangeNotifier {
     );
   }
 
-  Future<void> _recoverPlayback() async {
+  Future<void> _recoverPlayback({
+    List<Map<String, dynamic>>? songs,
+    int? index,
+  }) async {
     if (_recovering) return;
-    final songs = _queueSongs();
-    final index = _currentIndex.value;
-    if (songs == null || songs.isEmpty || index == null) return;
-    if (index < 0 || index >= songs.length) return;
-    final item = _songList[index].tag as MediaItem;
-    final session = _startSession();
     _recovering = true;
     try {
-      await PlaybackRecovery.run(
-        isActive: () => _isSessionValid(session),
-        reload: () async {
-          final sources = await _getAudioSources(songs);
-          if (!_isSessionValid(session)) return;
-          // Reload the whole queue at the same index.
-          await PlaybackRecovery.reloadOnce(
-            load: () async {
-              await _player.setAudioSources(sources, initialIndex: index);
-              if (!_isSessionValid(session)) return;
-              await _player.play();
-            },
-            // just_audio reports playback failures on errorStream. They do
-            // not come as errors on playbackEventStream.
-            errors: _player.errorStream,
-            isActive: () => _isSessionValid(session),
+      final queue = songs ?? _queueSongs();
+      final trackIndex = index ?? _currentIndex.value;
+      if (queue == null || queue.isEmpty || trackIndex == null) return;
+      if (trackIndex < 0 || trackIndex >= queue.length) return;
+      final title = queue[trackIndex]['title']?.toString() ?? 'this track';
+      if (await NetworkStatus.isOffline()) {
+        _pendingQueueRetry = _PendingQueueRetry(
+          songs: queue,
+          index: trackIndex,
+        );
+        try {
+          await _player.pause();
+        } catch (_) {}
+        _showPlaybackMessage(
+          'You are offline. Playback will resume when the network returns.',
+        );
+        return;
+      }
+      final session = _startSession();
+      var deferredOffline = false;
+      try {
+        await PlaybackRecovery.run(
+          isActive: () => _isSessionValid(session),
+          reload: () async {
+            final sources = await _getAudioSources(queue);
+            if (!_isSessionValid(session)) return;
+            // Reload the whole queue at the same index.
+            await PlaybackRecovery.reloadOnce(
+              load: () async {
+                await _player.setAudioSources(
+                  sources,
+                  initialIndex: trackIndex,
+                );
+                if (!_isSessionValid(session)) return;
+                await _player.play();
+              },
+              // just_audio reports playback failures on errorStream. They do
+              // not come as errors on playbackEventStream.
+              errors: _player.errorStream,
+              isActive: () => _isSessionValid(session),
+            );
+          },
+          askAction: () async {
+            if (await NetworkStatus.isOffline()) {
+              deferredOffline = true;
+              _pendingQueueRetry = _PendingQueueRetry(
+                songs: queue,
+                index: trackIndex,
+              );
+              return RecoveryAction.stop;
+            }
+            return _askRecoveryAction(title);
+          },
+          onRetryFailed: (error, stackTrace, attempt) {
+            AppLogger.error(
+              'playback',
+              'Retry $attempt failed for $title',
+              error: error,
+              stackTrace: stackTrace,
+            );
+          },
+          onStopped: () {
+            if (!deferredOffline) {
+              _showPlaybackMessage('Playback stopped. Check your connection.');
+            }
+          },
+          pause: () => _player.pause(),
+        );
+      } finally {
+        if (deferredOffline) {
+          _showPlaybackMessage(
+            'You are offline. Playback will resume when the network returns.',
           );
-        },
-        askAction: () => _askRecoveryAction(item),
-        onRetryFailed: (error, stackTrace, attempt) {
-          AppLogger.error(
-            'playback',
-            'Retry $attempt failed for ${item.title}',
-            error: error,
-            stackTrace: stackTrace,
-          );
-        },
-        onStopped: () =>
-            _showPlaybackMessage('Playback stopped. Check your connection.'),
-        pause: () => _player.pause(),
-      );
+        }
+      }
     } finally {
       _recovering = false;
+      if (_pendingQueueRetry != null) {
+        unawaited(_retryDeferredAfterRecovery());
+      }
     }
+  }
+
+  Future<void> _retryDeferredAfterRecovery() async {
+    await Future<void>.delayed(Duration.zero);
+    if (_recovering || _pendingQueueRetry == null) return;
+    if (await NetworkStatus.isOffline()) return;
+    await _retryAfterReconnect();
   }
 
   Future<void> _loadLoudnessEnhancer() async {
@@ -1020,6 +1141,7 @@ class MediaPlayer extends ChangeNotifier {
         'Offline: could not start "${song['title']}"',
       );
       if (!_isSessionValid(session)) return;
+      _rememberPendingSong(song, session);
       _showPlaybackMessage(offlineSongMessage);
     } catch (e, s) {
       AppLogger.error(
@@ -1030,6 +1152,7 @@ class MediaPlayer extends ChangeNotifier {
       );
       if (!_isSessionValid(session)) return;
       if (await NetworkStatus.isOffline()) {
+        _rememberPendingSong(song, session);
         _showPlaybackMessage(offlineSongMessage);
         return;
       }
@@ -1037,21 +1160,17 @@ class MediaPlayer extends ChangeNotifier {
     }
   }
 
-  Future<void> _retrySong(
-    Map<String, dynamic> song,
-    Object session,
-  ) async {
+  Future<void> _retrySong(Map<String, dynamic> song, Object session) async {
     for (var attempt = 1; attempt <= 2; attempt++) {
       await Future.delayed(Duration(seconds: attempt));
       if (!_isSessionValid(session)) return;
       if (await NetworkStatus.isOffline()) {
+        _rememberPendingSong(song, session);
         _showPlaybackMessage(offlineSongMessage);
         return;
       }
       try {
-        final source = await _getAudioSource(
-          Map<String, dynamic>.from(song),
-        );
+        final source = await _getAudioSource(Map<String, dynamic>.from(song));
         if (!_isSessionValid(session)) return;
         await _player.setAudioSources([source]);
         if (!_isSessionValid(session)) return;
@@ -1067,6 +1186,7 @@ class MediaPlayer extends ChangeNotifier {
       }
     }
     if (!_isSessionValid(session)) return;
+    _rememberPendingSong(song, session);
     if (await NetworkStatus.isOffline()) {
       _showPlaybackMessage(offlineSongMessage);
       return;
@@ -1113,11 +1233,7 @@ class MediaPlayer extends ChangeNotifier {
     }
   }
 
-  Future<void> playAll(
-    List songs, {
-    int index = 0,
-    String? queueId,
-  }) async {
+  Future<void> playAll(List songs, {int index = 0, String? queueId}) async {
     final session = _startSession();
     try {
       await _player.clearAudioSources();
@@ -1288,6 +1404,7 @@ class MediaPlayer extends ChangeNotifier {
   }
 
   Future<void> stop() async {
+    _clearPendingRetries();
     _activeSession = null;
     _activeQueueId.value = null;
     _cancelCrossfade();
@@ -1376,6 +1493,13 @@ class MediaPlayer extends ChangeNotifier {
   void setTimer(Duration duration) => _sleepTimer.start(duration);
 
   void cancelTimer() => _sleepTimer.cancel();
+}
+
+class _PendingQueueRetry {
+  final List<Map<String, dynamic>> songs;
+  final int index;
+
+  const _PendingQueueRetry({required this.songs, required this.index});
 }
 
 enum ButtonState { loading, paused, playing }

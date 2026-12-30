@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 
 /// Shown when a song needs the network while the device is offline.
@@ -20,6 +22,27 @@ class OfflinePlaybackException implements Exception {
 class NetworkStatus {
   /// Test hook: replaces the platform connectivity check.
   static Future<List<ConnectivityResult>> Function()? debugCheck;
+
+  /// Test hook: replaces the platform connectivity change stream.
+  static Stream<List<ConnectivityResult>>? debugChanges;
+
+  /// Gives an event when the device gets a network connection.
+  ///
+  /// Offline results are ignored. An unavailable platform stream gives no
+  /// events and does not stop the app.
+  static Stream<void> get onReconnect {
+    final debug = debugChanges;
+    if (debug != null) {
+      return debug.where((results) => !isOfflineResults(results)).map((_) {});
+    }
+    try {
+      return Connectivity().onConnectivityChanged
+          .where((results) => !isOfflineResults(results))
+          .map((_) {});
+    } catch (_) {
+      return const Stream<void>.empty();
+    }
+  }
 
   static Future<List<ConnectivityResult>> _check() async {
     final check = debugCheck;
