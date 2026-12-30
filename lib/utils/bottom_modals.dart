@@ -779,7 +779,7 @@ class _ImportPlaylistSheetState extends State<_ImportPlaylistSheet> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Paste a public Spotify playlist link. Music Jester finds the same songs on YouTube Music and adds them to a new playlist. Spotify imports include up to 50 songs.',
+              'Paste a public Spotify playlist link. Music Jester finds the same songs on YouTube Music and adds them to a new playlist. Spotify imports are limited to the first 50 songs in a playlist.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             if (_progress.isNotEmpty) ...[
