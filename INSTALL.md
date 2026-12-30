@@ -21,7 +21,7 @@ VLC is installed as a dependency. To listen in VLC, open a song menu or the
 full player page and select **Play in VLC**. The app's own player also works.
 
 Debian package SHA-256:
-`d33649e61a9baae7e4de3e5560ac114acdc587f757df34c4746e272b6bdca876`
+`02711385777e1ac6798db05eda78a3741f4ea60e925c89e80267b83751ad819d`
 
 To remove it:
 
@@ -44,19 +44,19 @@ flatpak run app.musicjester.MusicJester
 - "Play in VLC" is hidden in the Flatpak build, because the sandbox has no VLC.
 
 Flatpak SHA-256:
-`a60a4ef57bd1d01b60797034afd1bd00d0f5d91053c4bb9d0c80a4adf448cac9`
+`e878281f9d1f345eded10e329764969d5c5d05ff5e6ea89acb1595f7d70bf845`
 
 ## Windows (64-bit)
 
 **Installer (recommended):** [Download the Windows installer](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester9/music-jester-v2.0.18-jester9-windows-x64-setup.exe) and run it. It installs Music Jester for your user, adds a Start Menu shortcut and an entry in **Apps & features** for removal. The installer is not signed, so Windows SmartScreen may show a warning.
 
 Windows installer SHA-256:
-`set by the release workflow after the next release`
+`e760d2738eeb7484c1036c35b4babb956d636228ab202e1b383874cb477d5d7a`
 
 **Portable ZIP:** [Download the Windows ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester9/music-jester-v2.0.18-jester9-windows-x64.zip). Unzip the whole folder and run `music-jester.exe` inside it. The files are not signed, so Windows SmartScreen may show a warning.
 
 Windows ZIP SHA-256:
-`7d5d8986b4c7d526ffd9424083b1c65bd432252ce07fc903bad7df7941d0bdee`
+`d92c18d7dcea3eade8926b06f0db065a3220eefcad2764c33da00afd88674c55`
 
 ## Android (arm64)
 
@@ -75,7 +75,7 @@ adb install music-jester-v2.0.18-jester9-arm64-v8a.apk
 - It can be installed next to Gyawun Music.
 
 APK SHA-256:
-`50481e8044203d8cd181313cd715c883b14f0ff92c3599d5ca3a6d65d689a86d`
+`b84f5758fda4ee593a2584ac94edb8f980f1eef21d0f8cebce318792bda1b947`
 
 Signing certificate SHA-256:
 `451ba00ffbd6479ee8a96d3a1d69b09077e49987b9d41af19b0b200d4e35e76b`
