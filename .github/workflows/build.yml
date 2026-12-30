@@ -117,14 +117,14 @@ jobs:
           - Faster song start: the first song of an open playlist warms up before you tap it.
           - Bug report and feature request templates, a link to report a bug on the About page, and README screenshots.
 
-          Files:
-          - music-jester-v${VERSION}-arm64-v8a.apk - Android 7.0+, arm64
+          Files (click a link to download):
+          - [music-jester-v${VERSION}-arm64-v8a.apk](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/music-jester-v${VERSION}-arm64-v8a.apk) - Android 7.0+, arm64
             SHA-256: ${APK_SHA}
-          - music-jester_${VERSION}_amd64.deb - Linux Mint/Ubuntu amd64
+          - [music-jester_${VERSION}_amd64.deb](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/music-jester_${VERSION}_amd64.deb) - Linux Mint/Ubuntu amd64
             SHA-256: ${DEB_SHA}
-          - music-jester-source-${VERSION}.tar.gz - source code without private keys
+          - [music-jester-source-${VERSION}.tar.gz](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/music-jester-source-${VERSION}.tar.gz) - source code without private keys
             SHA-256: ${SRC_SHA}
-          - SHA256SUMS.txt - checksums for all files
+          - [SHA256SUMS.txt](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/SHA256SUMS.txt) - checksums for all files
 
           Built by GitHub Actions. Install: see INSTALL.md in the repository.
           EOF

@@ -80,6 +80,12 @@ These screenshots come from the Linux build, so Android may look a little differ
 
 See [INSTALL.md](INSTALL.md) for the Android APK and the Linux Debian package. The built releases and their SHA-256 hashes are in the project folder and in [INSTALL.md](INSTALL.md).
 
+Direct downloads for the latest release ([v2.0.18-jester5](https://github.com/CrazyLazy79/musicjester/releases/tag/v2.0.18-jester5)):
+- [Android APK (arm64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester5/music-jester-v2.0.18-jester5-arm64-v8a.apk)
+- [Linux Debian package (amd64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester5/music-jester_2.0.18-jester5_amd64.deb)
+- [Source archive](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester5/music-jester-source-2.0.18-jester5.tar.gz)
+- [All releases](https://github.com/CrazyLazy79/musicjester/releases)
+
 ## 🛠️ Building from Source
 
 Music Jester uses Flutter 3.50.3. The Android build uses AGP 9.1.1, Gradle 9.3.1, Kotlin 2.2.20 and Android SDK platform 36. The Linux build needs the GTK 3 and mpv development packages.

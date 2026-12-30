@@ -5,7 +5,7 @@
 
 ## Linux Mint (64-bit)
 
-Install the Debian package:
+[Download the Debian package](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester5/music-jester_2.0.18-jester5_amd64.deb) and install it:
 
 ```sh
 sudo apt install ./music-jester_2.0.18-jester5_amd64.deb
@@ -31,7 +31,7 @@ sudo apt remove music-jester
 
 ## Android (arm64)
 
-The new APK is built from source and signed with the Music Jester release key:
+[Download the Android APK](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester5/music-jester-v2.0.18-jester5-arm64-v8a.apk). It is built from source and signed with the Music Jester release key:
 
 ```sh
 adb install music-jester-v2.0.18-jester5-arm64-v8a.apk
