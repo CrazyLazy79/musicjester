@@ -266,9 +266,7 @@
   "@In_Progress": {},
   "Queued": "En attente",
   "@Queued": {},
-  "QueuedCount": "En attente ({count})",
   "@QueuedCount": {},
-  "FileNotFound": "Fichier introuvable",
   "@FileNotFound": {},
   "Library_Health": "Santé de la bibliothèque",
   "Recent_Searches": "Recherches récentes",
@@ -364,5 +362,16 @@
   "Play": "Lire",
   "Next": "Suivant",
   "Previous": "Précédent",
-  "Now_Playing": "Lecture en cours"
+  "Now_Playing": "Lecture en cours",
+  "Queued_Count": "En attente ({count})",
+  "File_Not_Found": "Fichier introuvable",
+  "Play_All": "Tout lire",
+  "Rotate_Device": "Tournez votre appareil pour saisir du texte.",
+  "View_Equalizer": "Lisez une chanson pour voir l’égaliseur.",
+  "No_Offline_Songs": "Aucune chanson hors ligne disponible",
+  "Edit": "Modifier",
+  "Edit_Playlist": "Modifier la playlist",
+  "Select_Playlist_Icon": "Choisir l’icône de la playlist",
+  "Top_Results": "Meilleurs résultats",
+  "Other_Results": "Autres résultats"
 }

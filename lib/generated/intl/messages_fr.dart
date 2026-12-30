@@ -36,6 +36,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m7(count) => "Playlists avec chansons manquantes (${count})";
 
+  static String m8(count) => "En attente (${count})";
+
   static String m9(count) => "Supprimer ${count} téléchargements cassés ?";
 
   static String m10(count) => "Supprimer ${count} téléchargements en double ?";
@@ -209,6 +211,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "Dynamic_Colors": MessageLookupByLibrary.simpleMessage(
       "Couleurs Dynamiques",
     ),
+    "Edit": MessageLookupByLibrary.simpleMessage("Modifier"),
+    "Edit_Playlist": MessageLookupByLibrary.simpleMessage(
+      "Modifier la playlist",
+    ),
     "Enable_Equalizer": MessageLookupByLibrary.simpleMessage(
       "Activer l\'égaliseur",
     ),
@@ -228,6 +234,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "Favourites": MessageLookupByLibrary.simpleMessage("Favoris"),
     "Feature_Request": MessageLookupByLibrary.simpleMessage(
       "Demande de fonctionnalité",
+    ),
+    "File_Not_Found": MessageLookupByLibrary.simpleMessage(
+      "Fichier introuvable",
     ),
     "Filter_By_Length": MessageLookupByLibrary.simpleMessage(
       "Filtrer par durée",
@@ -314,11 +323,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "No_Matches_In": m5,
     "No_Matches_With_Filters": m6,
+    "No_Offline_Songs": MessageLookupByLibrary.simpleMessage(
+      "Aucune chanson hors ligne disponible",
+    ),
     "Not_Now": MessageLookupByLibrary.simpleMessage("Pas maintenant"),
     "Now_Playing": MessageLookupByLibrary.simpleMessage("Lecture en cours"),
     "Off": MessageLookupByLibrary.simpleMessage("Désactivé"),
     "On": MessageLookupByLibrary.simpleMessage("Activé"),
     "Organisation": MessageLookupByLibrary.simpleMessage("Organisation"),
+    "Other_Results": MessageLookupByLibrary.simpleMessage("Autres résultats"),
     "Over_10_Minutes": MessageLookupByLibrary.simpleMessage("Plus de 10 min"),
     "Pause": MessageLookupByLibrary.simpleMessage("Pause"),
     "Pay_With_UPI": MessageLookupByLibrary.simpleMessage("Payer avec UPI"),
@@ -329,6 +342,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Contenu Personnalisé",
     ),
     "Play": MessageLookupByLibrary.simpleMessage("Lire"),
+    "Play_All": MessageLookupByLibrary.simpleMessage("Tout lire"),
     "Play_All_Results": MessageLookupByLibrary.simpleMessage("Tout lire"),
     "Play_Downloads_First": MessageLookupByLibrary.simpleMessage(
       "Lire les téléchargements d’abord",
@@ -351,6 +365,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "Previous": MessageLookupByLibrary.simpleMessage("Précédent"),
     "Progress": MessageLookupByLibrary.simpleMessage("Progrès"),
     "Queued": MessageLookupByLibrary.simpleMessage("En attente"),
+    "Queued_Count": m8,
     "Recent_Searches": MessageLookupByLibrary.simpleMessage(
       "Recherches récentes",
     ),
@@ -431,6 +446,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "Retrying_One_Failed_Download": MessageLookupByLibrary.simpleMessage(
       "Nouvelle tentative pour 1 téléchargement échoué.",
     ),
+    "Rotate_Device": MessageLookupByLibrary.simpleMessage(
+      "Tournez votre appareil pour saisir du texte.",
+    ),
     "Save": MessageLookupByLibrary.simpleMessage("Enregistrer"),
     "Saved": MessageLookupByLibrary.simpleMessage("Enregistré"),
     "Saved_Queues": MessageLookupByLibrary.simpleMessage(
@@ -454,6 +472,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "Seconds_Count": m17,
     "Select_Backup": MessageLookupByLibrary.simpleMessage(
       "Sélectionnez  la sauvegarde",
+    ),
+    "Select_Playlist_Icon": MessageLookupByLibrary.simpleMessage(
+      "Choisir l’icône de la playlist",
     ),
     "Settings": MessageLookupByLibrary.simpleMessage("Paramètres"),
     "Share": MessageLookupByLibrary.simpleMessage("Partager"),
@@ -482,6 +503,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Telegram": MessageLookupByLibrary.simpleMessage("Telegram"),
     "Theme_Mode": MessageLookupByLibrary.simpleMessage("Thème"),
+    "Top_Results": MessageLookupByLibrary.simpleMessage("Meilleurs résultats"),
     "Track_Count": m18,
     "Track_Count_One": MessageLookupByLibrary.simpleMessage("1 piste"),
     "Translate_Lyrics": MessageLookupByLibrary.simpleMessage(
@@ -498,6 +520,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Version": MessageLookupByLibrary.simpleMessage("Version"),
     "Videos": MessageLookupByLibrary.simpleMessage("Vidéos"),
+    "View_Equalizer": MessageLookupByLibrary.simpleMessage(
+      "Lisez une chanson pour voir l’égaliseur.",
+    ),
     "Visitor_Id": MessageLookupByLibrary.simpleMessage(
       "Identifiant du Visiteur",
     ),
