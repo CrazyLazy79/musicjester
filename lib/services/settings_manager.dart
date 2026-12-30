@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gyawun/services/crossfade.dart';
 import 'package:gyawun/services/file_storage.dart';
+import 'package:gyawun/services/lyrics_timing.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 class SettingsManager extends ChangeNotifier {
@@ -25,6 +26,7 @@ class SettingsManager extends ChangeNotifier {
   bool _skipSilence = false;
   bool _gaplessPlayback = true;
   int _crossfadeSeconds = 0;
+  int _lyricsOffsetMs = 0;
   Color? _accentColor;
   bool _amoledBlack = true;
   bool _dynamicColors = false;
@@ -61,6 +63,7 @@ class SettingsManager extends ChangeNotifier {
   bool get skipSilence => _skipSilence;
   bool get gaplessPlayback => _gaplessPlayback;
   int get crossfadeSeconds => _crossfadeSeconds;
+  int get lyricsOffsetMs => _lyricsOffsetMs;
 
   Color? get accentColor => _accentColor;
   bool get amoledBlack => _amoledBlack;
@@ -148,6 +151,9 @@ class SettingsManager extends ChangeNotifier {
     _gaplessPlayback = _box.get('GAPLESS_PLAYBACK', defaultValue: true);
     _crossfadeSeconds = normalizeCrossfadeSeconds(
       _box.get('CROSSFADE_SECONDS', defaultValue: 0),
+    );
+    _lyricsOffsetMs = normalizeLyricsOffsetMs(
+      _box.get('LYRICS_OFFSET_MS', defaultValue: 0),
     );
     _equalizerEnabled = _box.get('EQUALIZER_ENABLED', defaultValue: false);
     _loudnessEnabled = _box.get('LOUDNESS_ENABLED', defaultValue: false);
@@ -317,6 +323,13 @@ class SettingsManager extends ChangeNotifier {
     final seconds = normalizeCrossfadeSeconds(value);
     _box.put('CROSSFADE_SECONDS', seconds);
     _crossfadeSeconds = seconds;
+    notifyListeners();
+  }
+
+  set lyricsOffsetMs(int value) {
+    final offset = normalizeLyricsOffsetMs(value);
+    _box.put('LYRICS_OFFSET_MS', offset);
+    _lyricsOffsetMs = offset;
     notifyListeners();
   }
 

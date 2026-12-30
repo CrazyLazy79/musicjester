@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lyric/flutter_lyric.dart';
 import 'package:get_it/get_it.dart';
 import 'package:gyawun/services/lyrics.dart';
+import 'package:gyawun/services/lyrics_timing.dart';
 import 'package:gyawun/services/media_player.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:gyawun/services/settings_manager.dart';
+import 'package:gyawun/screens/player/widgets/lyrics_offset_control.dart';
 import 'package:loading_indicator_m3e/loading_indicator_m3e.dart';
 import 'package:provider/provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -34,21 +36,35 @@ class _LyricsBoxState extends State<LyricsBox> {
   late LyricController controller;
   Future<Map>? _fetchLyricsFuture;
   bool _lyricsLoaded = false;
+  int _offsetMs = 0;
+  int _requestId = 0;
+
+  SettingsManager? get _settings =>
+      GetIt.I.isRegistered<SettingsManager>() ? GetIt.I<SettingsManager>() : null;
 
   @override
   void initState() {
     super.initState();
-    controller = LyricController(progressSource: ProgressSource());
+    _offsetMs = _settings?.lyricsOffsetMs ?? 0;
+    controller = LyricController(
+      progressSource: ProgressSource(),
+      timeOffset: Duration(milliseconds: _offsetMs),
+    );
     _initFetchLyrics();
 
     _initWakelock();
   }
 
   void _initFetchLyrics() {
-    GetIt.I<MediaPlayer>().progressBarState.addListener(_progressListener);
+    final player = GetIt.I<MediaPlayer>();
+    player.progressBarState.removeListener(_progressListener);
+    controller.clear();
+    _requestId++;
 
-    if (GetIt.I<MediaPlayer>().progressBarState.value.total.inSeconds > 0) {
+    if (player.progressBarState.value.total.inSeconds > 0) {
       _fetchLyrics();
+    } else {
+      player.progressBarState.addListener(_progressListener);
     }
   }
 
@@ -83,39 +99,70 @@ class _LyricsBoxState extends State<LyricsBox> {
   }
 
   void _fetchLyrics() {
-    if (context.mounted) {
+    if (!mounted) return;
+    final settings = context.read<SettingsManager>();
+    final duration = GetIt.I<MediaPlayer>().progressBarState.value.total;
+    final requestId = ++_requestId;
+    final future = GetIt.I<Lyrics>().getLyrics(
+      videoId: widget.currentSong.id,
+      title: widget.currentSong.title,
+      artist: widget.currentSong.artist,
+      album: widget.currentSong.album,
+      durationInSeconds: duration.inSeconds,
+      translation: settings.translateLyrics ? settings.language['value'] : null,
+    );
+    setState(() {
+      _fetchLyricsFuture = future;
+      _lyricsLoaded = false;
+    });
+    controller.clear();
+    future
+        .then((lyrics) {
+          if (!mounted || requestId != _requestId) return;
+          _loadSyncedLyrics(lyrics);
+          _lyricsLoaded =
+              lyrics['syncedLyrics'] != null || lyrics['plainLyrics'] != null;
+          _updateWakelock();
+        })
+        .catchError((_) {
+          if (!mounted || requestId != _requestId) return;
+          controller.clear();
+          _lyricsLoaded = false;
+          _updateWakelock();
+        });
+  }
+
+  void _loadSyncedLyrics(Map lyrics) {
+    final synced = lyrics['syncedLyrics'];
+    if (synced is! String || synced.trim().isEmpty) {
+      controller.clear();
+      return;
+    }
+    final translation = lyrics['transLyrics'];
+    controller.load(
+      synced,
+      translation: translation is String && translation.trim().isNotEmpty
+          ? translation
+          : null,
+    );
+  }
+
+  void _setOffset(int value) {
+    final offset = normalizeLyricsOffsetMs(value);
+    _settings?.lyricsOffsetMs = offset;
+    if (mounted) {
       setState(() {
-        _fetchLyricsFuture = GetIt.I<Lyrics>().getLyrics(
-          videoId: widget.currentSong.id,
-          title: widget.currentSong.title,
-          artist: widget.currentSong.artist,
-          album: widget.currentSong.album,
-          durationInSeconds:
-              GetIt.I<MediaPlayer>().progressBarState.value.total.inSeconds,
-          translation: context.read<SettingsManager>().translateLyrics
-              ? context.read<SettingsManager>().language['value']
-              : null,
-        );
-        _lyricsLoaded = false;
-        _fetchLyricsFuture!
-            .then((lyrics) {
-              _lyricsLoaded =
-                  lyrics['syncedLyrics'] != null ||
-                  lyrics['plainLyrics'] != null;
-              _updateWakelock();
-            })
-            .catchError((_) {
-              _lyricsLoaded = false;
-              _updateWakelock();
-            });
+        _offsetMs = offset;
       });
     }
+    controller.timeOffset = Duration(milliseconds: offset);
   }
 
   @override
   void dispose() {
     GetIt.I<MediaPlayer>().progressBarState.removeListener(_progressListener);
     GetIt.I<MediaPlayer>().buttonState.removeListener(_updateWakelock);
+    controller.dispose();
     WakelockPlus.disable();
     super.dispose();
   }
@@ -139,33 +186,31 @@ class _LyricsBoxState extends State<LyricsBox> {
                         if (snapshot.data!['success'] == false) {
                           return const Text('No Lyrics');
                         }
-                        Map lyrics = snapshot.data!;
-                        controller.load(
-                          lyrics['syncedLyrics'],
-                          translation: lyrics['transLyrics'],
-                        );
-                        return ValueListenableBuilder(
-                          valueListenable:
-                              GetIt.I<MediaPlayer>().progressBarState,
-                          builder: (context, progress, child) {
-                            try {
-                              return LyricView(
-                                controller: controller,
-                                preset: LyricPresets.appleMusic,
-                              );
-                            } catch (e) {
-                              debugPrint("Error parsing lyrics: $e");
-                              return SingleChildScrollView(
-                                child: Center(
-                                  child: Text(
-                                    lyrics['plainLyrics'] ?? "No Lyrics",
-
-                                    textAlign: TextAlign.center,
-                                  ),
+                        final lyrics = snapshot.data!;
+                        if (controller.document != null) {
+                          return Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Expanded(
+                                child: LyricView(
+                                  controller: controller,
+                                  preset: syncedLyricsPreset,
                                 ),
-                              );
-                            }
-                          },
+                              ),
+                              LyricsOffsetControl(
+                                offsetMs: _offsetMs,
+                                onChanged: _setOffset,
+                              ),
+                            ],
+                          );
+                        }
+                        return SingleChildScrollView(
+                          child: Center(
+                            child: Text(
+                              lyrics['plainLyrics'] ?? "No Lyrics",
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
                         );
                       }
                       if (snapshot.hasError) {
