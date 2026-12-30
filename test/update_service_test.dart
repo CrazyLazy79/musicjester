@@ -27,6 +27,7 @@ void main() {
       String? deb,
       String? flatpak,
       String? windows,
+      String? windowsSetup,
     }) => {
           'tag_name': tag,
           'name': 'Music Jester $tag',
@@ -48,6 +49,11 @@ void main() {
               {
                 'name': windows,
                 'browser_download_url': 'https://example.com/$windows',
+              },
+            if (windowsSetup != null)
+              {
+                'name': windowsSetup,
+                'browser_download_url': 'https://example.com/$windowsSetup',
               },
           ],
         };
@@ -106,6 +112,30 @@ void main() {
       expect(
         windows!.downloadUrl,
         'https://example.com/music-jester-windows-x64.zip',
+      );
+    });
+
+    test('picks the Windows setup exe over the ZIP', () {
+      final body = jsonEncode([
+        release(
+          'v2.0.18-jester9',
+          apk: 'music-jester-v2.0.18-jester9-arm64-v8a.apk',
+          deb: 'music-jester_2.0.18-jester9_amd64.deb',
+          flatpak: 'music-jester-v2.0.18-jester9-x86_64.flatpak',
+          windows: 'music-jester-v2.0.18-jester9-windows-x64.zip',
+          windowsSetup: 'music-jester-v2.0.18-jester9-windows-x64-setup.exe',
+        ),
+      ]);
+      final windows = UpdateService.parseUpdateRelease(
+        body,
+        currentVersion: '2.0.18-jester8',
+        android: false,
+        linux: false,
+        windows: true,
+      );
+      expect(
+        windows!.downloadUrl,
+        'https://example.com/music-jester-v2.0.18-jester9-windows-x64-setup.exe',
       );
     });
 

@@ -88,6 +88,7 @@ class UpdateService {
     final assets = latest['assets'];
     String? downloadUrl;
     if (assets is List) {
+      String? windowsZipUrl;
       for (final asset in assets) {
         if (asset is! Map) continue;
         final name = asset['name']?.toString().toLowerCase() ?? '';
@@ -97,13 +98,18 @@ class UpdateService {
             ? name.endsWith('.flatpak')
             : linux
             ? name.endsWith('.deb')
-            : windows && name.endsWith('-windows-x64.zip');
+            : windows && name.endsWith('-windows-x64-setup.exe');
         if (isMatch) {
           downloadUrl = asset['browser_download_url']?.toString();
           if (downloadUrl != null && downloadUrl.isNotEmpty) break;
           downloadUrl = null;
+        } else if (windows && name.endsWith('-windows-x64.zip')) {
+          // Releases before the installer only have the portable ZIP.
+          final zipUrl = asset['browser_download_url']?.toString();
+          if (zipUrl != null && zipUrl.isNotEmpty) windowsZipUrl ??= zipUrl;
         }
       }
+      downloadUrl ??= windowsZipUrl;
     }
     downloadUrl ??= latest['html_url']?.toString();
     if (downloadUrl == null || downloadUrl.isEmpty) return null;

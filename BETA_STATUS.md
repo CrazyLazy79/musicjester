@@ -8,7 +8,7 @@ Music Jester is in beta. Some features may not work or may change. Keep a backup
 ## Fixed
 
 - **MPV queue errors (Linux):** big queues no longer fill the log with `playlist-move` errors. The app adds all queue songs first, then moves them only when needed. Tested with a 126-song queue: 0 errors.
-- **Update check:** Settings > About > Check for updates compares the app version with the latest GitHub release. It shows the right file for your platform (`.apk` for Android, `.deb` or `.flatpak` for Linux, `.zip` for Windows).
+- **Update check:** Settings > About > Check for updates compares the app version with the latest GitHub release. It shows the right file for your platform (`.apk` for Android, `.deb` or `.flatpak` for Linux, `.exe` installer for Windows, with the portable `.zip` as a fallback for releases that have no installer).
 - **Check for problems:** Settings > About > Check for problems tests four things: network, stream server, storage and settings write. Each line shows PASS or FAIL. The Copy button copies the results to share in a bug report.
 - **Desktop shortcuts:** Space plays or pauses. Left and Right arrows go to the previous or next song. `/` opens Search and puts the cursor in the search box.
 - **Offline and light theme:** checked live on Linux. Offline Home now shows a friendly error and a Retry button. Light theme screens show good contrast.
