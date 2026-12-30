@@ -223,6 +223,8 @@ class LibraryHealthService {
       if (path.trim().isNotEmpty && missingLocalPaths.contains(path.trim())) {
         continue;
       }
+      // The file may be back before the local folder is scanned again.
+      if (path.trim().isNotEmpty && await exists(path)) continue;
       missingLocalFiles.add(
         MissingLocalFile(song: song, path: path, isCached: true),
       );

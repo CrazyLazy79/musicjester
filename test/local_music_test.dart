@@ -243,6 +243,12 @@ void main() {
       expect(service.missingSongs.single['title'], 'Cached Song');
       expect(File(artPath).existsSync(), true);
 
+      // Another scan while the file is still missing keeps the cached song
+      // and its cover art.
+      expect(await service.scanFolder(musicDir.path), 0);
+      expect(service.missingSongs.single['title'], 'Cached Song');
+      expect(File(artPath).existsSync(), true);
+
       final restored = await writeFile('gone.mp3', 'one');
       await restored.setLastModified(savedStat.modified);
       expect(await service.scanFolder(musicDir.path), 1);

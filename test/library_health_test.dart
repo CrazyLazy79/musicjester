@@ -135,6 +135,23 @@ void main() {
     expect(report.isHealthy, false);
   });
 
+  test(
+    'does not report a cached missing local song when its file is back',
+    () async {
+      final service = LibraryHealthService(
+        localSongs: const [],
+        missingLocalSongs: [localSong('back', 'Back Again', '/music/back.mp3')],
+        downloads: const [],
+        playlists: const {},
+        fileExists: (path) async => true,
+      );
+
+      final report = await service.check();
+      expect(report.missingLocalFiles, isEmpty);
+      expect(report.isHealthy, true);
+    },
+  );
+
   test('groups duplicate local and downloaded songs', () async {
     final service = LibraryHealthService(
       localSongs: [

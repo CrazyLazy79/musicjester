@@ -233,6 +233,7 @@ class LocalMusicService extends ChangeNotifier {
         if (stat == null && old != null && old['song'] is Map) {
           // The file is listed but cannot be read for a moment. Keep its data.
           nextIndex[key] = Map<String, dynamic>.from(old);
+          nextMissing.remove(key);
           songs.add(Map<String, dynamic>.from(old['song'] as Map));
           continue;
         }
@@ -246,6 +247,21 @@ class LocalMusicService extends ChangeNotifier {
           continue;
         }
         final cachedMissing = previousMissing[key];
+        if (stat == null &&
+            cachedMissing != null &&
+            cachedMissing['song'] is Map) {
+          // The returning file cannot be read for a moment. Keep its cached
+          // data and cover art instead of reading its tags again.
+          final song = Map<String, dynamic>.from(cachedMissing['song'] as Map);
+          nextIndex[key] = <String, dynamic>{
+            'modifiedMs': cachedMissing['modifiedMs'] ?? 0,
+            'size': cachedMissing['size'] ?? 0,
+            'song': song,
+          };
+          nextMissing.remove(key);
+          songs.add(song);
+          continue;
+        }
         if (stat != null &&
             cachedMissing != null &&
             _entryMatches(cachedMissing, modifiedMs, size) &&
