@@ -17,7 +17,8 @@ enum OnlineSource {
   openverse('Openverse', 'Creative Commons audio'),
   archive('Internet Archive', 'Live concerts and public recordings'),
   deezer('Deezer 30s', 'Short previews only'),
-  ccmixter('ccMixter', 'Remixes and samples under Creative Commons');
+  ccmixter('ccMixter', 'Remixes and samples under Creative Commons'),
+  jamendo('Jamendo', 'Free music from independent artists');
 
   final String label;
   final String note;
@@ -80,15 +81,23 @@ class OnlineMusicService {
     this.archiveBaseUrl = 'https://archive.org',
     this.deezerBaseUrl = 'https://api.deezer.com',
     this.ccmixterBaseUrl = 'https://ccmixter.org',
-  }) : _client = client ?? http.Client();
+    this.jamendoBaseUrl = 'https://api.jamendo.com',
+    String? Function()? jamendoClientId,
+  }) : _client = client ?? http.Client(),
+       _jamendoClientId = jamendoClientId ?? (() => null);
 
   final http.Client _client;
+  final String? Function() _jamendoClientId;
   final Duration timeout;
   final String audiusBaseUrl;
   final String openverseBaseUrl;
   final String archiveBaseUrl;
   final String deezerBaseUrl;
   final String ccmixterBaseUrl;
+  final String jamendoBaseUrl;
+
+  /// True when the user has saved a Jamendo client ID.
+  bool get hasJamendoKey => (_jamendoClientId()?.trim().isNotEmpty ?? false);
 
   static const int resultLimit = 25;
   static const Map<String, String> headers = {
@@ -98,6 +107,11 @@ class OnlineMusicService {
   Future<List<OnlineTrack>> search(OnlineSource source, String query) async {
     final text = query.trim();
     if (text.isEmpty) return const [];
+    if (source == OnlineSource.jamendo && !hasJamendoKey) {
+      throw const OnlineMusicException(
+        'Add your free Jamendo client ID first.',
+      );
+    }
     try {
       switch (source) {
         case OnlineSource.audius:
@@ -110,7 +124,11 @@ class OnlineMusicService {
           return await _searchDeezer(text);
         case OnlineSource.ccmixter:
           return await _searchCcmixter(text);
+        case OnlineSource.jamendo:
+          return await _searchJamendo(text);
       }
+    } on OnlineMusicException {
+      rethrow;
     } catch (_) {
       throw OnlineMusicException(
         'Could not load ${source.label}. Check your connection.',
@@ -259,6 +277,43 @@ class OnlineMusicService {
         durationSeconds: info is Map
             ? _parseDuration(info['ps']?.toString())
             : null,
+      );
+    });
+  }
+
+  Future<List<OnlineTrack>> _searchJamendo(String query) async {
+    final key = _jamendoClientId()?.trim() ?? '';
+    final json = await _getJson(
+      Uri.parse('$jamendoBaseUrl/v3.0/tracks/'),
+      {
+        'client_id': key,
+        'format': 'json',
+        'limit': '$resultLimit',
+        'search': query,
+        'audioformat': 'mp32',
+        'include': 'musicinfo',
+      },
+    );
+    final headers = json['headers'];
+    if (headers is Map &&
+        headers['status'] != null &&
+        headers['status'] != 'success') {
+      throw const OnlineMusicException(
+        'Jamendo did not accept the request. Check your client ID.',
+      );
+    }
+    return _parseList(json['results'], (item) {
+      final url = item['audio']?.toString();
+      if (url == null || url.isEmpty) return null;
+      return OnlineTrack(
+        source: OnlineSource.jamendo,
+        id: item['id']?.toString() ?? '',
+        title: item['name']?.toString() ?? 'Unknown title',
+        artist: item['artist_name']?.toString() ?? '',
+        album: item['album_name']?.toString() ?? '',
+        thumbnail: item['image']?.toString(),
+        durationSeconds: _intValue(item['duration']),
+        streamUrl: url,
       );
     });
   }

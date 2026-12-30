@@ -41,6 +41,7 @@ class SettingsManager extends ChangeNotifier {
   String? _lastFmApiSecret;
   String? _lastFmSessionKey;
   String? _lastFmUsername;
+  String? _jamendoClientId;
   String _appFolder = FileStorage.defaultPath;
   List<String> _recentFolders = [];
 
@@ -81,6 +82,7 @@ class SettingsManager extends ChangeNotifier {
   String? get lastFmApiSecret => _lastFmApiSecret;
   String? get lastFmSessionKey => _lastFmSessionKey;
   String? get lastFmUsername => _lastFmUsername;
+  String? get jamendoClientId => _jamendoClientId;
   bool get lastFmConnected =>
       (_lastFmSessionKey?.isNotEmpty ?? false) &&
       (_lastFmApiKey?.isNotEmpty ?? false) &&
@@ -96,6 +98,7 @@ class SettingsManager extends ChangeNotifier {
     'LASTFM_API_SECRET',
     'LASTFM_SESSION_KEY',
     'LASTFM_USERNAME',
+    'JAMENDO_CLIENT_ID',
   };
 
   Map<String, dynamic> get settingsForBackup {
@@ -153,6 +156,7 @@ class SettingsManager extends ChangeNotifier {
     _lastFmApiSecret = _box.get('LASTFM_API_SECRET');
     _lastFmSessionKey = _box.get('LASTFM_SESSION_KEY');
     _lastFmUsername = _box.get('LASTFM_USERNAME');
+    _jamendoClientId = _box.get('JAMENDO_CLIENT_ID');
     _appFolder = _box.get('APP_FOLDER', defaultValue: FileStorage.defaultPath);
     final recent = _box.get('RECENT_FOLDERS');
     _recentFolders = recent is List
@@ -224,6 +228,15 @@ class SettingsManager extends ChangeNotifier {
   set clientVersion(String? value) {
     _box.put('YT_CLIENT_VERSION', value);
     _clientVersion = value;
+    notifyListeners();
+  }
+
+  /// Free Jamendo client ID. Null or empty means Jamendo is not set up.
+  set jamendoClientId(String? value) {
+    final trimmed = value?.trim();
+    final clean = (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+    _box.put('JAMENDO_CLIENT_ID', clean);
+    _jamendoClientId = clean;
     notifyListeners();
   }
 

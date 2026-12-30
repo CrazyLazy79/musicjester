@@ -74,6 +74,18 @@ Future<String> _deviceSummary() async {
       return '${info.productName} ${info.displayVersion}'.trim();
     }
     if (Platform.isLinux) {
+      if (Platform.environment['FLATPAK_ID'] != null) {
+        // Inside Flatpak, /etc/os-release describes the runtime. The host
+        // distro name is at /run/host/os-release.
+        try {
+          final host = hostOsPrettyName(
+            File('/run/host/os-release').readAsStringSync(),
+          );
+          if (host != null) return host;
+        } catch (_) {
+          // Use linuxInfo below.
+        }
+      }
       final info = await plugin.linuxInfo;
       if (info.prettyName.isNotEmpty) return info.prettyName;
     }
@@ -81,4 +93,21 @@ Future<String> _deviceSummary() async {
     // Use the plain OS version below.
   }
   return Platform.operatingSystemVersion;
+}
+
+/// Reads the PRETTY_NAME value from an os-release file. Returns null when it
+/// is missing or empty.
+String? hostOsPrettyName(String content) {
+  for (final line in content.split('\n')) {
+    final trimmed = line.trim();
+    if (!trimmed.startsWith('PRETTY_NAME=')) continue;
+    var value = trimmed.substring('PRETTY_NAME='.length).trim();
+    if (value.length >= 2 &&
+        (value.startsWith('"') || value.startsWith("'")) &&
+        value.endsWith(value[0])) {
+      value = value.substring(1, value.length - 1);
+    }
+    return value.isEmpty ? null : value;
+  }
+  return null;
 }

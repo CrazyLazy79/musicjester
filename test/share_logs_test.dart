@@ -5,15 +5,15 @@ void main() {
   group('buildShareLogs', () {
     test('includes the app version, device info and log lines', () {
       final text = buildShareLogs(
-        version: '2.0.18-jester7',
-        buildNumber: '2226',
+        version: '2.0.18-jester8',
+        buildNumber: '2227',
         platform: 'android',
         device: 'Google Pixel 8, Android 15 (SDK 35)',
         osVersion: 'Android 15',
         log: '2026-12-30 [playback] first\n2026-12-30 [playback] second\n',
       );
-      expect(text, contains('Music Jester 2.0.18-jester7'));
-      expect(text, contains('Build: 2226'));
+      expect(text, contains('Music Jester 2.0.18-jester8'));
+      expect(text, contains('Build: 2227'));
       expect(text, contains('Platform: android'));
       expect(text, contains('Device: Google Pixel 8, Android 15 (SDK 35)'));
       expect(text, contains('OS: Android 15'));
@@ -28,7 +28,7 @@ void main() {
         version: '1.0',
         buildNumber: '',
         platform: 'linux',
-        device: 'Linux Mint 22',
+        device: 'Linux Mint 27',
         osVersion: 'Linux 6.8',
         log: log,
         maxLines: 3,
@@ -50,6 +50,24 @@ void main() {
         log: '\n  \n',
       );
       expect(text, contains('Recent log lines: none'));
+    });
+  });
+
+  group('hostOsPrettyName', () {
+    test('reads a quoted PRETTY_NAME', () {
+      const content =
+          'NAME="Linux Mint"\nPRETTY_NAME="Linux Mint 27"\nID=linuxmint\n';
+      expect(hostOsPrettyName(content), 'Linux Mint 27');
+    });
+
+    test('reads a plain PRETTY_NAME', () {
+      const content = 'NAME="Arch Linux"\nPRETTY_NAME=Arch Linux\n';
+      expect(hostOsPrettyName(content), 'Arch Linux');
+    });
+
+    test('returns null when PRETTY_NAME is missing or empty', () {
+      expect(hostOsPrettyName('NAME="Linux"\n'), isNull);
+      expect(hostOsPrettyName('PRETTY_NAME=""\n'), isNull);
     });
   });
 }

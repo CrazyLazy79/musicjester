@@ -4,6 +4,7 @@ import 'package:get_it/get_it.dart';
 import 'package:gyawun/core/widgets/genre_chip_row.dart';
 import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/services/online_music_service.dart';
+import 'package:gyawun/services/settings_manager.dart';
 import 'package:gyawun/utils/adaptive_widgets/adaptive_widgets.dart';
 
 class OnlineMusicPage extends StatefulWidget {
@@ -41,6 +42,14 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
   Future<void> _search() async {
     final query = _controller.text.trim();
     if (query.isEmpty) return;
+    if (_source == OnlineSource.jamendo && !_service.hasJamendoKey) {
+      setState(() {
+        _tracks = const [];
+        _error = null;
+        _loading = false;
+      });
+      return;
+    }
     final request = ++_requestId;
     setState(() {
       _loading = true;
@@ -162,7 +171,82 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
     );
   }
 
+  Future<void> _editJamendoKey() async {
+    final saved = GetIt.I.isRegistered<SettingsManager>()
+        ? GetIt.I<SettingsManager>().jamendoClientId
+        : null;
+    final controller = TextEditingController(text: saved ?? '');
+    final value = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Jamendo client ID'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Create a free client ID at devportal.jamendo.com, then paste '
+              'it here.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: 'Client ID'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (value == null || !mounted) return;
+    if (GetIt.I.isRegistered<SettingsManager>()) {
+      GetIt.I<SettingsManager>().jamendoClientId = value;
+    }
+    if (!mounted) return;
+    setState(() {});
+    await _search();
+  }
+
+  Widget _buildJamendoKey() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.key, size: 56),
+            const SizedBox(height: 12),
+            const Text(
+              'Jamendo needs a free client ID. Create one at '
+              'devportal.jamendo.com, then add it here.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: _editJamendoKey,
+              child: const Text('Add client ID'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildBody() {
+    if (_source == OnlineSource.jamendo && !_service.hasJamendoKey) {
+      return _buildJamendoKey();
+    }
     if (_loading) {
       return const Center(child: AdaptiveProgressRing());
     }

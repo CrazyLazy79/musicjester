@@ -109,6 +109,71 @@ void main() {
       );
     });
 
+    test('offers jester8 files to jester4 and jester7 users', () {
+      final body = jsonEncode([
+        release(
+          'v2.0.18-jester8',
+          apk: 'music-jester-v2.0.18-jester8-arm64-v8a.apk',
+          deb: 'music-jester_2.0.18-jester8_amd64.deb',
+          flatpak: 'music-jester-v2.0.18-jester8-x86_64.flatpak',
+          windows: 'music-jester-v2.0.18-jester8-windows-x64.zip',
+        ),
+        release(
+          'v2.0.18-jester7',
+          apk: 'music-jester-v2.0.18-jester7-arm64-v8a.apk',
+        ),
+      ]);
+      for (final old in ['2.0.18-jester4', '2.0.18-jester7']) {
+        expect(
+          UpdateService.parseUpdateRelease(
+            body,
+            currentVersion: old,
+            android: true,
+            linux: false,
+          )!.downloadUrl,
+          endsWith('arm64-v8a.apk'),
+        );
+        expect(
+          UpdateService.parseUpdateRelease(
+            body,
+            currentVersion: old,
+            android: false,
+            linux: true,
+          )!.downloadUrl,
+          endsWith('amd64.deb'),
+        );
+        expect(
+          UpdateService.parseUpdateRelease(
+            body,
+            currentVersion: old,
+            android: false,
+            linux: true,
+            flatpak: true,
+          )!.downloadUrl,
+          endsWith('x86_64.flatpak'),
+        );
+        expect(
+          UpdateService.parseUpdateRelease(
+            body,
+            currentVersion: old,
+            android: false,
+            linux: false,
+            windows: true,
+          )!.downloadUrl,
+          endsWith('windows-x64.zip'),
+        );
+      }
+      expect(
+        UpdateService.parseUpdateRelease(
+          body,
+          currentVersion: '2.0.18-jester8',
+          android: true,
+          linux: true,
+        ),
+        isNull,
+      );
+    });
+
     test('returns null when current version is latest', () {
       final body = jsonEncode([release('v2.0.18-jester5')]);
       final result = UpdateService.parseUpdateRelease(

@@ -138,8 +138,17 @@ package and adds `vlc` as a dependency.
 - `flatpak/pubspec-sources.json` holds all pub packages from `pubspec.lock` and the Flutter tool's `flutter_tools/pubspec.lock` for offline builds.
 - After a dependency change, run `python3 tool/update_flatpak_sources.py`. It rebuilds `pubspec-sources.json` and updates the mimalloc and audiotags URL and SHA-256 in the manifest from the plugin files in the pub cache. Add `--check` to test without writing. It needs PyYAML and the Flutter SDK (`FLUTTER_ROOT` or `flutter` on `PATH`).
 - The Flatpak app ID is `app.musicjester.MusicJester`. The Linux app (`linux/CMakeLists.txt`) uses the same ID, so the window matches the desktop file (`StartupWMClass`). The Debian package and command are still `music-jester`.
-- This manifest uses a local folder source (`type: dir`, `path: ..`). Flathub needs a `git` source for the app module instead; swap that source before a Flathub submission.
+- This manifest uses a local folder source (`type: dir`, `path: ..`). Flathub needs a `git` source for the app module instead.
+- Flathub submission: run `python3 tool/prepare_flathub.py` after you push the release tag. It writes `dist/flathub/` with a manifest that uses the git tag and commit, plus the metainfo, desktop file, Flutter SDK json, `pubspec-sources.json` and `shared-modules`. Copy that folder into a branch of your `flathub/flathub` fork and open a pull request. Run the script again for each release.
 - The script needs `flatpak-builder` or `org.flatpak.Builder`. It clears `repo/` and writes `dist/music-jester-v<version>-x86_64.flatpak`.
+
+## Linux smoke test
+
+```sh
+bash tool/smoke_linux.sh
+```
+
+`tool/smoke_linux.sh` starts the built Linux app under a virtual display (`Xvfb :98`, no window is shown), waits until the log says `Generic streaming server started`, and then stops the app. It needs the release bundle (`flutter build linux --release`) or a path to an installed binary. The Quality Check workflow runs it in the `linux-smoke` job.
 
 ## Windows build
 
@@ -153,6 +162,8 @@ bash tool/build_windows.sh
 - CI builds it on `windows-latest` and adds `music-jester-v<version>-windows-x64.zip` to each release.
 
 ## Music sources, radio and remote servers
+
+- Jamendo is a free music source in the Free Music page. It needs a free client ID from <https://devportal.jamendo.com>. The user adds it in the Free Music page when Jamendo is selected. The ID is saved in the app settings and is not included in backups.
 
 - Local Music scans a chosen folder, reads tags and cover art, and filters
   songs with the search box. Cover images are stored in

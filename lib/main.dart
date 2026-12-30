@@ -119,7 +119,9 @@ void main() async {
   GetIt.I.registerSingleton<RemoteMusicService>(
     await RemoteMusicService.create(),
   );
-  GetIt.I.registerSingleton<OnlineMusicService>(OnlineMusicService());
+  GetIt.I.registerSingleton<OnlineMusicService>(
+    OnlineMusicService(jamendoClientId: () => settingsManager.jamendoClientId),
+  );
   GetIt.I.registerSingleton<PlaylistImportService>(PlaylistImportService());
   GetIt.I.registerSingleton<LastFmService>(await LastFmService.create());
 

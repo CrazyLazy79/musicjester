@@ -170,4 +170,59 @@ void main() {
     expect(tracks.single.streamUrl, 'https://ccmixter.org/a.mp3');
     expect(tracks.single.durationSeconds, 153);
   });
+
+  test('asks for a Jamendo client ID when it is not set', () async {
+    final service = serviceWith((uri) => throw StateError('no request'));
+    expect(service.hasJamendoKey, false);
+    await expectLater(
+      service.search(OnlineSource.jamendo, 'rock'),
+      throwsA(
+        isA<OnlineMusicException>().having(
+          (e) => e.message,
+          'message',
+          contains('Jamendo client ID'),
+        ),
+      ),
+    );
+  });
+
+  test('searches Jamendo with the saved client ID', () async {
+    final service = OnlineMusicService(
+      jamendoClientId: () => ' test-key ',
+      client: MockClient((request) async {
+        final uri = request.url;
+        expect(uri.host, 'api.jamendo.com');
+        expect(uri.path, '/v3.0/tracks/');
+        expect(uri.queryParameters['client_id'], 'test-key');
+        expect(uri.queryParameters['search'], 'rock');
+        expect(uri.queryParameters['audioformat'], 'mp32');
+        return http.Response(
+          jsonEncode({
+            'headers': {'status': 'success', 'code': 0},
+            'results': [
+              {
+                'id': '77',
+                'name': 'Free Rock',
+                'artist_name': 'Indie Band',
+                'album_name': 'Open Tape',
+                'duration': 201,
+                'image': 'https://img.test/j.jpg',
+                'audio': 'https://audio.test/j.mp3',
+              },
+            ],
+          }),
+          200,
+        );
+      }),
+    );
+    expect(service.hasJamendoKey, true);
+    final tracks = await service.search(OnlineSource.jamendo, 'rock');
+    expect(tracks.single.source, OnlineSource.jamendo);
+    expect(tracks.single.title, 'Free Rock');
+    expect(tracks.single.artist, 'Indie Band');
+    expect(tracks.single.album, 'Open Tape');
+    expect(tracks.single.durationSeconds, 201);
+    expect(tracks.single.streamUrl, 'https://audio.test/j.mp3');
+    expect(tracks.single.toSong()['videoId'], 'online:jamendo:77');
+  });
 }
