@@ -83,12 +83,12 @@ These screenshots come from the Linux build, so Android may look a little differ
 
 See [INSTALL.md](INSTALL.md) for the Android APK and the Linux Debian package. The built releases and their SHA-256 hashes are in the project folder and in [INSTALL.md](INSTALL.md).
 
-Direct downloads for the latest release ([v2.0.18-jester7](https://github.com/CrazyLazy79/musicjester/releases/tag/v2.0.18-jester7)):
-- [Android APK (arm64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester7/music-jester-v2.0.18-jester7-arm64-v8a.apk)
-- [Linux Debian package (amd64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester7/music-jester_2.0.18-jester7_amd64.deb)
-- [Linux Flatpak bundle (x86_64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester7/music-jester-v2.0.18-jester7-x86_64.flatpak)
-- [Windows 64-bit ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester7/music-jester-v2.0.18-jester7-windows-x64.zip)
-- [Source archive](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester7/music-jester-source-2.0.18-jester7.tar.gz)
+Direct downloads for the latest release ([v2.0.18-jester8](https://github.com/CrazyLazy79/musicjester/releases/tag/v2.0.18-jester8)):
+- [Android APK (arm64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester-v2.0.18-jester8-arm64-v8a.apk)
+- [Linux Debian package (amd64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester_2.0.18-jester8_amd64.deb)
+- [Linux Flatpak bundle (x86_64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester-v2.0.18-jester8-x86_64.flatpak)
+- [Windows 64-bit ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester-v2.0.18-jester8-windows-x64.zip)
+- [Source archive](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester-source-2.0.18-jester8.tar.gz)
 - [All releases](https://github.com/CrazyLazy79/musicjester/releases)
 
 ## 🛠️ Building from Source

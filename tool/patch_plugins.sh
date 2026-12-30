@@ -80,7 +80,14 @@ patch(
     ],
 )
 
-for path in glob.glob(str(pub / "git/receive_sharing_intent-*/android/build.gradle")):
+def glob_targets(pattern):
+    paths = sorted(glob.glob(str(pub / pattern)))
+    if not paths:
+        raise SystemExit(f"patch target missing: {pub / pattern}")
+    return paths
+
+
+for path in glob_targets("git/receive_sharing_intent-*/android/build.gradle"):
     patch(
         path,
         [
@@ -103,16 +110,16 @@ patch(
 
 # The local YouTube stream server can take longer than 5 seconds to resolve
 # the first request. Give mpv more time before it gives up.
-for path in glob.glob(
-    str(pub / "hosted/pub.dev/media_kit-*/lib/src/player/native/player/real.dart")
+for path in glob_targets(
+    "hosted/pub.dev/media_kit-*/lib/src/player/native/player/real.dart"
 ):
     patch(path, [("'network-timeout': '5'", "'network-timeout': '30'")])
 
 # just_audio_media_kit adds each queue item and moves it with an index that is
 # one past the end. mpv rejects every move and fills the log with errors. Add
 # all new items first, then move them only when inserting before the end.
-for path in glob.glob(
-    str(pub / "hosted/pub.dev/just_audio_media_kit-*/lib/mediakit_player.dart")
+for path in glob_targets(
+    "hosted/pub.dev/just_audio_media_kit-*/lib/mediakit_player.dart"
 ):
     patch(
         path,

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Regenerate Flatpak dependency files after a dependency update.
 
-Run this after you change pubspec.yaml, the Flutter SDK version, or upgrade a
-plugin that downloads a prebuilt library:
+Run this after you change pubspec.yaml, add a new Flutter tool dependency, or
+upgrade a plugin that downloads a prebuilt library:
 
     python3 tool/update_flatpak_sources.py
 
@@ -53,6 +53,10 @@ def flutter_root():
 def pub_cache():
     if os.environ.get("PUB_CACHE"):
         return pathlib.Path(os.environ["PUB_CACHE"])
+    if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
+        cache = pathlib.Path(os.environ["LOCALAPPDATA"]) / "Pub" / "Cache"
+        if cache.is_dir():
+            return cache
     return pathlib.Path.home() / ".pub-cache"
 
 

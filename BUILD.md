@@ -137,7 +137,8 @@ package and adds `vlc` as a dependency.
 - Flathub has no Flutter SDK extension, so the Flutter SDK is a pinned module that uses the `org.freedesktop.Sdk.Extension.llvm22` extension for clang.
 - `flatpak/pubspec-sources.json` holds all pub packages from `pubspec.lock` and the Flutter tool's `flutter_tools/pubspec.lock` for offline builds.
 - After a dependency change, run `python3 tool/update_flatpak_sources.py`. It rebuilds `pubspec-sources.json` and updates the mimalloc and audiotags URL and SHA-256 in the manifest from the plugin files in the pub cache. Add `--check` to test without writing. It needs PyYAML and the Flutter SDK (`FLUTTER_ROOT` or `flutter` on `PATH`).
-- The Flatpak app ID is `app.musicjester.MusicJester`, the same as the Linux package name and the desktop file.
+- The Flatpak app ID is `app.musicjester.MusicJester`. The Linux app (`linux/CMakeLists.txt`) uses the same ID, so the window matches the desktop file (`StartupWMClass`). The Debian package and command are still `music-jester`.
+- This manifest uses a local folder source (`type: dir`, `path: ..`). Flathub needs a `git` source for the app module instead; swap that source before a Flathub submission.
 - The script needs `flatpak-builder` or `org.flatpak.Builder`. It clears `repo/` and writes `dist/music-jester-v<version>-x86_64.flatpak`.
 
 ## Windows build

@@ -5,10 +5,10 @@
 
 ## Linux Mint (64-bit)
 
-[Download the Debian package](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester_2.0.18-jester7_amd64.deb) and install it:
+[Download the Debian package](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester_2.0.18-jester8_amd64.deb) and install it:
 
 ```sh
-sudo apt install ./music-jester_2.0.18-jester7_amd64.deb
+sudo apt install ./music-jester_2.0.18-jester8_amd64.deb
 ```
 
 Start it from the application menu or with:
@@ -62,7 +62,7 @@ adb install music-jester-v2.0.18-jester8-arm64-v8a.apk
 ```
 
 - Package ID: `app.musicjester`
-- Version: `2.0.18-jester7` (`2226`)
+- Version: `2.0.18-jester8` (`2227`)
 - App label: `Music Jester`
 - Minimum Android: 7.0 (API 24)
 - It has no broad storage permissions.

@@ -17,7 +17,11 @@ for dir in "$PUB"/hosted/pub.dev/audiotags-*; do
     AUDIOTAGS_DIR="$dir/windows"
   fi
 done
-if [ -n "$AUDIOTAGS_DIR" ] && [ ! -f "$AUDIOTAGS_DIR/audiotags.dll" ]; then
+if [ -z "$AUDIOTAGS_DIR" ]; then
+  echo "audiotags plugin not found in $PUB/hosted/pub.dev" >&2
+  exit 1
+fi
+if [ ! -f "$AUDIOTAGS_DIR/audiotags.dll" ]; then
   VERSION="$(sed -n 's/^set(Version "\(.*\)")$/\1/p' "$AUDIOTAGS_DIR/CMakeLists.txt")"
   if [ -z "$VERSION" ]; then
     echo "Could not read the audiotags version from $AUDIOTAGS_DIR/CMakeLists.txt" >&2
