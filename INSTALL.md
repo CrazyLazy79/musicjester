@@ -21,7 +21,7 @@ VLC is installed as a dependency. To listen in VLC, open a song menu or the
 full player page and select **Play in VLC**. The app's own player also works.
 
 Debian package SHA-256:
-`edf665b210ff66416487659dd471a709d25786536cd2eb0530fbdcff2ea0436c`
+`d33649e61a9baae7e4de3e5560ac114acdc587f757df34c4746e272b6bdca876`
 
 To remove it:
 
@@ -44,14 +44,14 @@ flatpak run app.musicjester.MusicJester
 - "Play in VLC" is hidden in the Flatpak build, because the sandbox has no VLC.
 
 Flatpak SHA-256:
-`feb299f552646b5cc87021772680bf9dae1381f857e0348be7a6d243366d6b4a`
+`a60a4ef57bd1d01b60797034afd1bd00d0f5d91053c4bb9d0c80a4adf448cac9`
 
 ## Windows (64-bit)
 
 [Download the Windows ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester-v2.0.18-jester8-windows-x64.zip). Unzip the whole folder and run `music-jester.exe` inside it. The file is not signed, so Windows SmartScreen may show a warning.
 
 Windows ZIP SHA-256:
-`d18a4c3eb85723f01d4d1f4f787809f93b68da9eef10bfc9f623dd13a7df8fd7`
+`7d5d8986b4c7d526ffd9424083b1c65bd432252ce07fc903bad7df7941d0bdee`
 
 ## Android (arm64)
 
@@ -70,7 +70,7 @@ adb install music-jester-v2.0.18-jester8-arm64-v8a.apk
 - It can be installed next to Gyawun Music.
 
 APK SHA-256:
-`5759276794425af27af66f0e2d9cfd9de961b71cce054683fe5bb5f911d04cc7`
+`50481e8044203d8cd181313cd715c883b14f0ff92c3599d5ca3a6d65d689a86d`
 
 Signing certificate SHA-256:
 `451ba00ffbd6479ee8a96d3a1d69b09077e49987b9d41af19b0b200d4e35e76b`
