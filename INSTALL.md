@@ -5,10 +5,10 @@
 
 ## Linux Mint (64-bit)
 
-[Download the Debian package](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester9/music-jester_2.0.18-jester9_amd64.deb) and install it:
+[Download the Debian package](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester_2.0.18-jester10_amd64.deb) and install it:
 
 ```sh
-sudo apt install ./music-jester_2.0.18-jester9_amd64.deb
+sudo apt install ./music-jester_2.0.18-jester10_amd64.deb
 ```
 
 Start it from the application menu or with:
@@ -21,7 +21,7 @@ VLC is installed as a dependency. To listen in VLC, open a song menu or the
 full player page and select **Play in VLC**. The app's own player also works.
 
 Debian package SHA-256:
-`02711385777e1ac6798db05eda78a3741f4ea60e925c89e80267b83751ad819d`
+`a7906ed1972c088b8abbf34ab634d051ad3dcf7a741742fdd2fa30429ee419b4`
 
 To remove it:
 
@@ -31,10 +31,10 @@ sudo apt remove music-jester
 
 ## Flatpak (Linux, 64-bit)
 
-[Download the Flatpak bundle](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester9/music-jester-v2.0.18-jester9-x86_64.flatpak) and install it:
+[Download the Flatpak bundle](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-v2.0.18-jester10-x86_64.flatpak) and install it:
 
 ```sh
-flatpak install --user ./music-jester-v2.0.18-jester9-x86_64.flatpak
+flatpak install --user ./music-jester-v2.0.18-jester10-x86_64.flatpak
 flatpak run app.musicjester.MusicJester
 ```
 
@@ -44,30 +44,30 @@ flatpak run app.musicjester.MusicJester
 - "Play in VLC" is hidden in the Flatpak build, because the sandbox has no VLC.
 
 Flatpak SHA-256:
-`e878281f9d1f345eded10e329764969d5c5d05ff5e6ea89acb1595f7d70bf845`
+`3e47488ce6a35887cf89e08405c2985ab1ae7cae1618004f64f186ea1fc31a5e`
 
 ## Windows (64-bit)
 
-**Installer (recommended):** [Download the Windows installer](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester9/music-jester-v2.0.18-jester9-windows-x64-setup.exe) and run it. It installs Music Jester for your user, adds a Start Menu shortcut and an entry in **Apps & features** for removal. The installer is unsigned, so Windows SmartScreen may show a warning. Signing is not set up yet. See [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md` for the planned signing steps.
+**Installer (recommended):** [Download the Windows installer](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-v2.0.18-jester10-windows-x64-setup.exe) and run it. It installs Music Jester for your user, adds a Start Menu shortcut and an entry in **Apps & features** for removal. The installer is unsigned, so Windows SmartScreen may show a warning. Signing is not set up yet. See [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md` for the planned signing steps.
 
 Windows installer SHA-256:
 `e760d2738eeb7484c1036c35b4babb956d636228ab202e1b383874cb477d5d7a`
 
-**Portable ZIP:** [Download the Windows ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester9/music-jester-v2.0.18-jester9-windows-x64.zip). Unzip the whole folder and run `music-jester.exe` inside it. The files are not signed, so Windows SmartScreen may show a warning.
+**Portable ZIP:** [Download the Windows ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-v2.0.18-jester10-windows-x64.zip). Unzip the whole folder and run `music-jester.exe` inside it. The files are not signed, so Windows SmartScreen may show a warning.
 
 Windows ZIP SHA-256:
 `d92c18d7dcea3eade8926b06f0db065a3220eefcad2764c33da00afd88674c55`
 
 ## Android (arm64)
 
-[Download the Android APK](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester9/music-jester-v2.0.18-jester9-arm64-v8a.apk). It is built from source and signed with the Music Jester release key:
+[Download the Android APK](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-v2.0.18-jester10-arm64-v8a.apk). It is built from source and signed with the Music Jester release key:
 
 ```sh
-adb install music-jester-v2.0.18-jester9-arm64-v8a.apk
+adb install music-jester-v2.0.18-jester10-arm64-v8a.apk
 ```
 
 - Package ID: `app.musicjester`
-- Version: `2.0.18-jester9` (`2228`)
+- Version: `2.0.18-jester10` (`2229`)
 - App label: `Music Jester`
 - Minimum Android: 7.0 (API 24)
 - It has no broad storage permissions.
@@ -75,7 +75,7 @@ adb install music-jester-v2.0.18-jester9-arm64-v8a.apk
 - It can be installed next to Gyawun Music.
 
 APK SHA-256:
-`b84f5758fda4ee593a2584ac94edb8f980f1eef21d0f8cebce318792bda1b947`
+`fe556d6400ef86835b65df31911a417c7fa64e97f06972f1ec9e9939bce892ca`
 
 Signing certificate SHA-256:
 `451ba00ffbd6479ee8a96d3a1d69b09077e49987b9d41af19b0b200d4e35e76b`

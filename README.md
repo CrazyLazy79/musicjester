@@ -84,13 +84,13 @@ These screenshots come from the Linux build, so Android may look a little differ
 
 See [INSTALL.md](INSTALL.md) for the install steps and SHA-256 hashes for Android, Linux and Windows. The built releases are on the [releases page](https://github.com/CrazyLazy79/musicjester/releases).
 
-Direct downloads for the latest release ([v2.0.18-jester9](https://github.com/CrazyLazy79/musicjester/releases/tag/v2.0.18-jester9)):
-- [Android APK (arm64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester9/music-jester-v2.0.18-jester9-arm64-v8a.apk)
-- [Linux Debian package (amd64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester9/music-jester_2.0.18-jester9_amd64.deb)
-- [Linux Flatpak bundle (x86_64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester9/music-jester-v2.0.18-jester9-x86_64.flatpak)
-- [Windows 64-bit installer](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester9/music-jester-v2.0.18-jester9-windows-x64-setup.exe)
-- [Windows 64-bit portable ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester9/music-jester-v2.0.18-jester9-windows-x64.zip)
-- [Source archive](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester9/music-jester-source-2.0.18-jester9.tar.gz)
+Direct downloads for the latest release ([v2.0.18-jester10](https://github.com/CrazyLazy79/musicjester/releases/tag/v2.0.18-jester10)):
+- [Android APK (arm64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-v2.0.18-jester10-arm64-v8a.apk)
+- [Linux Debian package (amd64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester_2.0.18-jester10_amd64.deb)
+- [Linux Flatpak bundle (x86_64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-v2.0.18-jester10-x86_64.flatpak)
+- [Windows 64-bit installer](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-v2.0.18-jester10-windows-x64-setup.exe)
+- [Windows 64-bit portable ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-v2.0.18-jester10-windows-x64.zip)
+- [Source archive](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-source-2.0.18-jester10.tar.gz)
 - [All releases](https://github.com/CrazyLazy79/musicjester/releases)
 
 ## 🛠️ Building from Source

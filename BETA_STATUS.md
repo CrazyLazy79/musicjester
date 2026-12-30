@@ -1,7 +1,7 @@
 # Music Jester beta status
 
 Updated: 30 December 2026
-Latest build: `v2.0.18-jester9`
+Latest build: `v2.0.18-jester10`
 
 Music Jester is in beta. Some features may not work or may change. Keep a backup of your data.
 
@@ -23,10 +23,13 @@ Music Jester is in beta. Some features may not work or may change. Keep a backup
 - **Flatpak (Linux):** app ID `app.musicjester.MusicJester`, a manifest with `libmpv` and the Flutter 3.50.3 SDK, and a fixed `build-flatpak.sh`. The Flatpak reads only Music, Downloads and Pictures (read-only), and it hides "Play in VLC". The bundle builds and starts on Linux.
 - **Check of `v2.0.18-jester8` on Linux:** installed the Debian package and the Flatpak on this Linux Mint PC. Both start and show version `2.0.18-jester8` on the About page. In a song menu, the Flatpak shows no "Play in VLC" item. The Debian package shows "Play in VLC" (VLC is installed).
 - **Windows build:** 64-bit Windows ZIP with `music-jester.exe`, built by CI, checked on a real Windows PC.
-- **Offline downloads and playback (in `main` after `jester9`):** downloaded songs and local files play when the phone has no network. A queue keeps only the songs that can play offline. The app shows a clear message when a song, radio station or queue needs the network. Tests pass. Needs a real phone test (see Pending).
-- **Saved lyrics (in `main` after `jester9`):** lyrics are saved on the device after the first load. They still show when offline. Each song has its own timing offset, and a tap on a lyric line jumps to that time. Tests pass. Needs a real phone test (see Pending).
-- **Android Auto offline search (in `main` after `jester9`):** the Android Auto search finds downloaded songs when the phone has no network and starts them. When online, it uses YouTube Music first and falls back to downloaded songs. Needs a real phone and car test (see Pending).
-- **Android Auto (in `main` after `jester9`):** the Android build now uses a Music Jester audio handler. It lets the car screen browse Favourites, Playlists and Downloads, play a song or playlist, and use search. The playback controls work from the car screen and the media notification. This needs a test on a phone and a car or the Android Auto desktop head unit.
+- **Offline downloads and playback (in `v2.0.18-jester10`):** downloaded songs and local files play when the phone has no network. A queue keeps only the songs that can play offline. The app shows a clear message when a song, radio station or queue needs the network. Tests pass. Needs a real phone test (see Pending).
+- **Saved lyrics (in `v2.0.18-jester10`):** lyrics are saved on the device after the first load. They still show when offline. Each song has its own timing offset, and a tap on a lyric line jumps to that time. Tests pass. Needs a real phone test (see Pending).
+- **Android Auto offline search (in `v2.0.18-jester10`):** the Android Auto search finds downloaded songs when the phone has no network and starts them. When online, it uses YouTube Music first and falls back to downloaded songs. Needs a real phone and car test (see Pending).
+- **Android Auto (in `v2.0.18-jester10`):** the Android build now uses a Music Jester audio handler. It lets the car screen browse Favourites, Playlists and Downloads, play a song or playlist, and use search. The playback controls work from the car screen and the media notification. This needs a test on a phone and a car or the Android Auto desktop head unit.
+- **Unified search (in `v2.0.18-jester10`):** one search box finds local files, downloads, YouTube Music and remote server songs. Each source can be turned on or off, and the choice is saved. Local files and downloads remove duplicate results. Search stays fast offline: Streaming and Remote servers are skipped and marked as skipped.
+- **Download storage controls (in `v2.0.18-jester10`):** the Downloads page shows total download size and lets you delete several downloads at once or choose a new download folder.
+- **Local folder auto refresh (in `v2.0.18-jester10`):** the local music folder rescans on app start and watches for file changes, so local search stays current without a manual scan.
 - **Windows installer (in `v2.0.18-jester9`):** an Inno Setup installer (`-windows-x64-setup.exe`) with Start Menu shortcut, optional desktop shortcut and an uninstall entry in Apps & features. CI builds it and adds it to the release. The in-app update check on Windows picks the installer, with the ZIP as a fallback for old releases. The setup file must be tested on a real Windows PC.
 - **Jamendo (Free Music, in `v2.0.18-jester9`):** new free music source. Each user adds a free Jamendo client ID in the Free Music page. The key stays out of backups. A real search with a key is not tested yet.
 - **Linux smoke test in CI:** Quality Check now builds the Linux release and starts it under a virtual display. It fails if the app stops or the stream server does not start.
