@@ -1,8 +1,11 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:yt_music/ytmusic.dart';
+
+/// Spotify links only list the first 50 songs.
+const int maxSpotifyPlaylistTracks = 50;
+const int _searchBatchSize = 3;
 
 /// One song taken from an external playlist link.
 class ImportedTrack {
@@ -38,22 +41,22 @@ class PlaylistImportResult {
   final String title;
   final int total;
   final int matched;
-  final List<String> missing;
+  final int unmatched;
 
   const PlaylistImportResult({
     required this.playlistKey,
     required this.title,
     required this.total,
     required this.matched,
-    required this.missing,
+    required this.unmatched,
   });
 
   String get message {
     final songWord = matched == 1 ? 'song' : 'songs';
     var text = 'Imported $matched of $total $songWord to "$title".';
-    if (missing.isNotEmpty) {
-      final missingWord = missing.length == 1 ? 'song' : 'songs';
-      text += ' ${missing.length} $missingWord not found on YouTube Music.';
+    if (unmatched > 0) {
+      final missingWord = unmatched == 1 ? 'song' : 'songs';
+      text += ' $unmatched $missingWord not found on YouTube Music.';
     }
     return text;
   }
@@ -63,18 +66,17 @@ class PlaylistImportResult {
 String? spotifyPlaylistId(String link) {
   final text = link.trim();
   if (text.isEmpty) return null;
-  final uriMatch = RegExp(r'spotify:playlist:([A-Za-z0-9]+)').firstMatch(text);
+  final uriMatch = RegExp(r'^spotify:playlist:([A-Za-z0-9]+)').firstMatch(text);
   if (uriMatch != null) return uriMatch.group(1);
   final uri = Uri.tryParse(text);
-  if (uri == null || !(uri.host == 'spotify.com' || uri.host.endsWith('.spotify.com'))) {
-    return null;
-  }
+  final isSpotify =
+      uri != null && (uri.host == 'spotify.com' || uri.host.endsWith('.spotify.com'));
+  if (!isSpotify) return null;
   final parts = uri.pathSegments.where((part) => part.isNotEmpty).toList();
-  final playlistIndex = parts.indexOf('playlist');
-  if (playlistIndex == -1 || playlistIndex + 1 >= parts.length) return null;
-  final id = parts[playlistIndex + 1];
-  if (!RegExp(r'^[A-Za-z0-9]+$').hasMatch(id)) return null;
-  return id;
+  final index = parts.indexOf('playlist');
+  if (index == -1 || index + 1 >= parts.length) return null;
+  final id = parts[index + 1];
+  return RegExp(r'^[A-Za-z0-9]+$').hasMatch(id) ? id : null;
 }
 
 /// Reads the playlist name and tracks from the HTML of a Spotify embed page.
@@ -88,51 +90,39 @@ ImportedPlaylist parseSpotifyEmbed(String html) {
       'Could not read this Spotify playlist. Check that the link is a public playlist link.',
     );
   }
-  final Object? data;
+
+  Object? node;
   try {
-    data = jsonDecode(match.group(1)!);
+    node = jsonDecode(match.group(1)!);
   } catch (_) {
     throw const PlaylistImportException('Could not read this Spotify playlist.');
   }
-  Map? entity;
-  Map? findEntity(Object? node) {
-    if (node is Map) {
-      if (node['trackList'] is List) return node;
-      for (final value in node.values) {
-        final found = findEntity(value);
-        if (found != null) return found;
-      }
-    } else if (node is List) {
-      for (final value in node) {
-        final found = findEntity(value);
-        if (found != null) return found;
-      }
+  for (final key in const ['props', 'pageProps', 'state', 'data', 'entity']) {
+    if (node is! Map) {
+      node = null;
+      break;
     }
-    return null;
+    node = node[key];
   }
-
-  entity = findEntity(data);
-  if (entity == null) {
+  if (node is! Map || node['trackList'] is! List) {
     throw const PlaylistImportException(
       'Could not read this Spotify playlist. It may be private or empty.',
     );
   }
-  final title = (entity['name'] ?? entity['title'] ?? 'Spotify Playlist')
-      .toString()
-      .trim();
+
+  final entity = node;
+  final name = entity['name']?.toString().trim() ?? '';
   final tracks = <ImportedTrack>[];
-  final seenTracks = <String>{};
-  for (final raw in entity['trackList'] as List) {
+  for (final raw in (entity['trackList'] as List).take(maxSpotifyPlaylistTracks)) {
     if (raw is! Map) continue;
-    final trackTitle = raw['title']?.toString().trim() ?? '';
-    if (trackTitle.isEmpty) continue;
-    final subtitle = raw['subtitle']?.toString().replaceAll('\u00a0', ' ').trim() ?? '';
-    final key = '$trackTitle|$subtitle'.toLowerCase();
-    if (!seenTracks.add(key)) continue;
-    tracks.add(ImportedTrack(title: trackTitle, artists: subtitle));
+    final title = raw['title']?.toString().trim() ?? '';
+    if (title.isEmpty) continue;
+    final artists =
+        raw['subtitle']?.toString().replaceAll('\u00a0', ' ').trim() ?? '';
+    tracks.add(ImportedTrack(title: title, artists: artists));
   }
   return ImportedPlaylist(
-    title: title.isEmpty ? 'Spotify Playlist' : title,
+    title: name.isEmpty ? 'Spotify Playlist' : name,
     tracks: tracks,
   );
 }
@@ -148,8 +138,7 @@ Map<String, dynamic>? pickSongFromSearchResult(Map<String, dynamic> feed) {
     for (final item in contents) {
       if (item is! Map) continue;
       final videoId = item['videoId']?.toString() ?? '';
-      if (videoId.isEmpty) continue;
-      return Map<String, dynamic>.from(item);
+      if (videoId.isNotEmpty) return Map<String, dynamic>.from(item);
     }
   }
   return null;
@@ -157,8 +146,10 @@ Map<String, dynamic>? pickSongFromSearchResult(Map<String, dynamic> feed) {
 
 /// Imports a public Spotify playlist by matching its songs on YouTube Music.
 class PlaylistImportService {
-  PlaylistImportService({http.Client? client, this.timeout = const Duration(seconds: 20)})
-      : _client = client ?? http.Client();
+  PlaylistImportService({
+    http.Client? client,
+    this.timeout = const Duration(seconds: 20),
+  }) : _client = client ?? http.Client();
 
   final http.Client _client;
   final Duration timeout;
@@ -202,7 +193,7 @@ class PlaylistImportService {
     return playlist;
   }
 
-  Future<Map<String, dynamic>?> findSong(
+  Future<Map<String, dynamic>?> _findSong(
     YTMusic ytMusic,
     ImportedTrack track,
   ) async {
@@ -227,50 +218,31 @@ class PlaylistImportService {
   Future<PlaylistImportResult> importSpotifyPlaylist({
     required String link,
     required YTMusic ytMusic,
-    required Future<String> Function(String title, List<Map<String, dynamic>> songs)
-        createPlaylist,
+    required Future<String> Function(
+      String title,
+      List<Map<String, dynamic>> songs,
+    ) createPlaylist,
     void Function(int done, int total)? onProgress,
-    int maxConcurrentSearches = 3,
   }) async {
     final playlist = await fetchSpotifyPlaylist(link);
     final total = playlist.tracks.length;
-    final results = List<Map<String, dynamic>?>.filled(total, null);
-    final missing = <String>[];
-    var next = 0;
-    var done = 0;
-
-    Future<void> worker() async {
-      while (true) {
-        final index = next++;
-        if (index >= total) return;
-        final track = playlist.tracks[index];
-        try {
-          results[index] = await findSong(ytMusic, track);
-        } catch (_) {
-          results[index] = null;
-        }
-        done++;
-        onProgress?.call(done, total);
-      }
-    }
-
-    final workers = maxConcurrentSearches.clamp(1, total);
-    await Future.wait(List.generate(workers, (_) => worker()));
-
     final songs = <Map<String, dynamic>>[];
-    final videoIds = <String>{};
-    for (var i = 0; i < total; i++) {
-      final song = results[i];
-      final videoId = song?['videoId']?.toString() ?? '';
-      if (song == null || videoId.isEmpty || !videoIds.add(videoId)) {
-        missing.add(playlist.tracks[i].query);
-      } else {
-        songs.add(song);
+
+    for (var start = 0; start < total; start += _searchBatchSize) {
+      final end = start + _searchBatchSize < total
+          ? start + _searchBatchSize
+          : total;
+      final found = await Future.wait([
+        for (var i = start; i < end; i++)
+          _findSong(ytMusic, playlist.tracks[i]).catchError((_) => null),
+      ]);
+      for (final song in found) {
+        if (song != null) songs.add(song);
       }
+      onProgress?.call(end, total);
     }
 
     if (songs.isEmpty) {
-      onProgress?.call(total, total);
       throw const PlaylistImportException(
         'No songs were found on YouTube Music for this playlist.',
       );
@@ -282,7 +254,7 @@ class PlaylistImportService {
       title: playlist.title,
       total: total,
       matched: songs.length,
-      missing: missing,
+      unmatched: total - songs.length,
     );
   }
 }
