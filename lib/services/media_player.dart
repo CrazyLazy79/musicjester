@@ -57,6 +57,7 @@ class MediaPlayer extends ChangeNotifier {
   List<SavedPlayback> _pendingSavedPlaybacks = [];
   DateTime _lastSavedAt = DateTime.fromMillisecondsSinceEpoch(0);
   bool _recovering = false;
+  bool _suppressHistory = false;
   String? _prefetchedNextVideoId;
   String? _latePrefetchVideoId;
   Map<String, dynamic>? _pendingSongRetry;
@@ -400,9 +401,7 @@ class MediaPlayer extends ChangeNotifier {
       return;
     }
     // Only songs that can be resumed later are saved.
-    if (songs.any((song) => !songSourceOf(song).savesPlaybackQueue)) {
-      return;
-    }
+    if (!canSavePlaybackQueue(songs)) return;
     final now = DateTime.now();
     if (!force && now.difference(_lastSavedAt) < const Duration(seconds: 5)) {
       return;
@@ -456,6 +455,8 @@ class MediaPlayer extends ChangeNotifier {
     required bool play,
   }) async {
     final session = _startSession();
+    final suppressHistory = !play;
+    if (suppressHistory) _suppressHistory = true;
     try {
       final songs = saved.songs
           .map((song) => Map<String, dynamic>.from(song))
@@ -502,6 +503,12 @@ class MediaPlayer extends ChangeNotifier {
         stackTrace: s,
       );
       return false;
+    } finally {
+      if (suppressHistory) {
+        // Let the initial queue and track events finish before history is on.
+        await Future<void>.delayed(Duration.zero);
+        _suppressHistory = false;
+      }
     }
   }
 
@@ -737,7 +744,10 @@ class MediaPlayer extends ChangeNotifier {
 
       if (shouldAdd == true &&
           _currentSongNotifier.value != null &&
-          songSourceOf(_currentSongNotifier.value!.extras).savesHistory) {
+          shouldAddPlaybackHistory(
+            songSourceOf(_currentSongNotifier.value!.extras),
+            restoringSavedQueue: _suppressHistory,
+          )) {
         addHistory(_currentSongNotifier.value!.extras!);
       }
 
@@ -869,7 +879,10 @@ class MediaPlayer extends ChangeNotifier {
             : null;
         if (_songList.isNotEmpty && _currentIndex.value != null) {
           final MediaItem item = _songList[_currentIndex.value!].tag;
-          if (songSourceOf(item.extras).savesHistory) {
+          if (shouldAddPlaybackHistory(
+            songSourceOf(item.extras),
+            restoringSavedQueue: _suppressHistory,
+          )) {
             addHistory(item.extras!);
           }
           _scrobble.start(item);

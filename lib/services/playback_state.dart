@@ -1,3 +1,5 @@
+import '../utils/song_source.dart';
+
 /// Saved queue and position for "continue playback" after a restart.
 class SavedPlayback {
   final List<Map<String, dynamic>> songs;
@@ -73,6 +75,17 @@ int restoredQueueIndex(List<int> originalIndices, int savedIndex) {
   }
   return index;
 }
+
+/// True when every song in [songs] can be saved for later.
+bool canSavePlaybackQueue(Iterable<Map<String, dynamic>> songs) =>
+    songs.isNotEmpty &&
+    songs.every((song) => songSourceOf(song).savesPlaybackQueue);
+
+/// History is not added when a saved queue is restored on app launch.
+bool shouldAddPlaybackHistory(
+  SongSource source, {
+  required bool restoringSavedQueue,
+}) => !restoringSavedQueue && source.savesHistory;
 
 /// Picks the downloaded file when downloads are preferred or offline.
 bool shouldUseDownloadedCopy({

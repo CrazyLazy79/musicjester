@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gyawun/services/playback_state.dart';
+import 'package:gyawun/utils/song_source.dart';
 
 void main() {
   group('Saved playback queue', () {
@@ -86,6 +87,43 @@ void main() {
       expect(restoredQueueIndex([], 1), 0);
     });
 
+    test('saves local, downloaded and remote songs in a queue', () {
+      final songs = [
+        {'videoId': 'local:1', 'title': 'Local', 'local': true},
+        {'videoId': 'yt1', 'title': 'Downloaded'},
+        {'videoId': 'remote:1', 'title': 'Remote', 'remote': true},
+        {'videoId': 'yt2', 'title': 'Stream'},
+      ];
+      expect(canSavePlaybackQueue(songs), isTrue);
+      expect(songSourceOf(songs[0]).savesPlaybackQueue, isTrue);
+      expect(songSourceOf(songs[1]).savesPlaybackQueue, isTrue);
+      expect(songSourceOf(songs[2]).savesPlaybackQueue, isTrue);
+      expect(
+        canSavePlaybackQueue([
+          {'videoId': 'radio:1', 'title': 'Radio', 'radio': true},
+        ]),
+        isFalse,
+      );
+      expect(canSavePlaybackQueue(const []), isFalse);
+    });
+
+    test('does not add history when it restores a saved queue', () {
+      expect(
+        shouldAddPlaybackHistory(SongSource.youtube, restoringSavedQueue: true),
+        isFalse,
+      );
+      expect(
+        shouldAddPlaybackHistory(
+          SongSource.youtube,
+          restoringSavedQueue: false,
+        ),
+        isTrue,
+      );
+      expect(
+        shouldAddPlaybackHistory(SongSource.local, restoringSavedQueue: false),
+        isFalse,
+      );
+    });
     test('uses a downloaded copy only when preferred or offline', () {
       expect(
         shouldUseDownloadedCopy(

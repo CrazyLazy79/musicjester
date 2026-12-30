@@ -29,7 +29,8 @@ enum SongSource {
   bool get countsPlayStats => isYoutube;
 
   /// Is saved in the playback queue for resume after a restart.
-  bool get savesPlaybackQueue => isYoutube;
+  /// Radio streams have no saved position, so they are not saved.
+  bool get savesPlaybackQueue => !isRadio;
 
   /// Is added to the History list.
   bool get savesHistory => isYoutube;

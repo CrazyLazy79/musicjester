@@ -52,7 +52,7 @@ void main() {
       expect(source.supportsScrobbling, false);
     });
 
-    test('local and remote songs hide library actions but can scrobble', () {
+    test('local and remote songs save queues but hide library actions', () {
       for (final source in [SongSource.local, SongSource.remote]) {
         expect(source.supportsFavourites, false);
         expect(source.supportsDownload, false);
@@ -60,7 +60,7 @@ void main() {
         expect(source.supportsShare, false);
         expect(source.supportsPlayerOptions, false);
         expect(source.countsPlayStats, false);
-        expect(source.savesPlaybackQueue, false);
+        expect(source.savesPlaybackQueue, true);
         expect(source.savesHistory, false);
         expect(source.supportsAutofetch, false);
         expect(source.supportsScrobbling, true);
