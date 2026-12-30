@@ -231,4 +231,114 @@ void main() {
       expect(results.errorFor(SearchSource.streaming), isNull);
     });
   });
+
+  group('download duplicate removal', () {
+    test(
+      'keeps the downloaded entry and drops the matching local file',
+      () async {
+        final service = UnifiedSearchService(
+          localSearch: (q) async => [
+            {
+              'videoId': 'local:1',
+              'title': 'Blue Song',
+              'artist': 'The Tests',
+              'albumName': 'Blue Album',
+              'filePath': '/music/blue_song.m4a',
+            },
+            {
+              'videoId': 'local:2',
+              'title': 'Other Song',
+              'artist': 'The Tests',
+            },
+          ],
+          downloadsSearch: (q) async => [
+            {
+              'videoId': 'yt-1',
+              'title': 'Blue Song',
+              'artist': 'The Tests',
+              'albumName': 'Blue Album',
+            },
+          ],
+        );
+
+        final results = await service.search('song');
+        expect(results.itemsFor(SearchSource.local).map((s) => s['videoId']), [
+          'local:2',
+        ]);
+        expect(
+          results.itemsFor(SearchSource.downloads).map((s) => s['videoId']),
+          ['yt-1'],
+        );
+      },
+    );
+
+    test('matches without case, extra spaces and artist lists', () {
+      final local = [
+        {
+          'videoId': 'local:1',
+          'title': '  blue   SONG ',
+          'artists': [
+            {'name': 'The Tests'},
+          ],
+        },
+        {
+          'videoId': 'local:2',
+          'title': 'Blue Song',
+          'artist': 'Another Artist',
+        },
+      ];
+      final downloads = [
+        {'videoId': 'yt-1', 'title': 'Blue Song', 'artist': 'the tests'},
+      ];
+      final result = deduplicateLocalSongs(local, downloads);
+      expect(result.map((s) => s['videoId']), ['local:2']);
+    });
+
+    test('matches by file path when the tags differ', () {
+      final local = [
+        {
+          'videoId': 'local:1',
+          'title': 'Local Name',
+          'filePath': '/Music/Blue Song.m4a',
+        },
+        {'videoId': 'local:2', 'title': 'Another', 'filePath': '/Music/a.mp3'},
+      ];
+      final downloads = [
+        {
+          'videoId': 'yt-1',
+          'title': 'Blue Song',
+          'path': '/music/blue song.m4a',
+        },
+      ];
+      final result = deduplicateLocalSongs(local, downloads);
+      expect(result.map((s) => s['videoId']), ['local:2']);
+    });
+
+    test('keeps the local entry when downloads are off or fail', () async {
+      final localSongs = [
+        {'videoId': 'local:1', 'title': 'Blue Song', 'artist': 'The Tests'},
+      ];
+      final downloads = [
+        {'videoId': 'yt-1', 'title': 'Blue Song', 'artist': 'The Tests'},
+      ];
+
+      final offlineSearch = UnifiedSearchService(
+        localSearch: (q) async => localSongs,
+        downloadsSearch: (q) async => downloads,
+      );
+      final localOnly = await offlineSearch.search(
+        'song',
+        enabled: {SearchSource.local},
+      );
+      expect(localOnly.itemsFor(SearchSource.local), hasLength(1));
+
+      final failedDownloads = UnifiedSearchService(
+        localSearch: (q) async => localSongs,
+        downloadsSearch: (q) async => throw Exception('disk error'),
+      );
+      final failed = await failedDownloads.search('song');
+      expect(failed.itemsFor(SearchSource.local), hasLength(1));
+      expect(failed.errorFor(SearchSource.downloads), isNotNull);
+    });
+  });
 }

@@ -117,6 +117,97 @@ String _albumText(Map song) {
   return '';
 }
 
+String _normalizeText(Object? value) {
+  return (value?.toString() ?? '').trim().toLowerCase().replaceAll(
+    RegExp(r'\s+'),
+    ' ',
+  );
+}
+
+String _songArtist(Map song) {
+  for (final key in const ['artist', 'artistName']) {
+    final value = _normalizeText(song[key]);
+    if (value.isNotEmpty) return value;
+  }
+  final artists = song['artists'];
+  if (artists is List) {
+    final names = artists
+        .map((artist) => artist is Map ? artist['name'] : artist)
+        .map(_normalizeText)
+        .where((name) => name.isNotEmpty)
+        .join(', ');
+    if (names.isNotEmpty) return names;
+  }
+  final subtitle = song['subtitle'];
+  if (subtitle is String) {
+    final first = _normalizeText(subtitle.split('•').first);
+    if (first.isNotEmpty && first != 'unknown artist') return first;
+  }
+  return '';
+}
+
+String _songAlbum(Map song) {
+  final direct = _normalizeText(song['albumName']);
+  if (direct.isNotEmpty) return direct;
+  final album = song['album'];
+  if (album is Map) return _normalizeText(album['name']);
+  return _normalizeText(album);
+}
+
+Set<String> _songPaths(Map song) {
+  final paths = <String>{};
+  for (final key in const ['filePath', 'path']) {
+    final path = _normalizeText(song[key]);
+    if (path.isNotEmpty) paths.add(path);
+  }
+  return paths;
+}
+
+bool _sameSong(Map local, Map download) {
+  final localPaths = _songPaths(local);
+  final downloadPaths = _songPaths(download);
+  if (localPaths.isNotEmpty &&
+      downloadPaths.isNotEmpty &&
+      localPaths.any(downloadPaths.contains)) {
+    return true;
+  }
+  final localTitle = _normalizeText(local['title']);
+  final downloadTitle = _normalizeText(download['title']);
+  if (localTitle.isEmpty || localTitle != downloadTitle) return false;
+  final localArtist = _songArtist(local);
+  final downloadArtist = _songArtist(download);
+  if (localArtist.isNotEmpty &&
+      downloadArtist.isNotEmpty &&
+      localArtist != downloadArtist) {
+    return false;
+  }
+  if (localArtist.isEmpty && downloadArtist.isEmpty) {
+    final localAlbum = _songAlbum(local);
+    final downloadAlbum = _songAlbum(download);
+    if (localAlbum.isNotEmpty &&
+        downloadAlbum.isNotEmpty &&
+        localAlbum != downloadAlbum) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/// Removes local file results that are the same song as a downloaded result.
+/// The downloaded entry stays because it is always playable offline.
+List<Map<String, dynamic>> deduplicateLocalSongs(
+  List<Map<String, dynamic>> localSongs,
+  List<Map<String, dynamic>> downloadedSongs,
+) {
+  if (localSongs.isEmpty || downloadedSongs.isEmpty) return localSongs;
+  return localSongs
+      .where(
+        (local) =>
+            !downloadedSongs.any((download) => _sameSong(local, download)),
+      )
+      .toList();
+}
+
 typedef UnifiedSearchCallback =
     Future<List<Map<String, dynamic>>> Function(String query);
 
@@ -208,6 +299,14 @@ class UnifiedSearchService {
       run(SearchSource.streaming, streamingSearch),
       run(SearchSource.remote, remoteSearch),
     ]);
+
+    if (results.containsKey(SearchSource.local) &&
+        results.containsKey(SearchSource.downloads)) {
+      results[SearchSource.local] = deduplicateLocalSongs(
+        results[SearchSource.local] ?? const [],
+        results[SearchSource.downloads] ?? const [],
+      );
+    }
 
     return UnifiedSearchResults(results: results, errors: errors);
   }
