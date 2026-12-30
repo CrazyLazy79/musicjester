@@ -62,7 +62,7 @@ These screenshots come from the Linux build, so Android may look a little differ
 - 🎵 **Last.fm Scrobbling** - Optional scrobbling with your own Last.fm API key
 - 📱 **Android Home-Screen Widget** - Open the app and control playback from the home screen
 - 🖥️ **Linux Desktop Build** - Debian package and Flatpak bundle with a desktop menu entry
-- 🪟 **Windows Build** - 64-bit Windows ZIP with `music-jester.exe`
+- 🪟 **Windows Build** - 64-bit Windows installer (or portable ZIP) with `music-jester.exe`
 - ▶️ **Play in VLC** - On Linux, send a song to your installed VLC player
 - 📦 **Backup and Migrate** - Save or restore your data and import a Gyawun backup
 - 🔒 **App-Specific Storage** - No broad storage permission on Android
@@ -76,18 +76,18 @@ These screenshots come from the Linux build, so Android may look a little differ
 - 📻 **Internet Radio** - Browse and play stations from Radio Browser
 - 🎸 **Genre Shortcuts** - Rock, Rap, Country, Pop, Jazz and more on Home, Radio and Free Music
 - 📝 **More Playlist Actions** - Sort by title or artist, duplicate a playlist and clear it
-- 🌐 **Free Music** - Search Audius, Openverse, Internet Archive, Deezer 30s previews and ccMixter
+- 🌐 **Free Music** - Search Audius, Openverse, Internet Archive, Deezer 30s previews, ccMixter and Jamendo
 - 🖥️ **Jellyfin and Navidrome** - Connect to a Subsonic or Jellyfin server and browse albums, artists and playlists
 
 ## 📱 Installation
 
-See [INSTALL.md](INSTALL.md) for the Android APK and the Linux Debian package. The built releases and their SHA-256 hashes are in the project folder and in [INSTALL.md](INSTALL.md).
+See [INSTALL.md](INSTALL.md) for the install steps and SHA-256 hashes for Android, Linux and Windows. The built releases are on the [releases page](https://github.com/CrazyLazy79/musicjester/releases).
 
 Direct downloads for the latest release ([v2.0.18-jester8](https://github.com/CrazyLazy79/musicjester/releases/tag/v2.0.18-jester8)):
 - [Android APK (arm64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester-v2.0.18-jester8-arm64-v8a.apk)
 - [Linux Debian package (amd64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester_2.0.18-jester8_amd64.deb)
 - [Linux Flatpak bundle (x86_64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester-v2.0.18-jester8-x86_64.flatpak)
-- [Windows 64-bit ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester-v2.0.18-jester8-windows-x64.zip)
+- [Windows 64-bit ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester-v2.0.18-jester8-windows-x64.zip) (the installer comes with the next release)
 - [Source archive](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester-source-2.0.18-jester8.tar.gz)
 - [All releases](https://github.com/CrazyLazy79/musicjester/releases)
 

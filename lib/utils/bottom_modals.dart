@@ -52,15 +52,6 @@ class Modals {
     );
   }
 
-  // static Future showUpdateDialog(
-  //         BuildContext context, UpdateInfo? updateInfo) =>
-  //     showDialog(
-  //       context: context,
-  //       useRootNavigator: false,
-  //       builder: (context) {
-  //         return _updateDialog(context, updateInfo);
-  //       },
-  //     );
   static Future<String?> showTextField(
     BuildContext context, {
     String? title,
@@ -884,80 +875,6 @@ BottomModalLayout _addToPlaylist(BuildContext context, Map item) {
     ),
   );
 }
-
-// SizedBox _updateDialog(BuildContext context, UpdateInfo? updateInfo) {
-//   final f = DateFormat('MMMM dd, yyyy');
-
-//   return SizedBox(
-//     height: MediaQuery.of(context).size.height,
-//     width: MediaQuery.of(context).size.width,
-//     child: LayoutBuilder(builder: (context, constraints) {
-//       return AlertDialog(
-//         icon: Center(
-//           child: Container(
-//             padding: const EdgeInsets.all(16),
-//             decoration: BoxDecoration(
-//                 color: Colors.green.withAlpha(100),
-//                 borderRadius: BorderRadius.circular(16)),
-//             child: const Icon(
-//               Icons.update_outlined,
-//               size: 70,
-//             ),
-//           ),
-//         ),
-//         scrollable: true,
-//         title: Column(
-//           children: [
-//             Text(updateInfo != null ? 'Update Available' : 'Update Info'),
-//             if (updateInfo != null)
-//               Text(
-//                 '${updateInfo.name}\n${f.format(DateTime.parse(updateInfo.publishedAt))}',
-//                 style: TextStyle(fontSize: 16, color: context.subtitleColor),
-//               )
-//           ],
-//         ),
-//         content: updateInfo != null
-//             ? SizedBox(
-//                 width: constraints.maxWidth,
-//                 height: constraints.maxHeight - 400,
-//                 child: Markdown(
-//                   data: updateInfo.body,
-//                   shrinkWrap: true,
-//                   softLineBreak: true,
-//                   onTapLink: (text, href, title) {
-//                     if (href != null) {
-//                       launchUrl(Uri.parse(href),
-//                           mode: LaunchMode.platformDefault);
-//                     }
-//                   },
-//                 ),
-//               )
-//             : const Center(
-//                 child: Text("You are already up to date."),
-//               ),
-//         actions: [
-//           if (updateInfo != null)
-//             AdaptiveButton(
-//               onPressed: () {
-//                 Navigator.pop(context);
-//               },
-//               child: const Text('Cancel'),
-//             ),
-//           AdaptiveFilledButton(
-//             onPressed: () {
-//               Navigator.pop(context);
-//               if (updateInfo != null) {
-//                 launchUrl(Uri.parse(updateInfo.downloadUrl),
-//                     mode: LaunchMode.externalApplication);
-//               }
-//             },
-//             child: Text(updateInfo != null ? 'Update' : 'Done'),
-//           ),
-//         ],
-//       );
-//     }),
-//   );
-// }
 
 Widget _textFieldBottomModal(
   BuildContext context, {
