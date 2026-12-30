@@ -9,6 +9,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../generated/l10n.dart';
+import '../../../services/share_logs.dart';
 import '../../../services/system_check_service.dart';
 import '../../../services/update_service/models/update_info.dart';
 import '../../../services/update_service/update_service.dart';
@@ -40,6 +41,17 @@ class _AboutPageState extends State<AboutPage> {
     setState(() {
       _version = info.version;
     });
+  }
+
+  Future<void> _shareLogs() async {
+    final text = await collectShareLogs();
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Logs copied. Paste them in your bug report.'),
+      ),
+    );
   }
 
   void _open(String url) {
@@ -232,6 +244,15 @@ class _AboutPageState extends State<AboutPage> {
                       onTap: () => _open(
                         'https://github.com/CrazyLazy79/musicjester/issues/new?template=bug_report.yml',
                       ),
+                    ),
+                    ExpressiveListTile(
+                      leading: const SettingsColorIcon(icon: Icons.share_outlined),
+                      title: const Text('Share logs'),
+                      subtitle: const Text(
+                        'Copy app version, device info and recent log lines',
+                      ),
+                      trailing: const Icon(FluentIcons.chevron_right_24_filled),
+                      onTap: _shareLogs,
                     ),
                     ExpressiveListTile(
                       leading: const SettingsColorIcon(

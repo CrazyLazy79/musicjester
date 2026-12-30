@@ -26,9 +26,9 @@ Music Jester is in beta. Some features may not work or may change. Keep a backup
 
 ## How to send feedback
 
-1. Open **Settings > About > Check for problems**. Tap **Run again**, then **Copy results**.
-2. Open **Settings > About > Recent problems**. Copy the log.
-3. Open **Settings > About > Report a Music Jester bug**. Fill in the form. Paste the results and the log.
+1. Open **Settings > About > Share logs**. The app copies the app version, device info and recent log lines.
+2. Open **Settings > About > Report a Music Jester bug**. Fill in the form. Paste the copied text.
+3. You can also open **Settings > About > Check for problems**, tap **Run again**, then **Copy results**, and paste the results too.
 4. For ideas, open a feature request: <https://github.com/CrazyLazy79/musicjester/issues/new?template=feature_request.yml>
 
 Please name the app version (found in Settings > About) and the phone or Linux version.
