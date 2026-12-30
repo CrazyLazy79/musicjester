@@ -1,0 +1,34 @@
+# Music Jester beta status
+
+Updated: 30 December 2026
+Latest build: `v2.0.18-jester6`
+
+Music Jester is in beta. Some features may not work or may change. Keep a backup of your data.
+
+## Fixed
+
+- **MPV queue errors (Linux):** big queues no longer fill the log with `playlist-move` errors. The app adds all queue songs first, then moves them only when needed. Tested with a 126-song queue: 0 errors.
+- **Update check:** Settings > About > Check for updates compares the app version with the latest GitHub release. It shows the right file for your platform (`.apk` for Android, `.deb` for Linux).
+- **Check for problems:** Settings > About > Check for problems tests four things: network, stream server, storage and settings write. Each line shows PASS or FAIL. The Copy button copies the results to share in a bug report.
+- **Desktop shortcuts:** Space plays or pauses. Left and Right arrows go to the previous or next song. `/` opens Search and puts the cursor in the search box.
+- **Offline and light theme:** checked live on Linux. Offline Home now shows a friendly error and a Retry button. Light theme screens show good contrast.
+- **Phone test fixes:** found during real phone testing.
+  - No "Continue playback?" popup when the app starts on Android. Saved queues stay under Settings > Player > Saved queues.
+  - Songs start faster. The stream lookup now uses one YouTube client first, not two in a row.
+- **Store listing files:** the old Gyawun icon and screenshots are removed from `fastlane`. The new descriptions and icon are in place.
+
+## Pending
+
+- **Real phone screenshots:** `fastlane/.../phoneScreenshots/` is empty until Music Jester screenshots come from a real phone. A short note in that folder explains this.
+- **Jamendo:** a new free music source. Needs a free API key. Planned for later, after the core is stable.
+- **Flatpak:** a Linux package for one-click install. `build-flatpak.sh` still uses old Gyawun names and its build recipe file is missing. Planned for later.
+- **Phone check of the new build:** `v2.0.18-jester6` still needs a test on a real phone to confirm faster song start.
+
+## How to send feedback
+
+1. Open **Settings > About > Check for problems**. Tap **Run again**, then **Copy results**.
+2. Open **Settings > About > Recent problems**. Copy the log.
+3. Open **Settings > About > Report a Music Jester bug**. Fill in the form. Paste the results and the log.
+4. For ideas, open a feature request: <https://github.com/CrazyLazy79/musicjester/issues/new?template=feature_request.yml>
+
+Please name the app version (found in Settings > About) and the phone or Linux version.
