@@ -48,7 +48,12 @@ Flatpak SHA-256:
 
 ## Windows (64-bit)
 
-[Download the Windows ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester-v2.0.18-jester8-windows-x64.zip). Unzip the whole folder and run `music-jester.exe` inside it. The file is not signed, so Windows SmartScreen may show a warning.
+**Installer (recommended):** download `music-jester-v<version>-windows-x64-setup.exe` from the [latest release](https://github.com/CrazyLazy79/musicjester/releases/latest) and run it. It installs Music Jester for your user, adds a Start Menu shortcut and an entry in **Apps & features** for removal.
+
+Windows installer SHA-256:
+`0000000000000000000000000000000000000000000000000000000000000000`
+
+**Portable ZIP:** [Download the Windows ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester8/music-jester-v2.0.18-jester8-windows-x64.zip). Unzip the whole folder and run `music-jester.exe` inside it. The files are not signed, so Windows SmartScreen may show a warning.
 
 Windows ZIP SHA-256:
 `7d5d8986b4c7d526ffd9424083b1c65bd432252ce07fc903bad7df7941d0bdee`

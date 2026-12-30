@@ -159,7 +159,14 @@ bash tool/build_windows.sh
 - The Windows runner is in `windows/`. The app is 64-bit (`music-jester.exe`).
 - `tool/build_windows.sh` finds the audiotags plugin in the pub cache, reads its version from the plugin's `CMakeLists.txt`, downloads `windows.tar.gz` and unpacks the DLL before the build.
 - Zip `build/windows/x64/runner/Release` to share it.
-- CI builds it on `windows-latest` and adds `music-jester-v<version>-windows-x64.zip` to each release.
+- Installer: `windows/installer.iss` (Inno Setup 6). Build it after the release build from the source folder:
+
+  ```pwsh
+  ISCC.exe /DMyAppVersion=<version> windows\installer.iss
+  ```
+
+  It writes `dist/music-jester-v<version>-windows-x64-setup.exe`. It installs for the current user (`{autopf}`), adds a Start Menu shortcut, an optional desktop shortcut and an uninstall entry. The ISS file paths are relative to `windows/`. Set `OutputDir` to an absolute folder if you run it from another place.
+- CI builds it on `windows-latest` (Inno Setup 6 is preinstalled; the step installs it with `choco` if missing) and adds `music-jester-v<version>-windows-x64-setup.exe` and `music-jester-v<version>-windows-x64.zip` to each release.
 
 ## Music sources, radio and remote servers
 

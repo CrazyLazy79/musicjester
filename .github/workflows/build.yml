@@ -84,10 +84,22 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Compress-Archive -Path build/windows/x64/runner/Release/* `
             -DestinationPath "dist/music-jester-v$version-windows-x64.zip"
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version: ([^+]+)').Matches[0].Groups[1].Value
+          & $iscc "/DMyAppVersion=$version" windows\installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
           name: music-jester-windows
-          path: dist/*windows-x64.zip
+          path: |
+            dist/*windows-x64.zip
+            dist/*windows-x64-setup.exe
 
   flatpak:
     runs-on: ubuntu-latest
@@ -141,6 +153,7 @@ jobs:
           cp artifacts/apk/app-stable-release.apk "release/music-jester-v${VERSION}-arm64-v8a.apk"
           cp "artifacts/deb/music-jester_${VERSION}_amd64.deb" "release/music-jester_${VERSION}_amd64.deb"
           cp artifacts/windows/*.zip "release/music-jester-v${VERSION}-windows-x64.zip"
+          cp artifacts/windows/*-windows-x64-setup.exe "release/music-jester-v${VERSION}-windows-x64-setup.exe"
           cp artifacts/flatpak/*.flatpak "release/music-jester-v${VERSION}-x86_64.flatpak"
           git archive --format=tar.gz --prefix="music-jester-${VERSION}/" -o "release/music-jester-source-${VERSION}.tar.gz" HEAD
           (cd release && sha256sum * > SHA256SUMS.txt)
@@ -148,6 +161,7 @@ jobs:
             echo "APK_SHA=$(sha256sum "release/music-jester-v${VERSION}-arm64-v8a.apk" | cut -d' ' -f1)"
             echo "DEB_SHA=$(sha256sum "release/music-jester_${VERSION}_amd64.deb" | cut -d' ' -f1)"
             echo "WIN_SHA=$(sha256sum "release/music-jester-v${VERSION}-windows-x64.zip" | cut -d' ' -f1)"
+            echo "WIN_SETUP_SHA=$(sha256sum "release/music-jester-v${VERSION}-windows-x64-setup.exe" | cut -d' ' -f1)"
             echo "FLATPAK_SHA=$(sha256sum "release/music-jester-v${VERSION}-x86_64.flatpak" | cut -d' ' -f1)"
             echo "SRC_SHA=$(sha256sum "release/music-jester-source-${VERSION}.tar.gz" | cut -d' ' -f1)"
           } >> "$GITHUB_ENV"
@@ -188,7 +202,9 @@ jobs:
             SHA-256: ${DEB_SHA}
           - [music-jester-v${VERSION}-x86_64.flatpak](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/music-jester-v${VERSION}-x86_64.flatpak) - Linux Flatpak (x86_64)
             SHA-256: ${FLATPAK_SHA}
-          - [music-jester-v${VERSION}-windows-x64.zip](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/music-jester-v${VERSION}-windows-x64.zip) - Windows 10/11 64-bit (unzip and run music-jester.exe)
+          - [music-jester-v${VERSION}-windows-x64-setup.exe](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/music-jester-v${VERSION}-windows-x64-setup.exe) - Windows 10/11 64-bit installer (recommended)
+            SHA-256: ${WIN_SETUP_SHA}
+          - [music-jester-v${VERSION}-windows-x64.zip](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/music-jester-v${VERSION}-windows-x64.zip) - Windows 10/11 64-bit portable ZIP (unzip and run music-jester.exe)
             SHA-256: ${WIN_SHA}
           - [music-jester-source-${VERSION}.tar.gz](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/music-jester-source-${VERSION}.tar.gz) - source code without private keys
             SHA-256: ${SRC_SHA}
@@ -211,10 +227,12 @@ jobs:
           path = "INSTALL.md"
           text = open(path).read()
           win = os.environ["WIN_SHA"]
+          win_setup = os.environ["WIN_SETUP_SHA"]
           flatpak = os.environ["FLATPAK_SHA"]
           text = re.sub(r"(Debian package SHA-256:\s*`)[^`\n]+`", r"\g<1>" + deb + "`", text)
           text = re.sub(r"(APK SHA-256:\s*`)[^`\n]+`", r"\g<1>" + apk + "`", text)
           text = re.sub(r"(Windows ZIP SHA-256:\s*`)[^`\n]+`", r"\g<1>" + win + "`", text)
+          text = re.sub(r"(Windows installer SHA-256:\s*`)[^`\n]+`", r"\g<1>" + win_setup + "`", text)
           text = re.sub(r"(Flatpak SHA-256:\s*`)[^`\n]+`", r"\g<1>" + flatpak + "`", text)
           open(path, "w").write(text)
           PY
