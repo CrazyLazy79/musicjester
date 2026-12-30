@@ -100,7 +100,7 @@ modules:
       - bash tool/patch_plugins.sh
       # flatpak-builder does not run commands through a shell, so globs and
       # $(...) need sh -c.
-      - sh -c 'cp audiotags-linux.tar.gz "$PUB_CACHE"/hosted/pub.dev/audiotags-*/linux/'
+      - sh -c 'D=$(echo "$PUB_CACHE"/hosted/pub.dev/audiotags-*/linux); cp audiotags-linux.tar.gz "$D"/ && tar -xzf audiotags-linux.tar.gz -C "$D"'
       - flutter build linux --release --no-pub
       - cp -a ${BUNDLE_PATH}/bundle/. /app/bin/
       - sh -c 'V=$(grep "^version:" pubspec.yaml | cut -d" " -f2 | cut -d+ -f1); sed -i "s|<release version=\"[^\"]*\"|<release version=\"$V\"|" flatpak/app.musicjester.MusicJester.metainfo.xml'
