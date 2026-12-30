@@ -81,6 +81,9 @@ int? searchDurationSeconds(Map song) {
     'durationSeconds',
     'lengthSeconds',
     'lengthText',
+    'durationText',
+    'duration_text',
+    'length_text',
   ]) {
     final value = _parseSeconds(song[key]);
     if (value != null) return value;
@@ -120,9 +123,34 @@ int? _parseSeconds(Object? raw) {
     final value = raw.toInt();
     return value > 0 ? value : null;
   }
+  if (raw is Map) {
+    for (final key in const ['simpleText', 'text', 'label']) {
+      final value = _parseSeconds(raw[key]);
+      if (value != null) return value;
+    }
+    final runs = raw['runs'];
+    if (runs is List) {
+      final text = runs
+          .map((run) => run is Map ? run['text']?.toString() ?? '' : '')
+          .join();
+      return _parseSeconds(text);
+    }
+    return null;
+  }
   if (raw is! String) return null;
   final text = raw.trim();
   if (text.isEmpty) return null;
+  final iso = RegExp(
+    r'^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$',
+    caseSensitive: false,
+  ).firstMatch(text);
+  if (iso != null && iso.group(0) != 'PT') {
+    final hours = int.tryParse(iso.group(1) ?? '0') ?? 0;
+    final minutes = int.tryParse(iso.group(2) ?? '0') ?? 0;
+    final seconds = int.tryParse(iso.group(3) ?? '0') ?? 0;
+    final total = hours * 3600 + minutes * 60 + seconds;
+    return total > 0 ? total : null;
+  }
   if (text.contains(':')) {
     final parts = text.split(':');
     if (parts.length > 3) return null;

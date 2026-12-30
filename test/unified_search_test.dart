@@ -503,6 +503,112 @@ void main() {
       expect(searchDurationSeconds(const {}), isNull);
     });
 
+    test(
+      'filters real local, remote and video results and keeps unknown lengths',
+      () {
+        final results = UnifiedSearchResults(
+          results: {
+            SearchSource.local: [
+              {
+                'videoId': 'local:1',
+                'local': true,
+                'title': 'Local Short',
+                'duration_seconds': 150,
+              },
+              {'videoId': 'local:2', 'local': true, 'title': 'Local Unknown'},
+            ],
+            SearchSource.remote: [
+              {
+                'videoId': 'remote:subsonic:1',
+                'remote': true,
+                'title': 'Remote Long',
+                'duration_seconds': '8:20',
+              },
+              {
+                'videoId': 'remote:subsonic:2',
+                'remote': true,
+                'title': 'Remote Unknown',
+              },
+            ],
+            SearchSource.streaming: [
+              {
+                'videoId': 'yt-song',
+                'title': 'Stream Song',
+                'type': 'SONG',
+                'subtitle': 'Artist • 2:30',
+              },
+              {
+                'videoId': 'yt-video',
+                'title': 'Stream Video',
+                'type': 'VIDEO',
+                'subtitle': 'Channel • 1M views • 4:00',
+              },
+              {
+                'videoId': 'yt-video-unknown',
+                'title': 'Unknown Video',
+                'type': 'VIDEO',
+                'subtitle': 'Channel • 12K views',
+              },
+            ],
+          },
+          errors: const {},
+        );
+
+        List<Object?> ids(
+          SearchSource source, {
+          SearchSourceFilter sourceFilter = SearchSourceFilter.all,
+          SearchTypeFilter type = SearchTypeFilter.all,
+          SearchDurationFilter duration = SearchDurationFilter.any,
+        }) => filterUnifiedSearchResults(
+          results,
+          sourceFilter: sourceFilter,
+          typeFilter: type,
+          durationFilter: duration,
+        ).itemsFor(source).map((s) => s['videoId']).toList();
+
+        expect(ids(SearchSource.local), ['local:1', 'local:2']);
+        expect(ids(SearchSource.remote), [
+          'remote:subsonic:1',
+          'remote:subsonic:2',
+        ]);
+        expect(ids(SearchSource.streaming, type: SearchTypeFilter.songs), [
+          'yt-song',
+        ]);
+        expect(ids(SearchSource.streaming, type: SearchTypeFilter.videos), [
+          'yt-video',
+          'yt-video-unknown',
+        ]);
+        // Unknown lengths stay when no length filter is selected.
+        expect(
+          ids(SearchSource.streaming, type: SearchTypeFilter.videos),
+          contains('yt-video-unknown'),
+        );
+        expect(ids(SearchSource.local, duration: SearchDurationFilter.under3), [
+          'local:1',
+        ]);
+        expect(
+          ids(SearchSource.remote, duration: SearchDurationFilter.from3to10),
+          ['remote:subsonic:1'],
+        );
+        expect(
+          ids(SearchSource.streaming, duration: SearchDurationFilter.under3),
+          ['yt-song'],
+        );
+        expect(
+          ids(SearchSource.streaming, duration: SearchDurationFilter.from3to10),
+          ['yt-video'],
+        );
+        expect(searchDurationSeconds({'lengthText': '4:05'}), 245);
+        expect(
+          searchDurationSeconds({
+            'lengthText': {'simpleText': '4:05'},
+          }),
+          245,
+        );
+        expect(searchDurationSeconds({'duration': 'PT1H2M3S'}), 3723);
+      },
+    );
+
     test('keeps the local entry when downloads are off or fail', () async {
       final localSongs = [
         {'videoId': 'local:1', 'title': 'Blue Song', 'artist': 'The Tests'},
