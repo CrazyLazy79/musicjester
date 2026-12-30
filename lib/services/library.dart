@@ -253,9 +253,11 @@ class LibraryService extends ChangeNotifier {
   }
 
   Future setPlaylists(Map value) async {
+    await _box.clear();
     await Future.forEach(value.entries, (entry) async {
       await _box.put(entry.key, entry.value);
     });
+    _playlists = _box.toMap();
     notifyListeners();
   }
 }

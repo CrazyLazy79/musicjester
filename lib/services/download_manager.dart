@@ -277,6 +277,7 @@ class DownloadManager {
   }
 
   Future<void> setDownloads(Map downloads) async {
+    await _box.clear();
     for (final entry in downloads.entries) {
       await _box.put(entry.key, entry.value);
     }

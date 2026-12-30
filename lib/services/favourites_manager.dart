@@ -64,6 +64,7 @@ class FavouritesManager {
   }
 
   Future<void> setFavourites(Map favourites) async {
+    await _box.clear();
     await Future.forEach(favourites.values, (song) async {
       await add(song);
     });

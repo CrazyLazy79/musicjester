@@ -107,8 +107,9 @@ class SongHistory {
   }
 
   Future<void> setHistory(Map history) async {
+    await _box.clear();
     await Future.forEach(history.entries, (entry) async {
-      _box.put(entry.key, entry.value);
+      await _box.put(entry.key, entry.value);
     });
   }
 }
