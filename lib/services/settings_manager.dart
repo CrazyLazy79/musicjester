@@ -25,6 +25,7 @@ class SettingsManager extends ChangeNotifier {
   AudioQuality _downloadQuality = AudioQuality.high;
   bool _skipSilence = false;
   bool _gaplessPlayback = true;
+  bool _playDownloadsFirst = true;
   int _crossfadeSeconds = 0;
   Map<String, int> _lyricsOffsets = {};
   Color? _accentColor;
@@ -63,6 +64,7 @@ class SettingsManager extends ChangeNotifier {
   AudioQuality get downloadQuality => _downloadQuality;
   bool get skipSilence => _skipSilence;
   bool get gaplessPlayback => _gaplessPlayback;
+  bool get playDownloadsFirst => _playDownloadsFirst;
   int get crossfadeSeconds => _crossfadeSeconds;
 
   /// Saved lyrics offset in milliseconds for [songId]. Zero when not set.
@@ -160,6 +162,7 @@ class SettingsManager extends ChangeNotifier {
         _audioQualities[_box.get('DOWNLOAD_QUALITY', defaultValue: 0)];
     _skipSilence = _box.get('SKIP_SILENCE', defaultValue: false);
     _gaplessPlayback = _box.get('GAPLESS_PLAYBACK', defaultValue: true);
+    _playDownloadsFirst = _box.get('PLAY_DOWNLOADS_FIRST', defaultValue: true);
     _crossfadeSeconds = normalizeCrossfadeSeconds(
       _box.get('CROSSFADE_SECONDS', defaultValue: 0),
     );
@@ -335,6 +338,12 @@ class SettingsManager extends ChangeNotifier {
   set gaplessPlayback(bool value) {
     _box.put('GAPLESS_PLAYBACK', value);
     _gaplessPlayback = value;
+    notifyListeners();
+  }
+
+  set playDownloadsFirst(bool value) {
+    _box.put('PLAY_DOWNLOADS_FIRST', value);
+    _playDownloadsFirst = value;
     notifyListeners();
   }
 

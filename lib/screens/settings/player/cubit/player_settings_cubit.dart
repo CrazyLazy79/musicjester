@@ -18,6 +18,7 @@ class PlayerSettingsCubit extends Cubit<PlayerSettingsState> {
         PlayerSettingsLoaded(
           skipSilence: GetIt.I<SettingsManager>().skipSilence,
           gaplessPlayback: GetIt.I<SettingsManager>().gaplessPlayback,
+          playDownloadsFirst: GetIt.I<SettingsManager>().playDownloadsFirst,
           crossfadeSeconds: GetIt.I<SettingsManager>().crossfadeSeconds,
         ),
       ) {
@@ -37,6 +38,7 @@ class PlayerSettingsCubit extends Cubit<PlayerSettingsState> {
       PlayerSettingsLoaded(
         skipSilence: _settings.skipSilence,
         gaplessPlayback: _settings.gaplessPlayback,
+        playDownloadsFirst: _settings.playDownloadsFirst,
         crossfadeSeconds: _settings.crossfadeSeconds,
       ),
     );
@@ -50,6 +52,10 @@ class PlayerSettingsCubit extends Cubit<PlayerSettingsState> {
 
   void setGaplessPlayback(bool value) {
     _settings.gaplessPlayback = value;
+  }
+
+  void setPlayDownloadsFirst(bool value) {
+    _settings.playDownloadsFirst = value;
   }
 
   void setCrossfadeSeconds(int value) {

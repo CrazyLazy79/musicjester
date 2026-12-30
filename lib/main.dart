@@ -24,6 +24,7 @@ import 'services/android_auto_handler.dart';
 import 'services/app_logger.dart';
 import 'services/bottom_message.dart';
 import 'services/download_manager.dart';
+import 'services/desktop_window_service.dart';
 import 'services/favourites_manager.dart';
 import 'services/file_storage.dart';
 import 'services/history_manager.dart';
@@ -168,9 +169,6 @@ void main() async {
   FileStorage fileStorage = await FileStorage.create();
   GetIt.I.registerSingleton<FileStorage>(fileStorage);
 
-  MediaPlayer mediaPlayer = MediaPlayer();
-  GetIt.I.registerSingleton<MediaPlayer>(mediaPlayer);
-
   LibraryService libraryService = await LibraryService.create();
   GetIt.I.registerSingleton<LibraryService>(libraryService);
 
@@ -188,6 +186,12 @@ void main() async {
 
   FavouritesManager favouritesManager = await FavouritesManager.create();
   GetIt.I.registerSingleton<FavouritesManager>(favouritesManager);
+
+  MediaPlayer mediaPlayer = MediaPlayer();
+  GetIt.I.registerSingleton<MediaPlayer>(mediaPlayer);
+  if (Platform.isLinux || Platform.isWindows) {
+    DesktopWindowService.instance.init(player: mediaPlayer);
+  }
 
   androidAutoHandler?.attach(mediaPlayer);
 

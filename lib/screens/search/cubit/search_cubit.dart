@@ -41,8 +41,65 @@ class SearchCubit extends Cubit<SearchState> {
   String _query = '';
   bool _hasSkipped = false;
   StreamSubscription<void>? _reconnectSubscription;
+  SearchSourceFilter _sourceFilter = SearchSourceFilter.all;
+  SearchTypeFilter _typeFilter = SearchTypeFilter.all;
+  SearchDurationFilter _durationFilter = SearchDurationFilter.any;
 
   Set<SearchSource> get enabledSources => Set.unmodifiable(_enabledSources);
+  SearchSourceFilter get sourceFilter => _sourceFilter;
+  SearchTypeFilter get typeFilter => _typeFilter;
+  SearchDurationFilter get durationFilter => _durationFilter;
+
+  /// Recent search words, newest first.
+  List<String> get recentSearches {
+    return _searchHistory
+        .getList()
+        .reversed
+        .map((entry) => entry['query']?.toString() ?? '')
+        .where((query) => query.trim().isNotEmpty)
+        .take(8)
+        .toList();
+  }
+
+  Future<void> clearRecentSearches() async {
+    await _searchHistory.clear();
+  }
+
+  void clearSearch() {
+    _query = '';
+    _hasSkipped = false;
+    if (!isClosed) emit(const SearchInitial());
+  }
+
+  void setSourceFilter(SearchSourceFilter value) {
+    _sourceFilter = value;
+    _emitFilters();
+  }
+
+  void setTypeFilter(SearchTypeFilter value) {
+    _typeFilter = value;
+    _emitFilters();
+  }
+
+  void setDurationFilter(SearchDurationFilter value) {
+    _durationFilter = value;
+    _emitFilters();
+  }
+
+  void _emitFilters() {
+    if (isClosed) return;
+    final current = state;
+    if (current is SearchSuccess) {
+      emit(
+        SearchSuccess(
+          current.results,
+          sourceFilter: _sourceFilter,
+          typeFilter: _typeFilter,
+          durationFilter: _durationFilter,
+        ),
+      );
+    }
+  }
 
   Future<void> search(String query) async {
     _query = query.trim();
@@ -75,7 +132,16 @@ class SearchCubit extends Cubit<SearchState> {
       enabled: _enabledSources,
     );
     _hasSkipped = results.skipped.isNotEmpty;
-    if (!isClosed) emit(SearchSuccess(results));
+    if (!isClosed) {
+      emit(
+        SearchSuccess(
+          results,
+          sourceFilter: _sourceFilter,
+          typeFilter: _typeFilter,
+          durationFilter: _durationFilter,
+        ),
+      );
+    }
   }
 
   Future<void> _refreshSkippedOnReconnect() async {
@@ -91,6 +157,7 @@ class SearchCubit extends Cubit<SearchState> {
   }
 
   Future<List<Map<String, dynamic>>> getSuggestions(String query) async {
+    if (query.trim().isEmpty) return [];
     if (await NetworkStatus.isOffline()) return _searchHistory.getList();
     try {
       final suggestions = await _ytmusic.getSearchSuggestions(query);

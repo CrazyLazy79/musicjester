@@ -11,6 +11,7 @@ import 'package:gyawun/screens/library/downloads/playlist/download_playlist_page
 import 'package:gyawun/screens/library/downloads/storage/download_storage_page.dart';
 import 'package:gyawun/screens/library/favourites/favourites_page.dart';
 import 'package:gyawun/screens/library/history/history_page.dart';
+import 'package:gyawun/screens/library/health/library_health_page.dart';
 import 'package:gyawun/screens/library/library_page.dart';
 import 'package:gyawun/screens/library/local/local_music_page.dart';
 import 'package:gyawun/screens/library/online/online_music_page.dart';
@@ -183,6 +184,10 @@ List<StatefulShellBranch> branches = [
         GoRoute(
           path: 'history',
           builder: (context, state) => const HistoryPage(),
+        ),
+        GoRoute(
+          path: 'health',
+          builder: (context, state) => const LibraryHealthPage(),
         ),
         GoRoute(
           path: 'playlist_details',

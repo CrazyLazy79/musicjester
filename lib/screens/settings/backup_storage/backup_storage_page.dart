@@ -81,10 +81,12 @@ class _BackupStoragePage extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: Text(
-                        'Backups do not include your Last.fm keys or your app '
-                        'folder path. After a restore, the files stay in your '
-                        'current folder. Missing downloads can be found again '
-                        'by choosing their new folder.',
+                        'Backups include favourites, playlists, history, search '
+                        'settings, lyrics offsets and download records. They do '
+                        'not include your Last.fm keys or your app folder path. '
+                        'After a restore, files stay in your current folder. '
+                        'Missing downloads can be found again by choosing their '
+                        'new folder.',
                         style: tinyTextStyle(context),
                       ),
                     ),

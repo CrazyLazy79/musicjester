@@ -36,6 +36,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "Add_To_Queue": MessageLookupByLibrary.simpleMessage("Add To Queue"),
     "Album": MessageLookupByLibrary.simpleMessage("Album"),
     "Albums": MessageLookupByLibrary.simpleMessage("Albums"),
+    "All_Sources": MessageLookupByLibrary.simpleMessage("All sources"),
+    "All_Types": MessageLookupByLibrary.simpleMessage("All types"),
+    "Any_Length": MessageLookupByLibrary.simpleMessage("Any length"),
     "App_Folder": MessageLookupByLibrary.simpleMessage("App Folder"),
     "Appearence": MessageLookupByLibrary.simpleMessage("Appearence"),
     "Artists": MessageLookupByLibrary.simpleMessage("Artists"),
@@ -45,6 +48,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "Autofetch_Songs": MessageLookupByLibrary.simpleMessage(
       "Autoplay Similar Songs",
     ),
+    "Back": MessageLookupByLibrary.simpleMessage("Back"),
     "Backup": MessageLookupByLibrary.simpleMessage("Backup"),
     "Backup_And_Restore": MessageLookupByLibrary.simpleMessage(
       "Backup and Restore",
@@ -64,8 +68,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "Bug_Report": MessageLookupByLibrary.simpleMessage("Bug Report"),
     "Buy_Me_A_Coffee": MessageLookupByLibrary.simpleMessage("Buy me a Coffee"),
     "Cancel": MessageLookupByLibrary.simpleMessage("Cancel"),
+    "Check_Again": MessageLookupByLibrary.simpleMessage("Check again"),
     "Check_For_Update": MessageLookupByLibrary.simpleMessage(
       "Check for Update",
+    ),
+    "Clear_Recent_Searches": MessageLookupByLibrary.simpleMessage(
+      "Clear recent searches",
     ),
     "Confirm": MessageLookupByLibrary.simpleMessage("Confirm"),
     "Confirm_Delete_All_Message": MessageLookupByLibrary.simpleMessage(
@@ -131,9 +139,22 @@ class MessageLookup extends MessageLookupByLibrary {
       "Enter Visitor Id",
     ),
     "Equalizer": MessageLookupByLibrary.simpleMessage("Equalizer"),
+    "Exit_Mini_Player": MessageLookupByLibrary.simpleMessage(
+      "Exit mini player",
+    ),
     "Favourites": MessageLookupByLibrary.simpleMessage("Favourites"),
     "Feature_Request": MessageLookupByLibrary.simpleMessage("Feature Request"),
     "File_Not_Found": MessageLookupByLibrary.simpleMessage("File not found"),
+    "Filter_By_Length": MessageLookupByLibrary.simpleMessage(
+      "Filter by length",
+    ),
+    "Filter_By_Source": MessageLookupByLibrary.simpleMessage(
+      "Filter by source",
+    ),
+    "Filter_By_Type": MessageLookupByLibrary.simpleMessage(
+      "Filter by result type",
+    ),
+    "From_3_To_10_Minutes": MessageLookupByLibrary.simpleMessage("3-10 min"),
     "Go_To_Downloads": MessageLookupByLibrary.simpleMessage("Go to Downloads"),
     "Google_Account": MessageLookupByLibrary.simpleMessage("Google Account"),
     "Gyawun": MessageLookupByLibrary.simpleMessage("Music Jester"),
@@ -145,6 +166,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "In_Progress": MessageLookupByLibrary.simpleMessage("In Progress"),
     "Jhelum_Corp": MessageLookupByLibrary.simpleMessage("Jhelum Corp"),
     "Language": MessageLookupByLibrary.simpleMessage("Language"),
+    "Library_Health": MessageLookupByLibrary.simpleMessage("Library health"),
+    "Local_Files": MessageLookupByLibrary.simpleMessage("Local files"),
     "Loudness_And_Equalizer": MessageLookupByLibrary.simpleMessage(
       "Loudness And Equalizer",
     ),
@@ -153,6 +176,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Low": MessageLookupByLibrary.simpleMessage("Low"),
     "Made_In_Kashmir": MessageLookupByLibrary.simpleMessage("Made in Kashmir"),
+    "Mini_Player": MessageLookupByLibrary.simpleMessage("Mini player"),
     "Name": MessageLookupByLibrary.simpleMessage("Name"),
     "Next_Up": MessageLookupByLibrary.simpleMessage("Next Up"),
     "No": MessageLookupByLibrary.simpleMessage("No"),
@@ -164,12 +188,19 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Organisation": MessageLookupByLibrary.simpleMessage("Organisation"),
     "Other_Results": MessageLookupByLibrary.simpleMessage("Other Results"),
+    "Over_10_Minutes": MessageLookupByLibrary.simpleMessage("Over 10 min"),
     "Pay_With_UPI": MessageLookupByLibrary.simpleMessage("Pay with UPI"),
     "Payment_Methods": MessageLookupByLibrary.simpleMessage("Payment Methods"),
     "Personalised_Content": MessageLookupByLibrary.simpleMessage(
       "Personalised Content",
     ),
     "Play_All": MessageLookupByLibrary.simpleMessage("Play All"),
+    "Play_Downloads_First": MessageLookupByLibrary.simpleMessage(
+      "Play from downloads first",
+    ),
+    "Play_Downloads_First_Desc": MessageLookupByLibrary.simpleMessage(
+      "Use a downloaded copy when available. Saves mobile data.",
+    ),
     "Play_Next": MessageLookupByLibrary.simpleMessage("Play Next"),
     "Playback_History_Deleted": MessageLookupByLibrary.simpleMessage(
       "Playback History Deleted",
@@ -182,10 +213,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "Progress": MessageLookupByLibrary.simpleMessage("Progress"),
     "Queued": MessageLookupByLibrary.simpleMessage("Queued"),
     "Queued_Count": m0,
+    "Recent_Searches": MessageLookupByLibrary.simpleMessage("Recent searches"),
     "Remove": MessageLookupByLibrary.simpleMessage("Remove"),
     "Remove_All_History_Message": MessageLookupByLibrary.simpleMessage(
       "Are you sure you want to clear all history?",
     ),
+    "Remove_Broken_Downloads": MessageLookupByLibrary.simpleMessage(
+      "Remove broken downloads",
+    ),
+    "Remove_Copy": MessageLookupByLibrary.simpleMessage("Remove copy"),
     "Remove_From_Favourites": MessageLookupByLibrary.simpleMessage(
       "Remove From Favourites",
     ),
@@ -198,8 +234,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "Remove_Message": MessageLookupByLibrary.simpleMessage(
       "Are you sure you want to remove it?",
     ),
+    "Remove_Missing": MessageLookupByLibrary.simpleMessage("Remove missing"),
     "Rename": MessageLookupByLibrary.simpleMessage("Rename"),
     "Rename_Playlist": MessageLookupByLibrary.simpleMessage("Rename Playlist"),
+    "Rescan_Local_Folder": MessageLookupByLibrary.simpleMessage(
+      "Rescan local folder",
+    ),
     "Reset_Visitor_Id": MessageLookupByLibrary.simpleMessage(
       "Reset Visitor Id",
     ),
@@ -260,7 +300,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "Translate_Lyrics": MessageLookupByLibrary.simpleMessage(
       "Translate Lyrics",
     ),
+    "Under_3_Minutes": MessageLookupByLibrary.simpleMessage("Under 3 min"),
     "Version": MessageLookupByLibrary.simpleMessage("Version"),
+    "Videos": MessageLookupByLibrary.simpleMessage("Videos"),
     "View_Equalizer": MessageLookupByLibrary.simpleMessage(
       "Play a song to see the equalizer.",
     ),

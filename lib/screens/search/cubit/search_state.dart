@@ -15,5 +15,14 @@ final class SearchLoading extends SearchState {
 
 final class SearchSuccess extends SearchState {
   final UnifiedSearchResults results;
-  const SearchSuccess(this.results);
+  final SearchSourceFilter sourceFilter;
+  final SearchTypeFilter typeFilter;
+  final SearchDurationFilter durationFilter;
+
+  const SearchSuccess(
+    this.results, {
+    this.sourceFilter = SearchSourceFilter.all,
+    this.typeFilter = SearchTypeFilter.all,
+    this.durationFilter = SearchDurationFilter.any,
+  });
 }

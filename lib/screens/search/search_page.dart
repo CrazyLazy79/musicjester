@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
@@ -155,6 +156,12 @@ class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
                             focusNode: focusNode,
                             controller: controller,
                             onSubmitted: onSubmit,
+                            onChanged: (value) {
+                              if (value.trim().isEmpty) {
+                                context.read<SearchCubit>().clearSearch();
+                                setState(() {});
+                              }
+                            },
                             keyboardType: TextInputType.text,
                             maxLines: 1,
                             autofocus: true,
@@ -173,13 +180,16 @@ class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
                             prefix: constraints.maxWidth > 400
                                 ? null
                                 : const AdaptiveBackButton(),
-                            suffix: GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  _textEditingController.text = '';
-                                });
+                            suffix: IconButton(
+                              key: const ValueKey('search-clear-query'),
+                              tooltip: 'Clear search',
+                              onPressed: () {
+                                _textEditingController.clear();
+                                context.read<SearchCubit>().clearSearch();
+                                setState(() {});
+                                _focusNode.requestFocus();
                               },
-                              child: const Icon(FluentIcons.dismiss_24_filled),
+                              icon: const Icon(FluentIcons.dismiss_24_filled),
                             ),
                           );
                         },
@@ -243,10 +253,21 @@ class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
             child: BlocBuilder<SearchCubit, SearchState>(
               builder: (context, state) {
                 return switch (state) {
-                  SearchInitial() => const SizedBox.shrink(),
+                  SearchInitial() => _RecentSearchesView(
+                    onSearch: (query) {
+                      _textEditingController.text = query;
+                      _textEditingController.selection =
+                          TextSelection.collapsed(offset: query.length);
+                      onSubmit(query);
+                    },
+                    onChanged: () => setState(() {}),
+                  ),
                   SearchLoading() => const Center(child: LoadingIndicatorM3E()),
                   SearchSuccess() => _UnifiedResultsView(
                     results: state.results,
+                    sourceFilter: state.sourceFilter,
+                    typeFilter: state.typeFilter,
+                    durationFilter: state.durationFilter,
                   ),
                 };
               },
@@ -258,9 +279,201 @@ class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
   }
 }
 
+class _RecentSearchesView extends StatelessWidget {
+  const _RecentSearchesView({required this.onSearch, required this.onChanged});
+
+  final void Function(String query) onSearch;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final recent = context.read<SearchCubit>().recentSearches;
+    if (recent.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Search local files, downloads, streaming and remote servers.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1000),
+        child: ListView(
+          key: const ValueKey('search-recent-list'),
+          padding: const EdgeInsets.all(8),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    S.of(context).Recent_Searches,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  key: const ValueKey('search-clear-recent'),
+                  tooltip: S.of(context).Clear_Recent_Searches,
+                  onPressed: () async {
+                    await context.read<SearchCubit>().clearRecentSearches();
+                    onChanged();
+                  },
+                  icon: const Icon(Icons.delete_sweep_outlined, size: 20),
+                ),
+              ],
+            ),
+            for (var i = 0; i < recent.length; i++)
+              ListTile(
+                key: ValueKey('search-recent-$i'),
+                dense: true,
+                leading: const Icon(Icons.history_rounded),
+                title: Text(recent[i]),
+                onTap: () => onSearch(recent[i]),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SearchFilterBar extends StatelessWidget {
+  const _SearchFilterBar({
+    required this.sourceFilter,
+    required this.typeFilter,
+    required this.durationFilter,
+  });
+
+  final SearchSourceFilter sourceFilter;
+  final SearchTypeFilter typeFilter;
+  final SearchDurationFilter durationFilter;
+
+  Widget _dropdown<T extends Enum>(
+    BuildContext context, {
+    required Key key,
+    required String tooltip,
+    required T value,
+    required List<T> values,
+    required String Function(T value) label,
+    required ValueChanged<T> onChanged,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<T>(
+            key: key,
+            value: value,
+            isDense: true,
+            borderRadius: BorderRadius.circular(8),
+            items: [
+              for (final option in values)
+                DropdownMenuItem<T>(value: option, child: Text(label(option))),
+            ],
+            onChanged: (option) {
+              if (option != null) onChanged(option);
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _sourceLabel(BuildContext context, SearchSourceFilter value) {
+    final s = S.of(context);
+    return switch (value) {
+      SearchSourceFilter.all => s.All_Sources,
+      SearchSourceFilter.local => s.Local_Files,
+      SearchSourceFilter.downloads => s.Downloads,
+      _ => value.label,
+    };
+  }
+
+  String _typeLabel(BuildContext context, SearchTypeFilter value) {
+    final s = S.of(context);
+    return switch (value) {
+      SearchTypeFilter.all => s.All_Types,
+      SearchTypeFilter.songs => s.Songs,
+      SearchTypeFilter.videos => s.Videos,
+      _ => value.label,
+    };
+  }
+
+  String _durationLabel(BuildContext context, SearchDurationFilter value) {
+    final s = S.of(context);
+    return switch (value) {
+      SearchDurationFilter.any => s.Any_Length,
+      SearchDurationFilter.under3 => s.Under_3_Minutes,
+      SearchDurationFilter.from3to10 => s.From_3_To_10_Minutes,
+      SearchDurationFilter.over10 => s.Over_10_Minutes,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<SearchCubit>();
+    final s = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          _dropdown<SearchSourceFilter>(
+            context,
+            key: const ValueKey('search-filter-source'),
+            tooltip: s.Filter_By_Source,
+            value: sourceFilter,
+            values: SearchSourceFilter.values,
+            label: (value) => _sourceLabel(context, value),
+            onChanged: cubit.setSourceFilter,
+          ),
+          _dropdown<SearchTypeFilter>(
+            context,
+            key: const ValueKey('search-filter-type'),
+            tooltip: s.Filter_By_Type,
+            value: typeFilter,
+            values: SearchTypeFilter.values,
+            label: (value) => _typeLabel(context, value),
+            onChanged: cubit.setTypeFilter,
+          ),
+          _dropdown<SearchDurationFilter>(
+            context,
+            key: const ValueKey('search-filter-duration'),
+            tooltip: s.Filter_By_Length,
+            value: durationFilter,
+            values: SearchDurationFilter.values,
+            label: (value) => _durationLabel(context, value),
+            onChanged: cubit.setDurationFilter,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _UnifiedResultsView extends StatelessWidget {
-  const _UnifiedResultsView({required this.results});
+  const _UnifiedResultsView({
+    required this.results,
+    required this.sourceFilter,
+    required this.typeFilter,
+    required this.durationFilter,
+  });
+
   final UnifiedSearchResults results;
+  final SearchSourceFilter sourceFilter;
+  final SearchTypeFilter typeFilter;
+  final SearchDurationFilter durationFilter;
 
   @override
   Widget build(BuildContext context) {
@@ -268,112 +481,177 @@ class _UnifiedResultsView extends StatelessWidget {
     if (enabled.isEmpty) {
       return const Center(child: Text('Turn on a source to search.'));
     }
-    final blocks = <Widget>[];
-    for (final source in SearchSource.values) {
-      if (!enabled.contains(source)) continue;
-      final items = results.itemsFor(source);
-      final error = results.errorFor(source);
-      blocks.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        source.label,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    if (items.isNotEmpty) ...[
-                      TextButton.icon(
-                        key: ValueKey('search-play-all-${source.name}'),
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                        ),
-                        onPressed: () => GetIt.I<MediaPlayer>().playAll(
-                          items,
-                          queueId: 'search:${source.name}',
-                        ),
-                        icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                        label: const Text('Play all'),
-                      ),
-                      TextButton.icon(
-                        key: ValueKey('search-shuffle-${source.name}'),
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                        ),
-                        onPressed: () {
-                          final shuffled =
-                              items
-                                  .map(
-                                    (item) => Map<String, dynamic>.from(item),
-                                  )
-                                  .toList()
-                                ..shuffle();
-                          GetIt.I<MediaPlayer>().playAll(
-                            shuffled,
-                            queueId: 'search:${source.name}:shuffle',
-                          );
-                        },
-                        icon: const Icon(Icons.shuffle_rounded, size: 18),
-                        label: const Text('Shuffle'),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (results.isSkipped(source))
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  child: Text(offlineSkippedMessage),
-                )
-              else if (error != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  child: Text(error),
-                )
-              else if (items.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  child: Text('No matches in ${source.label}.'),
-                )
-              else
-                ...items.map(
-                  (item) => Padding(
+    final downloads = GetIt.I<DownloadManager>();
+    return ValueListenableBuilder<List<Map>>(
+      valueListenable: downloads.downloadsNotifier,
+      builder: (context, entries, _) {
+        final downloadedIds = <String>{
+          for (final entry in entries)
+            if (entry['status'] == 'DOWNLOADED' &&
+                (entry['videoId']?.toString() ?? '').isNotEmpty)
+              entry['videoId'].toString(),
+        };
+        for (final sourceItems in results.results.values) {
+          for (final item in sourceItems) {
+            final id = item['videoId']?.toString() ?? '';
+            if (id.isEmpty) continue;
+            if (downloads.getDownload(id)?['status'] == 'DOWNLOADED') {
+              downloadedIds.add(id);
+            }
+          }
+        }
+        final filtered = filterUnifiedSearchResults(
+          results,
+          sourceFilter: sourceFilter,
+          typeFilter: typeFilter,
+          durationFilter: durationFilter,
+          downloadedIds: downloadedIds,
+        );
+        final selectedSource = sourceFilter.source;
+        final sources = SearchSource.values
+            .where(
+              (source) =>
+                  enabled.contains(source) &&
+                  (selectedSource == null || selectedSource == source),
+            )
+            .toList();
+        if (sources.isEmpty) {
+          return Center(
+            child: Text('Turn on ${sourceFilter.label} to search.'),
+          );
+        }
+        final blocks = <Widget>[];
+        for (final source in sources) {
+          final items = filtered.itemsFor(source);
+          final originalItems = results.itemsFor(source);
+          final error = filtered.errorFor(source);
+          blocks.add(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
                     padding: const EdgeInsets.symmetric(
-                      vertical: 1,
-                      horizontal: 4,
+                      horizontal: 8,
+                      vertical: 6,
                     ),
-                    child: _UnifiedSongTile(item: item, source: source),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            source.label,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        if (items.isNotEmpty) ...[
+                          TextButton.icon(
+                            key: ValueKey('search-play-all-${source.name}'),
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                            ),
+                            onPressed: () => GetIt.I<MediaPlayer>().playAll(
+                              items,
+                              queueId: 'search:${source.name}',
+                            ),
+                            icon: const Icon(
+                              Icons.play_arrow_rounded,
+                              size: 18,
+                            ),
+                            label: const Text('Play all'),
+                          ),
+                          TextButton.icon(
+                            key: ValueKey('search-shuffle-${source.name}'),
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                            ),
+                            onPressed: () {
+                              final shuffled =
+                                  items
+                                      .map(
+                                        (item) =>
+                                            Map<String, dynamic>.from(item),
+                                      )
+                                      .toList()
+                                    ..shuffle();
+                              GetIt.I<MediaPlayer>().playAll(
+                                shuffled,
+                                queueId: 'search:${source.name}:shuffle',
+                              );
+                            },
+                            icon: const Icon(Icons.shuffle_rounded, size: 18),
+                            label: const Text('Shuffle'),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                ),
-            ],
+                  if (filtered.isSkipped(source))
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      child: Text(offlineSkippedMessage),
+                    )
+                  else if (error != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: Text(error),
+                    )
+                  else if (items.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        originalItems.isEmpty
+                            ? 'No matches in ${source.label}.'
+                            : 'No matches with these filters in ${source.label}.',
+                      ),
+                    )
+                  else
+                    ...items.map(
+                      (item) => Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 1,
+                          horizontal: 4,
+                        ),
+                        child: _UnifiedSongTile(item: item, source: source),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        }
+        return SingleChildScrollView(
+          child: Center(
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 1000),
+              padding: const EdgeInsets.all(8),
+              child: Column(
+                children: [
+                  _SearchFilterBar(
+                    sourceFilter: sourceFilter,
+                    typeFilter: typeFilter,
+                    durationFilter: durationFilter,
+                  ),
+                  ...blocks,
+                ],
+              ),
+            ),
           ),
-        ),
-      );
-    }
-    return SingleChildScrollView(
-      child: Center(
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 1000),
-          padding: const EdgeInsets.all(8),
-          child: Column(children: blocks),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -414,10 +692,60 @@ class _UnifiedSongTile extends StatelessWidget {
     return '';
   }
 
+  Widget? _downloadButton(BuildContext context, String id) {
+    if (id.isEmpty) return null;
+    final manager = GetIt.I<DownloadManager>();
+    final download = manager.getDownload(id);
+    final status = download?['status']?.toString();
+    if (status == 'DOWNLOADED') return null;
+    if (status == 'DOWNLOADING' || status == 'QUEUED') {
+      return const Tooltip(
+        message: 'Downloading',
+        child: Padding(
+          padding: EdgeInsets.all(12),
+          child: SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    }
+    final paused = status == 'PAUSED';
+    final failed = status == 'FAILED' || status == 'DELETED';
+    return IconButton(
+      key: ValueKey('search-download-$id'),
+      tooltip: paused
+          ? 'Resume download'
+          : failed
+          ? 'Download failed. Tap to try again'
+          : 'Download',
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      iconSize: 20,
+      onPressed: () {
+        if (paused) {
+          unawaited(
+            manager.resumeDownload(Map<String, dynamic>.from(download ?? item)),
+          );
+        } else {
+          unawaited(manager.downloadSong(Map<String, dynamic>.from(item)));
+        }
+      },
+      icon: Icon(
+        paused
+            ? Icons.play_arrow_rounded
+            : failed
+            ? Icons.refresh_rounded
+            : Icons.download_rounded,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final subtitle = _subtitleText();
+    final id = item['videoId']?.toString() ?? '';
     return LibraryTile(
       onTap: () async {
         await GetIt.I<MediaPlayer>().playSong(Map<String, dynamic>.from(item));
@@ -459,36 +787,42 @@ class _UnifiedSongTile extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (_isDownloaded)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.download_done_rounded,
-                          size: 14,
-                          color: theme.colorScheme.onPrimaryContainer,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          'Downloaded',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                  Semantics(
+                    label: 'Downloaded',
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.download_done_rounded,
+                            size: 14,
                             color: theme.colorScheme.onPrimaryContainer,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 3),
+                          Text(
+                            'Downloaded',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: theme.colorScheme.onPrimaryContainer,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                  )
+                else
+                  _downloadButton(context, id) ?? const SizedBox.shrink(),
                 IconButton(
+                  tooltip: 'More options',
                   onPressed: () => _openStreamingMenu(context),
                   color: theme.colorScheme.onSurfaceVariant,
                   iconSize: 20,

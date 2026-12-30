@@ -6,16 +6,16 @@ class AdaptiveButton extends StatelessWidget {
   final Widget child;
   final void Function()? onPressed;
   final Color? color;
-  const AdaptiveButton(
-      {super.key, required this.child, required this.onPressed, this.color});
+  const AdaptiveButton({
+    super.key,
+    required this.child,
+    required this.onPressed,
+    this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return TextButton(
-      key: key,
-      onPressed: onPressed,
-      child: child,
-    );
+    return TextButton(key: key, onPressed: onPressed, child: child);
   }
 }
 
@@ -53,8 +53,12 @@ class AdaptiveOutlinedButton extends StatelessWidget {
   final Widget child;
   final void Function()? onPressed;
   final Color? color;
-  const AdaptiveOutlinedButton(
-      {super.key, required this.child, required this.onPressed, this.color});
+  const AdaptiveOutlinedButton({
+    super.key,
+    required this.child,
+    required this.onPressed,
+    this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -62,10 +66,11 @@ class AdaptiveOutlinedButton extends StatelessWidget {
       key: key,
       onPressed: onPressed,
       style: ButtonStyle(
-          backgroundColor:
-              color != null ? WidgetStateProperty.all(color) : null,
-          foregroundColor:
-              WidgetStateProperty.all(Theme.of(context).colorScheme.primary)),
+        backgroundColor: color != null ? WidgetStateProperty.all(color) : null,
+        foregroundColor: WidgetStateProperty.all(
+          Theme.of(context).colorScheme.primary,
+        ),
+      ),
       child: child,
     );
   }
@@ -78,11 +83,13 @@ class AdaptiveIconButton extends StatelessWidget {
     required this.onPressed,
     this.isSelected,
     this.color,
+    this.tooltip,
   });
   final Widget icon;
   final void Function()? onPressed;
   final bool? isSelected;
   final Color? color;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -92,6 +99,7 @@ class AdaptiveIconButton extends StatelessWidget {
       onPressed: onPressed,
       isSelected: isSelected,
       color: color,
+      tooltip: tooltip,
     );
   }
 }
@@ -103,6 +111,7 @@ class AdaptiveBackButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return AdaptiveIconButton(
       icon: Icon(AdaptiveIcons.back),
+      tooltip: 'Back',
       onPressed: () => Navigator.of(context).maybePop(),
     );
   }

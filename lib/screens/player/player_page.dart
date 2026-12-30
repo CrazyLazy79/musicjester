@@ -173,6 +173,7 @@ class _PlayerPageState extends State<PlayerPage> {
                           elevation: 0,
                           iconTheme: const IconThemeData(color: Colors.white),
                           leading: AdaptiveIconButton(
+                            tooltip: 'Close player',
                             onPressed: () {
                               context.pop();
                             },
@@ -180,6 +181,9 @@ class _PlayerPageState extends State<PlayerPage> {
                           ),
                           actions: [
                             AdaptiveIconButton(
+                              tooltip: showLyrics
+                                  ? 'Hide lyrics'
+                                  : 'Show lyrics',
                               onPressed: () {
                                 setState(() {
                                   showLyrics = !showLyrics;
@@ -191,6 +195,7 @@ class _PlayerPageState extends State<PlayerPage> {
                                     MediaQuery.of(context).size.height ||
                                 Platform.isWindows)
                               AdaptiveIconButton(
+                                tooltip: 'Show queue',
                                 onPressed: () {
                                   _key.currentState?.openEndDrawer();
                                 },
@@ -518,11 +523,14 @@ class NameAndControls extends StatelessWidget {
                       ListenableBuilder(
                         listenable: GetIt.I<FavouritesManager>().listenable,
                         builder: (context, child) {
+                          final favourite = GetIt.I<FavouritesManager>()
+                              .isFavourite(song?.extras);
                           return AdaptiveIconButton(
+                            tooltip: favourite
+                                ? 'Remove from favourites'
+                                : 'Add to favourites',
                             icon: Icon(
-                              GetIt.I<FavouritesManager>().isFavourite(
-                                    song?.extras,
-                                  )
+                              favourite
                                   ? AdaptiveIcons.heart_fill
                                   : AdaptiveIcons.heart,
                               size: 30,
@@ -536,6 +544,7 @@ class NameAndControls extends StatelessWidget {
                         },
                       ),
                     AdaptiveIconButton(
+                      tooltip: 'Previous song',
                       onPressed: () {
                         mediaPlayer.player.seekToPrevious();
                       },
@@ -543,6 +552,7 @@ class NameAndControls extends StatelessWidget {
                     ),
                     const PlayPauseButton(size: 40),
                     AdaptiveIconButton(
+                      tooltip: 'Next song',
                       onPressed: () {
                         mediaPlayer.player.seekToNext();
                       },
@@ -552,6 +562,7 @@ class NameAndControls extends StatelessWidget {
                       valueListenable: mediaPlayer.loopMode,
                       builder: (context, value, child) {
                         return AdaptiveIconButton(
+                          tooltip: 'Change repeat mode',
                           onPressed: () {
                             mediaPlayer.changeLoopMode();
                           },
@@ -575,8 +586,7 @@ class NameAndControls extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                if (song != null &&
-                    songSourceOf(song!.extras).supportsDownload)
+                if (song != null && songSourceOf(song!.extras).supportsDownload)
                   RepaintBoundary(
                     child: ListenableBuilder(
                       listenable: GetIt.I<DownloadManager>().songListenable(
@@ -611,6 +621,7 @@ class NameAndControls extends StatelessWidget {
                           }
                         }
                         return AdaptiveIconButton(
+                          tooltip: 'Download song',
                           onPressed: () {
                             GetIt.I<DownloadManager>().downloadSong(
                               song!.extras!,
@@ -649,14 +660,12 @@ class NameAndControls extends StatelessWidget {
                               }
                             }
                           },
-                          icon: const Icon(
-                            Icons.play_circle_outline,
-                            size: 30,
-                          ),
+                          icon: const Icon(Icons.play_circle_outline, size: 30),
                         ),
                       ),
                     if (songSourceOf(song?.extras).supportsPlayerOptions)
                       AdaptiveIconButton(
+                        tooltip: 'More options',
                         onPressed: () {
                           Modals.showPlayerOptionsModal(
                             context,

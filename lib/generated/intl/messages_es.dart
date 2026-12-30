@@ -38,11 +38,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "Add_To_Queue": MessageLookupByLibrary.simpleMessage("Añadir a la cola"),
     "Album": MessageLookupByLibrary.simpleMessage("Álbum"),
     "Albums": MessageLookupByLibrary.simpleMessage("Álbumes"),
+    "All_Sources": MessageLookupByLibrary.simpleMessage("Todas las fuentes"),
+    "All_Types": MessageLookupByLibrary.simpleMessage("Todos los tipos"),
+    "Any_Length": MessageLookupByLibrary.simpleMessage("Cualquier duración"),
     "Appearence": MessageLookupByLibrary.simpleMessage("Apariencia"),
     "Artists": MessageLookupByLibrary.simpleMessage("Artistas"),
     "Audio_And_Playback": MessageLookupByLibrary.simpleMessage(
       "Audio y reproducción",
     ),
+    "Back": MessageLookupByLibrary.simpleMessage("Atrás"),
     "Backup": MessageLookupByLibrary.simpleMessage("Copia de seguridad"),
     "Backup_And_Restore": MessageLookupByLibrary.simpleMessage(
       "Copia de seguridad y restauración",
@@ -56,8 +60,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "Bug_Report": MessageLookupByLibrary.simpleMessage("Reporte de errores"),
     "Buy_Me_A_Coffee": MessageLookupByLibrary.simpleMessage("Cómprame un café"),
     "Cancel": MessageLookupByLibrary.simpleMessage("Cancelar"),
+    "Check_Again": MessageLookupByLibrary.simpleMessage("Comprobar de nuevo"),
     "Check_For_Update": MessageLookupByLibrary.simpleMessage(
       "Buscar actualizaciones",
+    ),
+    "Clear_Recent_Searches": MessageLookupByLibrary.simpleMessage(
+      "Borrar búsquedas recientes",
     ),
     "Confirm": MessageLookupByLibrary.simpleMessage("Confirmar"),
     "Content": MessageLookupByLibrary.simpleMessage("Contenido"),
@@ -112,10 +120,21 @@ class MessageLookup extends MessageLookupByLibrary {
       "Introducir ID de visitante",
     ),
     "Equalizer": MessageLookupByLibrary.simpleMessage("Ecualizador"),
+    "Exit_Mini_Player": MessageLookupByLibrary.simpleMessage(
+      "Salir del mini reproductor",
+    ),
     "Favourites": MessageLookupByLibrary.simpleMessage("Favoritos"),
     "Feature_Request": MessageLookupByLibrary.simpleMessage(
       "Solicitud de características",
     ),
+    "Filter_By_Length": MessageLookupByLibrary.simpleMessage(
+      "Filtrar por duración",
+    ),
+    "Filter_By_Source": MessageLookupByLibrary.simpleMessage(
+      "Filtrar por fuente",
+    ),
+    "Filter_By_Type": MessageLookupByLibrary.simpleMessage("Filtrar por tipo"),
+    "From_3_To_10_Minutes": MessageLookupByLibrary.simpleMessage("3-10 min"),
     "Google_Account": MessageLookupByLibrary.simpleMessage("Cuenta de Google"),
     "Gyawun": MessageLookupByLibrary.simpleMessage("Gyawun"),
     "High": MessageLookupByLibrary.simpleMessage("Alto"),
@@ -127,6 +146,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Jhelum_Corp": MessageLookupByLibrary.simpleMessage("Jhelum Corp"),
     "Language": MessageLookupByLibrary.simpleMessage("Idioma"),
+    "Library_Health": MessageLookupByLibrary.simpleMessage(
+      "Salud de la biblioteca",
+    ),
+    "Local_Files": MessageLookupByLibrary.simpleMessage("Archivos locales"),
     "Loudness_And_Equalizer": MessageLookupByLibrary.simpleMessage(
       "Volumen y ecualizador",
     ),
@@ -137,14 +160,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "Made_In_Kashmir": MessageLookupByLibrary.simpleMessage(
       "Hecho en Cachemira",
     ),
+    "Mini_Player": MessageLookupByLibrary.simpleMessage("Mini reproductor"),
     "Name": MessageLookupByLibrary.simpleMessage("Nombre"),
     "Next_Up": MessageLookupByLibrary.simpleMessage("Siguiente"),
     "No": MessageLookupByLibrary.simpleMessage("No"),
     "Organisation": MessageLookupByLibrary.simpleMessage("Organización"),
+    "Over_10_Minutes": MessageLookupByLibrary.simpleMessage("Más de 10 min"),
     "Pay_With_UPI": MessageLookupByLibrary.simpleMessage("Pagar con UPI"),
     "Payment_Methods": MessageLookupByLibrary.simpleMessage("Métodos de pago"),
     "Personalised_Content": MessageLookupByLibrary.simpleMessage(
       "Contenido personalizado",
+    ),
+    "Play_Downloads_First": MessageLookupByLibrary.simpleMessage(
+      "Reproducir descargas primero",
+    ),
+    "Play_Downloads_First_Desc": MessageLookupByLibrary.simpleMessage(
+      "Usa una copia descargada si existe. Ahorra datos móviles.",
     ),
     "Play_Next": MessageLookupByLibrary.simpleMessage("Reproducir siguiente"),
     "Playback_History_Deleted": MessageLookupByLibrary.simpleMessage(
@@ -153,10 +184,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "Playlist_Name": MessageLookupByLibrary.simpleMessage("Nombre de la lista"),
     "Playlists": MessageLookupByLibrary.simpleMessage("Listas de reproducción"),
     "Progress": MessageLookupByLibrary.simpleMessage("Progreso"),
+    "Recent_Searches": MessageLookupByLibrary.simpleMessage(
+      "Búsquedas recientes",
+    ),
     "Remove": MessageLookupByLibrary.simpleMessage("Eliminar"),
     "Remove_All_History_Message": MessageLookupByLibrary.simpleMessage(
       "¿Estás seguro de que quieres borrar todo el historial?",
     ),
+    "Remove_Broken_Downloads": MessageLookupByLibrary.simpleMessage(
+      "Quitar descargas dañadas",
+    ),
+    "Remove_Copy": MessageLookupByLibrary.simpleMessage("Quitar copia"),
     "Remove_From_Favourites": MessageLookupByLibrary.simpleMessage(
       "Eliminar de favoritos",
     ),
@@ -169,9 +207,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "Remove_Message": MessageLookupByLibrary.simpleMessage(
       "¿Estás seguro de que quieres eliminarlo?",
     ),
+    "Remove_Missing": MessageLookupByLibrary.simpleMessage("Quitar faltantes"),
     "Rename": MessageLookupByLibrary.simpleMessage("Renombrar"),
     "Rename_Playlist": MessageLookupByLibrary.simpleMessage(
       "Renombrar lista de reproducción",
+    ),
+    "Rescan_Local_Folder": MessageLookupByLibrary.simpleMessage(
+      "Volver a escanear carpeta local",
     ),
     "Reset_Visitor_Id": MessageLookupByLibrary.simpleMessage(
       "Restablecer ID de visitante",
@@ -212,7 +254,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Telegram": MessageLookupByLibrary.simpleMessage("Telegram"),
     "Theme_Mode": MessageLookupByLibrary.simpleMessage("Modo de tema"),
+    "Under_3_Minutes": MessageLookupByLibrary.simpleMessage("Menos de 3 min"),
     "Version": MessageLookupByLibrary.simpleMessage("Versión"),
+    "Videos": MessageLookupByLibrary.simpleMessage("Vídeos"),
     "Visitor_Id": MessageLookupByLibrary.simpleMessage("ID de visitante"),
     "Window_Effect": MessageLookupByLibrary.simpleMessage("Efecto de ventana"),
     "YTMusic": MessageLookupByLibrary.simpleMessage("YTMusic"),

@@ -373,6 +373,114 @@ void main() {
       expect(result.map((s) => s['videoId']), ['local:2']);
     });
 
+    test('filters results by source, type and duration', () {
+      final results = UnifiedSearchResults(
+        results: {
+          SearchSource.local: [
+            {
+              'videoId': 'local:1',
+              'title': 'Short Song',
+              'duration_seconds': 120,
+            },
+            {'videoId': 'local:2', 'title': 'Long Song', 'duration': '12:15'},
+          ],
+          SearchSource.streaming: [
+            {
+              'videoId': 'yt-1',
+              'title': 'Video Clip',
+              'type': 'VIDEO',
+              'lengthSeconds': 240,
+            },
+            {
+              'videoId': 'yt-2',
+              'title': 'Saved Song',
+              'type': 'SONG',
+              'durationMs': 420000,
+            },
+          ],
+        },
+        errors: {SearchSource.remote: 'Could not search remote servers.'},
+        skipped: {SearchSource.remote},
+      );
+
+      expect(
+        filterUnifiedSearchResults(
+          results,
+          sourceFilter: SearchSourceFilter.local,
+        ).itemsFor(SearchSource.local).map((s) => s['videoId']),
+        ['local:1', 'local:2'],
+      );
+      expect(
+        filterUnifiedSearchResults(
+          results,
+          sourceFilter: SearchSourceFilter.local,
+        ).itemsFor(SearchSource.streaming),
+        isEmpty,
+      );
+
+      final videos = filterUnifiedSearchResults(
+        results,
+        typeFilter: SearchTypeFilter.videos,
+      );
+      expect(videos.itemsFor(SearchSource.streaming).single['videoId'], 'yt-1');
+      expect(videos.itemsFor(SearchSource.local), isEmpty);
+
+      final songs = filterUnifiedSearchResults(
+        results,
+        typeFilter: SearchTypeFilter.songs,
+      );
+      expect(songs.itemsFor(SearchSource.streaming).single['videoId'], 'yt-2');
+      expect(songs.itemsFor(SearchSource.local), hasLength(2));
+
+      final downloaded = filterUnifiedSearchResults(
+        results,
+        typeFilter: SearchTypeFilter.downloaded,
+        downloadedIds: {'yt-2'},
+      );
+      expect(
+        downloaded.itemsFor(SearchSource.streaming).single['videoId'],
+        'yt-2',
+      );
+      expect(downloaded.itemsFor(SearchSource.local), isEmpty);
+      expect(downloaded.skipped, {SearchSource.remote});
+      expect(downloaded.errorFor(SearchSource.remote), isNotNull);
+    });
+
+    test('filters by duration and handles missing durations', () {
+      final results = UnifiedSearchResults(
+        results: {
+          SearchSource.local: [
+            {'videoId': 'short', 'title': 'Short', 'duration_seconds': 179},
+            {'videoId': 'mid', 'title': 'Mid', 'durationSeconds': 180},
+            {'videoId': 'edge', 'title': 'Edge', 'length': 600},
+            {'videoId': 'long', 'title': 'Long', 'duration': 601},
+            {'videoId': 'unknown', 'title': 'Unknown'},
+          ],
+        },
+        errors: const {},
+      );
+      List<Object?> ids(SearchDurationFilter filter) =>
+          filterUnifiedSearchResults(
+            results,
+            durationFilter: filter,
+          ).itemsFor(SearchSource.local).map((s) => s['videoId']).toList();
+
+      expect(ids(SearchDurationFilter.any), [
+        'short',
+        'mid',
+        'edge',
+        'long',
+        'unknown',
+      ]);
+      expect(ids(SearchDurationFilter.under3), ['short']);
+      expect(ids(SearchDurationFilter.from3to10), ['mid', 'edge']);
+      expect(ids(SearchDurationFilter.over10), ['long']);
+      expect(searchDurationSeconds({'duration_seconds': '3:45'}), 225);
+      expect(searchDurationSeconds({'duration': 90}), 90);
+      expect(searchDurationSeconds({'duration': 'bad'}), isNull);
+      expect(searchDurationSeconds(const {}), isNull);
+    });
+
     test('keeps the local entry when downloads are off or fail', () async {
       final localSongs = [
         {'videoId': 'local:1', 'title': 'Blue Song', 'artist': 'The Tests'},

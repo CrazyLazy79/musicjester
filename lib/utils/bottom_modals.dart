@@ -812,6 +812,7 @@ BottomModalLayout _addToPlaylist(BuildContext context, Map item) {
         style: mediumTextStyle(context),
       ),
       trailing: AdaptiveIconButton(
+        tooltip: 'Add to playlist',
         onPressed: () {
           Navigator.pop(context);
           Modals.showCreateplaylistModal(context, item: item);
@@ -1172,6 +1173,7 @@ BottomModalLayout _songBottomModal(BuildContext context, Map song) {
           ? Text(song['subtitle'], maxLines: 1, overflow: TextOverflow.ellipsis)
           : null,
       trailing: IconButton(
+        tooltip: 'Share',
         onPressed: () =>
             _shareUri('https://music.youtube.com/watch?v=${song['videoId']}'),
         icon: const Icon(CupertinoIcons.share),
@@ -1342,6 +1344,7 @@ BottomModalLayout _playlistBottomModal(BuildContext context, Map playlist) {
           : null,
       trailing: playlist['isPredefined'] != false
           ? IconButton(
+              tooltip: 'Share',
               onPressed: () => _shareUri(
                 playlist['type'] == 'ARTIST'
                     ? 'https://music.youtube.com/channel/${playlist['endpoint']['browseId']}'

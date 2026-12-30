@@ -247,6 +247,25 @@ class _LibraryBody extends StatelessWidget {
                           trailing: Icon(FluentIcons.chevron_right_24_filled),
                           onTap: () => context.push('/library/history'),
                         ),
+                        ExpressiveListTile(
+                          key: const ValueKey('library-health-tile'),
+                          title: Text(S.of(context).Library_Health),
+                          leading: ColorIcon(
+                            icon: Icons.health_and_safety_rounded,
+                            boxColor: Theme.of(
+                              context,
+                            ).colorScheme.primaryContainer,
+                            iconColor: Theme.of(
+                              context,
+                            ).colorScheme.onPrimaryContainer,
+                            size: 30,
+                          ),
+                          subtitle: const Text(
+                            'Find missing files and broken items',
+                          ),
+                          trailing: Icon(FluentIcons.chevron_right_24_filled),
+                          onTap: () => context.push('/library/health'),
+                        ),
                       ],
                     ),
 

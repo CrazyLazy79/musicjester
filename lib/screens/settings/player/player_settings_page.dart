@@ -63,6 +63,21 @@ class PlayerSettingsPage extends StatelessWidget {
                                   .setSkipSilence(value);
                             },
                           ),
+                          ExpressiveSwitchListTile(
+                            title: Text(S.of(context).Play_Downloads_First),
+                            subtitle: Text(
+                              S.of(context).Play_Downloads_First_Desc,
+                            ),
+                            leading: const SettingsColorIcon(
+                              icon: Icons.download_done_rounded,
+                            ),
+                            value: s.playDownloadsFirst,
+                            onChanged: (value) {
+                              context
+                                  .read<PlayerSettingsCubit>()
+                                  .setPlayDownloadsFirst(value);
+                            },
+                          ),
                           if (!Platform.isAndroid)
                             ExpressiveSwitchListTile(
                               title: const Text('Gapless playback'),
@@ -95,9 +110,7 @@ class PlayerSettingsPage extends StatelessWidget {
                                   DropdownMenuItem(
                                     value: seconds,
                                     child: Text(
-                                      seconds == 0
-                                          ? 'Off'
-                                          : '$seconds seconds',
+                                      seconds == 0 ? 'Off' : '$seconds seconds',
                                     ),
                                   ),
                               ],

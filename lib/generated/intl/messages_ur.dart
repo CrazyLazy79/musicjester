@@ -38,11 +38,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "Add_To_Queue": MessageLookupByLibrary.simpleMessage("قطار میں شامل کریں"),
     "Album": MessageLookupByLibrary.simpleMessage("البم"),
     "Albums": MessageLookupByLibrary.simpleMessage("البمز"),
+    "All_Sources": MessageLookupByLibrary.simpleMessage("تمام ماخذ"),
+    "All_Types": MessageLookupByLibrary.simpleMessage("تمام اقسام"),
+    "Any_Length": MessageLookupByLibrary.simpleMessage("کوئی بھی دورانیہ"),
     "Appearence": MessageLookupByLibrary.simpleMessage("ظاہری شکل"),
     "Artists": MessageLookupByLibrary.simpleMessage("فنکار"),
     "Audio_And_Playback": MessageLookupByLibrary.simpleMessage(
       "آڈیو اور پلے بیک",
     ),
+    "Back": MessageLookupByLibrary.simpleMessage("واپس"),
     "Backup": MessageLookupByLibrary.simpleMessage("بیک اپ"),
     "Backup_And_Restore": MessageLookupByLibrary.simpleMessage(
       "بیک اپ اور بحالی",
@@ -58,8 +62,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "مجھے ایک کافی خریدیں",
     ),
     "Cancel": MessageLookupByLibrary.simpleMessage("منسوخ کریں"),
+    "Check_Again": MessageLookupByLibrary.simpleMessage("دوبارہ جانچیں"),
     "Check_For_Update": MessageLookupByLibrary.simpleMessage(
       "اپ ڈیٹ کے لئے چیک کریں",
+    ),
+    "Clear_Recent_Searches": MessageLookupByLibrary.simpleMessage(
+      "حالیہ تلاشیں صاف کریں",
     ),
     "Confirm": MessageLookupByLibrary.simpleMessage("تصدیق کریں"),
     "Content": MessageLookupByLibrary.simpleMessage("مواد"),
@@ -110,10 +118,23 @@ class MessageLookup extends MessageLookupByLibrary {
       "وزیٹر آئی ڈی درج کریں",
     ),
     "Equalizer": MessageLookupByLibrary.simpleMessage("ایکولائزر"),
+    "Exit_Mini_Player": MessageLookupByLibrary.simpleMessage(
+      "منی پلیئر سے نکلیں",
+    ),
     "Favourites": MessageLookupByLibrary.simpleMessage("پسندیدہ"),
     "Feature_Request": MessageLookupByLibrary.simpleMessage(
       "خصوصیت کی درخواست",
     ),
+    "Filter_By_Length": MessageLookupByLibrary.simpleMessage(
+      "دورانیہ کے مطابق فلٹر کریں",
+    ),
+    "Filter_By_Source": MessageLookupByLibrary.simpleMessage(
+      "ماخذ کے مطابق فلٹر کریں",
+    ),
+    "Filter_By_Type": MessageLookupByLibrary.simpleMessage(
+      "قسم کے مطابق فلٹر کریں",
+    ),
+    "From_3_To_10_Minutes": MessageLookupByLibrary.simpleMessage("3-10 منٹ"),
     "Google_Account": MessageLookupByLibrary.simpleMessage("گوگل اکاؤنٹ"),
     "Gyawun": MessageLookupByLibrary.simpleMessage("گیاون"),
     "High": MessageLookupByLibrary.simpleMessage("زیادہ"),
@@ -125,6 +146,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Jhelum_Corp": MessageLookupByLibrary.simpleMessage("جہلم کارپ"),
     "Language": MessageLookupByLibrary.simpleMessage("زبان"),
+    "Library_Health": MessageLookupByLibrary.simpleMessage("لائبریری کی صحت"),
+    "Local_Files": MessageLookupByLibrary.simpleMessage("مقامی فائلیں"),
     "Loudness_And_Equalizer": MessageLookupByLibrary.simpleMessage(
       "لاؤڈنس اور ایکوالائزر",
     ),
@@ -133,16 +156,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "Made_In_Kashmir": MessageLookupByLibrary.simpleMessage(
       "کشمیر میں بنایا گیا",
     ),
+    "Mini_Player": MessageLookupByLibrary.simpleMessage("منی پلیئر"),
     "Name": MessageLookupByLibrary.simpleMessage("نام"),
     "Next_Up": MessageLookupByLibrary.simpleMessage("اگلا"),
     "No": MessageLookupByLibrary.simpleMessage("نہیں"),
     "Organisation": MessageLookupByLibrary.simpleMessage("تنظیم"),
+    "Over_10_Minutes": MessageLookupByLibrary.simpleMessage("10 منٹ سے زیادہ"),
     "Pay_With_UPI": MessageLookupByLibrary.simpleMessage(
       "یو پی آئی کے ساتھ ادائیگی",
     ),
     "Payment_Methods": MessageLookupByLibrary.simpleMessage("ادائیگی کے طریقے"),
     "Personalised_Content": MessageLookupByLibrary.simpleMessage(
       "ذاتی بنایا گیا مواد",
+    ),
+    "Play_Downloads_First": MessageLookupByLibrary.simpleMessage(
+      "پہلے ڈاؤن لوڈ چلائیں",
+    ),
+    "Play_Downloads_First_Desc": MessageLookupByLibrary.simpleMessage(
+      "ڈاؤن لوڈ کاپی موجود ہو تو وہ چلائیں۔ موبائل ڈیٹا بچتا ہے۔",
     ),
     "Play_Next": MessageLookupByLibrary.simpleMessage("اگلا چلائیں"),
     "Playback_History_Deleted": MessageLookupByLibrary.simpleMessage(
@@ -151,10 +182,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "Playlist_Name": MessageLookupByLibrary.simpleMessage("پلے لسٹ کا نام"),
     "Playlists": MessageLookupByLibrary.simpleMessage("پلے لسٹس"),
     "Progress": MessageLookupByLibrary.simpleMessage("پیش رفت"),
+    "Recent_Searches": MessageLookupByLibrary.simpleMessage("حالیہ تلاشیں"),
     "Remove": MessageLookupByLibrary.simpleMessage("ہٹائیں"),
     "Remove_All_History_Message": MessageLookupByLibrary.simpleMessage(
       "کیا آپ واقعی تمام تاریخ کو صاف کرنا چاہتے ہیں؟",
     ),
+    "Remove_Broken_Downloads": MessageLookupByLibrary.simpleMessage(
+      "خراب ڈاؤن لوڈ ہٹائیں",
+    ),
+    "Remove_Copy": MessageLookupByLibrary.simpleMessage("کاپی ہٹائیں"),
     "Remove_From_Favourites": MessageLookupByLibrary.simpleMessage(
       "پسندیدہ سے ہٹائیں",
     ),
@@ -167,9 +203,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "Remove_Message": MessageLookupByLibrary.simpleMessage(
       "کیا آپ واقعی اسے ہٹانا چاہتے ہیں؟",
     ),
+    "Remove_Missing": MessageLookupByLibrary.simpleMessage("غائب ہٹائیں"),
     "Rename": MessageLookupByLibrary.simpleMessage("نام تبدیل کریں"),
     "Rename_Playlist": MessageLookupByLibrary.simpleMessage(
       "پلے لسٹ کا نام تبدیل کریں",
+    ),
+    "Rescan_Local_Folder": MessageLookupByLibrary.simpleMessage(
+      "مقامی فولڈر دوبارہ اسکین کریں",
     ),
     "Reset_Visitor_Id": MessageLookupByLibrary.simpleMessage(
       "وزیٹر آئی ڈی دوبارہ ترتیب دیں",
@@ -202,7 +242,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Telegram": MessageLookupByLibrary.simpleMessage("ٹیلیگرام"),
     "Theme_Mode": MessageLookupByLibrary.simpleMessage("تھیم موڈ"),
+    "Under_3_Minutes": MessageLookupByLibrary.simpleMessage("3 منٹ سے کم"),
     "Version": MessageLookupByLibrary.simpleMessage("ورژن"),
+    "Videos": MessageLookupByLibrary.simpleMessage("ویڈیوز"),
     "Visitor_Id": MessageLookupByLibrary.simpleMessage("وزیٹر آئی ڈی"),
     "Window_Effect": MessageLookupByLibrary.simpleMessage("ونڈو ایفیکٹ"),
     "YTMusic": MessageLookupByLibrary.simpleMessage("وائی ٹی میوزک"),

@@ -10,7 +10,6 @@ import 'package:gyawun/services/update_service/update_service.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
 import '../../generated/l10n.dart';
-import '../../utils/saved_playback_dialog.dart';
 import 'widgets/bottom_player.dart';
 
 class AppShell extends StatefulWidget {
@@ -24,7 +23,6 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   StreamSubscription? _intentSub;
-  bool _resumePromptShown = false;
 
   @override
   void initState() {
@@ -45,14 +43,6 @@ class _AppShellState extends State<AppShell> {
     UpdateService.autoCheck(context);
     if (!Platform.isAndroid && !Platform.isIOS) {
       HardwareKeyboard.instance.addHandler(_onDesktopKey);
-    }
-    // Android has no startup playback popup. Saved queues stay in Settings.
-    if (!Platform.isAndroid) {
-      final mediaPlayer = GetIt.I<MediaPlayer>();
-      mediaPlayer.addListener(_onMediaPlayerChanged);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _maybeOfferSavedPlayback();
-      });
     }
   }
 
@@ -94,21 +84,6 @@ class _AppShellState extends State<AppShell> {
     return false;
   }
 
-  void _onMediaPlayerChanged() {
-    if (!mounted || _resumePromptShown) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _maybeOfferSavedPlayback();
-    });
-  }
-
-  void _maybeOfferSavedPlayback() {
-    if (!mounted || _resumePromptShown) return;
-    final mediaPlayer = GetIt.I<MediaPlayer>();
-    if (mediaPlayer.pendingSavedPlaybacks.isEmpty) return;
-    _resumePromptShown = true;
-    showSavedPlaybackPicker(context, startup: true);
-  }
-
   void _handleIntent(SharedMediaFile value) {
     if (value.mimeType == 'text/plain' &&
         value.path.contains('music.youtube.com')) {
@@ -136,7 +111,6 @@ class _AppShellState extends State<AppShell> {
     if (!Platform.isAndroid && !Platform.isIOS) {
       HardwareKeyboard.instance.removeHandler(_onDesktopKey);
     }
-    GetIt.I<MediaPlayer>().removeListener(_onMediaPlayerChanged);
     _intentSub?.cancel();
     super.dispose();
   }

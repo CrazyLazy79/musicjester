@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import 'package:gyawun/generated/l10n.dart';
 import 'package:gyawun/services/media_player.dart';
+import 'package:gyawun/services/desktop_window_service.dart';
 import 'package:gyawun/utils/song_thumbnail.dart';
 import 'package:provider/provider.dart';
 
@@ -150,6 +152,27 @@ class BottomPlayer extends StatelessWidget {
             );
           },
         );
+        final miniButton = ValueListenableBuilder<bool>(
+          valueListenable: DesktopWindowService.instance.miniMode,
+          builder: (context, mini, child) {
+            if (!DesktopWindowService.instance.supported) {
+              return const SizedBox.shrink();
+            }
+            return IconButton(
+              key: const ValueKey('mini-player-toggle'),
+              tooltip: mini
+                  ? S.of(context).Exit_Mini_Player
+                  : S.of(context).Mini_Player,
+              onPressed: DesktopWindowService.instance.toggleMiniMode,
+              icon: Icon(
+                mini
+                    ? Icons.picture_in_picture_alt
+                    : Icons.picture_in_picture_alt_outlined,
+                size: 22,
+              ),
+            );
+          },
+        );
         final barHeight = compact ? 64.0 : 72.0;
         return Material(
           color: barColor,
@@ -192,6 +215,7 @@ class BottomPlayer extends StatelessWidget {
                                     const SizedBox(width: 8),
                                     playPause,
                                     next,
+                                    miniButton,
                                   ],
                                 )
                               : Stack(
@@ -218,6 +242,7 @@ class BottomPlayer extends StatelessWidget {
                                             Icons.queue_music_rounded,
                                           ),
                                         ),
+                                        miniButton,
                                       ],
                                     ),
                                     Row(

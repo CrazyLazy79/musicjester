@@ -139,6 +139,9 @@ class LocalMusicService extends ChangeNotifier {
 
   /// Scans [folder] and its subfolders for audio files and reads their tags.
   /// Stores the folder and its songs, and returns the song count.
+  ///
+  /// A scan of the same folder reuses saved songs for unchanged files.
+  /// Changed or new files are read again. Removed files leave the song list.
   Future<int> scanFolder(String folder) async {
     final directory = Directory(folder);
     if (!await directory.exists()) {
@@ -149,10 +152,89 @@ class LocalMusicService extends ChangeNotifier {
     notifyListeners();
     try {
       final files = await _findAudioFiles(directory);
+      final sameFolder = folderPath == folder;
+      final previousIndex = sameFolder
+          ? _readIndex('fileIndex')
+          : <String, Map<String, dynamic>>{};
+      final previousMissing = sameFolder
+          ? _readIndex('missingIndex')
+          : <String, Map<String, dynamic>>{};
+      final nextIndex = <String, Map<String, dynamic>>{};
+      final nextMissing = Map<String, Map<String, dynamic>>.from(
+        previousMissing,
+      );
+      final foundKeys = <String>{};
       final songs = <Map<String, dynamic>>[];
+
       for (final file in files) {
-        songs.add(await _songFromFile(file));
+        final key = p.normalize(file.path);
+        foundKeys.add(key);
+        FileStat? stat;
+        try {
+          stat = await file.stat();
+        } on FileSystemException {
+          stat = null;
+        }
+        final old = previousIndex[key];
+        if (stat == null && old != null && old['song'] is Map) {
+          // The file is listed but cannot be read for a moment. Keep its data.
+          nextIndex[key] = Map<String, dynamic>.from(old);
+          songs.add(Map<String, dynamic>.from(old['song'] as Map));
+          continue;
+        }
+        final modifiedMs = stat?.modified.millisecondsSinceEpoch ?? 0;
+        final size = stat?.size ?? 0;
+        final sameFile = stat != null && _entryMatches(old, modifiedMs, size);
+        if (sameFile) {
+          nextIndex[key] = Map<String, dynamic>.from(old!);
+          nextMissing.remove(key);
+          songs.add(Map<String, dynamic>.from(old['song'] as Map));
+          continue;
+        }
+        final cachedMissing = previousMissing[key];
+        if (stat != null &&
+            cachedMissing != null &&
+            _entryMatches(cachedMissing, modifiedMs, size) &&
+            cachedMissing['song'] is Map) {
+          // The file returned with the same size and modified time.
+          final entry = <String, dynamic>{
+            'modifiedMs': modifiedMs,
+            'size': size,
+            'song': Map<String, dynamic>.from(cachedMissing['song'] as Map),
+          };
+          nextIndex[key] = entry;
+          nextMissing.remove(key);
+          songs.add(Map<String, dynamic>.from(entry['song'] as Map));
+          continue;
+        }
+        final song = await _songFromFile(file);
+        nextIndex[key] = <String, dynamic>{
+          'modifiedMs': modifiedMs,
+          'size': size,
+          'song': song,
+        };
+        nextMissing.remove(key);
+        songs.add(song);
       }
+
+      // Keep metadata for files that disappeared for a short time, but remove
+      // their cover art and remove them from the active song list.
+      final missingAt = DateTime.now().millisecondsSinceEpoch;
+      for (final entry in previousIndex.entries) {
+        if (foundKeys.contains(entry.key)) continue;
+        final oldSong = entry.value['song'];
+        if (oldSong is! Map) continue;
+        final cachedSong = Map<String, dynamic>.from(oldSong)
+          ..remove('localArtPath');
+        nextMissing[entry.key] = <String, dynamic>{
+          'modifiedMs': entry.value['modifiedMs'] ?? 0,
+          'size': entry.value['size'] ?? 0,
+          'song': cachedSong,
+          'missingAt': missingAt,
+        };
+      }
+      _pruneMissing(nextMissing);
+
       songs.sort((a, b) {
         final titleA = (a['title']?.toString() ?? '').toLowerCase();
         final titleB = (b['title']?.toString() ?? '').toLowerCase();
@@ -164,12 +246,54 @@ class LocalMusicService extends ChangeNotifier {
       });
       await _box.put('folderPath', folder);
       await _box.put('songs', songs);
+      await _box.put('fileIndex', nextIndex);
+      await _box.put('missingIndex', nextMissing);
       await _deleteUnusedArt(songs);
       if (_autoRefresh) _watchFolder(folder);
       return songs.length;
     } finally {
       _scanning = false;
       notifyListeners();
+    }
+  }
+
+  Map<String, Map<String, dynamic>> _readIndex(String key) {
+    final raw = _box.get(key);
+    if (raw is! Map) return {};
+    final result = <String, Map<String, dynamic>>{};
+    for (final entry in raw.entries) {
+      if (entry.value is! Map) continue;
+      result[entry.key.toString()] = Map<String, dynamic>.from(
+        entry.value as Map,
+      );
+    }
+    return result;
+  }
+
+  bool _entryMatches(Map<String, dynamic>? entry, int modifiedMs, int size) {
+    return entry != null &&
+        entry['modifiedMs'] == modifiedMs &&
+        entry['size'] == size &&
+        entry['song'] is Map;
+  }
+
+  void _pruneMissing(Map<String, Map<String, dynamic>> missing) {
+    const maxMissing = 500;
+    final cutoff = DateTime.now()
+        .subtract(const Duration(days: 30))
+        .millisecondsSinceEpoch;
+    missing.removeWhere(
+      (_, value) => (value['missingAt'] as num? ?? 0).toInt() < cutoff,
+    );
+    if (missing.length <= maxMissing) return;
+    final entries = missing.entries.toList()
+      ..sort(
+        (a, b) => ((a.value['missingAt'] as num? ?? 0)).compareTo(
+          (b.value['missingAt'] as num? ?? 0),
+        ),
+      );
+    for (final entry in entries.take(missing.length - maxMissing)) {
+      missing.remove(entry.key);
     }
   }
 
@@ -229,6 +353,8 @@ class LocalMusicService extends ChangeNotifier {
     _stopWatching();
     await _box.delete('folderPath');
     await _box.delete('songs');
+    await _box.delete('fileIndex');
+    await _box.delete('missingIndex');
     await _deleteUnusedArt(const []);
     notifyListeners();
   }
@@ -257,7 +383,8 @@ class LocalMusicService extends ChangeNotifier {
         files.add(entity);
       }
     } on FileSystemException {
-      // Keep the files found so far.
+      // Do not replace the saved library with a partial or failed listing.
+      throw const LocalMusicException('Could not read this folder.');
     }
     return files;
   }

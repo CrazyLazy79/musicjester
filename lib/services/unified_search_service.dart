@@ -21,6 +21,183 @@ enum SearchSource {
   const SearchSource(this.label);
 }
 
+/// Which source section the results show.
+enum SearchSourceFilter {
+  all('All sources'),
+  local('Local files'),
+  downloads('Downloads'),
+  streaming('Streaming'),
+  remote('Remote servers');
+
+  final String label;
+  const SearchSourceFilter(this.label);
+
+  SearchSource? get source => switch (this) {
+    SearchSourceFilter.all => null,
+    SearchSourceFilter.local => SearchSource.local,
+    SearchSourceFilter.downloads => SearchSource.downloads,
+    SearchSourceFilter.streaming => SearchSource.streaming,
+    SearchSourceFilter.remote => SearchSource.remote,
+  };
+}
+
+/// The kind of result to show.
+enum SearchTypeFilter {
+  all('All types'),
+  songs('Songs'),
+  videos('Videos'),
+  downloaded('Downloaded');
+
+  final String label;
+  const SearchTypeFilter(this.label);
+}
+
+/// The length of result to show.
+enum SearchDurationFilter {
+  any('Any length'),
+  under3('Under 3 min'),
+  from3to10('3-10 min'),
+  over10('Over 10 min');
+
+  final String label;
+  const SearchDurationFilter(this.label);
+
+  bool matches(int? seconds) {
+    if (this == SearchDurationFilter.any) return true;
+    if (seconds == null || seconds <= 0) return false;
+    return switch (this) {
+      SearchDurationFilter.under3 => seconds < 180,
+      SearchDurationFilter.from3to10 => seconds >= 180 && seconds <= 600,
+      SearchDurationFilter.over10 => seconds > 600,
+      SearchDurationFilter.any => true,
+    };
+  }
+}
+
+/// Reads a song duration in seconds from common song map fields.
+int? searchDurationSeconds(Map song) {
+  for (final key in const [
+    'duration_seconds',
+    'durationSeconds',
+    'lengthSeconds',
+  ]) {
+    final value = _parseSeconds(song[key]);
+    if (value != null) return value;
+  }
+  for (final key in const ['durationMs', 'duration_ms']) {
+    final raw = song[key];
+    final ms = raw is num ? raw.toInt() : int.tryParse('${raw ?? ''}');
+    if (ms != null && ms > 0) return (ms / 1000).round();
+  }
+  for (final key in const ['duration', 'length']) {
+    final raw = song[key];
+    if (raw is Duration) {
+      if (raw.inSeconds > 0) return raw.inSeconds;
+      continue;
+    }
+    final value = _parseSeconds(raw);
+    if (value != null) return value;
+  }
+  return null;
+}
+
+int? _parseSeconds(Object? raw) {
+  if (raw is num) {
+    final value = raw.toInt();
+    return value > 0 ? value : null;
+  }
+  if (raw is! String) return null;
+  final text = raw.trim();
+  if (text.isEmpty) return null;
+  if (text.contains(':')) {
+    final parts = text.split(':');
+    if (parts.length > 3) return null;
+    var total = 0;
+    for (final part in parts) {
+      final value = int.tryParse(part.trim());
+      if (value == null || value < 0) return null;
+      total = total * 60 + value;
+    }
+    return total > 0 ? total : null;
+  }
+  final value = int.tryParse(text);
+  return value != null && value > 0 ? value : null;
+}
+
+/// Checks one result against the type and duration filters.
+bool matchesSearchFilters(
+  Map item, {
+  SearchSource source = SearchSource.streaming,
+  SearchTypeFilter type = SearchTypeFilter.all,
+  SearchDurationFilter duration = SearchDurationFilter.any,
+  Set<String> downloadedIds = const {},
+}) {
+  final kind = item['type']?.toString().toUpperCase();
+  final id = item['videoId']?.toString() ?? '';
+  final isDownloaded =
+      source == SearchSource.downloads ||
+      (id.isNotEmpty && downloadedIds.contains(id));
+  final matchesType = switch (type) {
+    SearchTypeFilter.all => true,
+    SearchTypeFilter.songs => kind != 'VIDEO',
+    SearchTypeFilter.videos => kind == 'VIDEO',
+    SearchTypeFilter.downloaded => isDownloaded,
+  };
+  if (!matchesType) return false;
+  return duration.matches(searchDurationSeconds(item));
+}
+
+/// Filters one source's results by type and duration.
+List<Map<String, dynamic>> filterSearchItems(
+  Iterable<Map<String, dynamic>> items, {
+  required SearchSource source,
+  SearchSourceFilter sourceFilter = SearchSourceFilter.all,
+  SearchTypeFilter type = SearchTypeFilter.all,
+  SearchDurationFilter duration = SearchDurationFilter.any,
+  Set<String> downloadedIds = const {},
+}) {
+  if (sourceFilter.source != null && sourceFilter.source != source) {
+    return const [];
+  }
+  return items
+      .where(
+        (item) => matchesSearchFilters(
+          item,
+          source: source,
+          type: type,
+          duration: duration,
+          downloadedIds: downloadedIds,
+        ),
+      )
+      .toList();
+}
+
+/// Applies the result filters and keeps errors and skipped sources.
+UnifiedSearchResults filterUnifiedSearchResults(
+  UnifiedSearchResults results, {
+  SearchSourceFilter sourceFilter = SearchSourceFilter.all,
+  SearchTypeFilter typeFilter = SearchTypeFilter.all,
+  SearchDurationFilter durationFilter = SearchDurationFilter.any,
+  Set<String> downloadedIds = const {},
+}) {
+  final filtered = <SearchSource, List<Map<String, dynamic>>>{};
+  for (final entry in results.results.entries) {
+    filtered[entry.key] = filterSearchItems(
+      entry.value,
+      source: entry.key,
+      sourceFilter: sourceFilter,
+      type: typeFilter,
+      duration: durationFilter,
+      downloadedIds: downloadedIds,
+    );
+  }
+  return UnifiedSearchResults(
+    results: filtered,
+    errors: results.errors,
+    skipped: results.skipped,
+  );
+}
+
 /// The songs and error messages from one unified search.
 class UnifiedSearchResults {
   final Map<SearchSource, List<Map<String, dynamic>>> results;

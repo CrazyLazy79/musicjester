@@ -378,6 +378,16 @@ class MediaPlayer extends ChangeNotifier {
     _savedSessions = sessions;
     _pendingSavedPlaybacks = List.of(sessions);
     notifyListeners();
+    final latest = SavedPlayback.latestToRestore(sessions);
+    if (latest == null) return;
+    _pendingSavedPlaybacks.clear();
+    final restored = await _loadSavedPlayback(latest, play: false);
+    _showPlaybackMessage(
+      restored
+          ? 'Restored saved queue.'
+          : 'Could not restore the saved queue. It is kept in Saved queues.',
+    );
+    notifyListeners();
   }
 
   Future<void> _storeSavedSessions() => _sessionStore.save(_savedSessions);
@@ -430,32 +440,69 @@ class MediaPlayer extends ChangeNotifier {
     final saved = target ?? pendingSavedPlayback;
     if (saved == null) return;
     _pendingSavedPlaybacks.clear();
+    final restored = await _loadSavedPlayback(saved, play: true);
+    _showPlaybackMessage(
+      restored
+          ? 'Continuing saved playback.'
+          : 'Could not resume the saved queue.',
+    );
+    notifyListeners();
+  }
+
+  /// Loads a saved queue at its saved track and position. Songs that cannot
+  /// load now are skipped; the full saved queue stays in Saved queues.
+  Future<bool> _loadSavedPlayback(
+    SavedPlayback saved, {
+    required bool play,
+  }) async {
     final session = _startSession();
     try {
-      final sources = await _getAudioSources(
-        saved.songs.map((song) => Map<String, dynamic>.from(song)).toList(),
-      );
-      if (!_isSessionValid(session)) return;
-      final index = saved.index.clamp(0, sources.length - 1);
-      _warmSong(Map<String, dynamic>.from(saved.songs[index]));
+      final songs = saved.songs
+          .map((song) => Map<String, dynamic>.from(song))
+          .toList();
+      if (songs.isEmpty) return false;
+      final sources = <AudioSource>[];
+      final originalIndices = <int>[];
+      for (var i = 0; i < songs.length; i++) {
+        try {
+          final source = await _getAudioSource(songs[i]);
+          sources.add(source);
+          originalIndices.add(i);
+        } catch (e, s) {
+          AppLogger.error(
+            'playback',
+            'Could not load saved song "${songs[i]['title']}"',
+            error: e,
+            stackTrace: s,
+          );
+        }
+      }
+      if (!_isSessionValid(session)) return false;
+      if (sources.isEmpty) return false;
+      final savedIndex = saved.index.clamp(0, songs.length - 1);
+      final startIndex = restoredQueueIndex(originalIndices, savedIndex);
+      final exactTrack = originalIndices[startIndex] == savedIndex;
+      final positionMs = exactTrack ? saved.positionMs : 0;
+      final startSong = songs[originalIndices[startIndex]];
+      _warmSong(Map<String, dynamic>.from(startSong));
       await _player.setAudioSources(
         sources,
-        initialIndex: index,
-        initialPosition: Duration(milliseconds: saved.positionMs),
+        initialIndex: startIndex,
+        initialPosition: Duration(milliseconds: positionMs),
       );
-      await _player.play();
-      _savePlaybackState(force: true, positionMs: saved.positionMs);
-      _showPlaybackMessage('Continuing saved playback.');
+      if (!_isSessionValid(session)) return false;
+      if (play) await _player.play();
+      _savePlaybackState(force: true, positionMs: positionMs);
+      return true;
     } catch (e, s) {
       AppLogger.error(
         'playback',
-        'Could not resume saved playback',
+        'Could not restore saved playback',
         error: e,
         stackTrace: s,
       );
-      _showPlaybackMessage('Could not resume the saved queue.');
+      return false;
     }
-    notifyListeners();
   }
 
   void _showPlaybackMessage(String text) {
@@ -1070,10 +1117,19 @@ class MediaPlayer extends ChangeNotifier {
         downloadSong['status'] == 'DOWNLOADED' &&
         downloadedPath != null &&
         (await File(downloadedPath).exists());
-    if (isDownloaded) {
+    final playDownloadsFirst = GetIt.I<SettingsManager>().playDownloadsFirst;
+    if (isDownloaded && playDownloadsFirst) {
       return AudioSource.file(downloadedPath, tag: tag);
     }
-    if (await NetworkStatus.isOffline()) {
+    final offline = await NetworkStatus.isOffline();
+    if (shouldUseDownloadedCopy(
+      isDownloaded: isDownloaded,
+      playDownloadsFirst: false,
+      offline: offline,
+    )) {
+      return AudioSource.file(downloadedPath!, tag: tag);
+    }
+    if (offline) {
       throw const OfflinePlaybackException();
     }
     final quality = GetIt.I<SettingsManager>().streamingQuality.name

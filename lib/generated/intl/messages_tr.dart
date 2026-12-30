@@ -36,11 +36,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "Add_To_Queue": MessageLookupByLibrary.simpleMessage("Kuyruğa Ekle"),
     "Album": MessageLookupByLibrary.simpleMessage("Albüm"),
     "Albums": MessageLookupByLibrary.simpleMessage("Albümler"),
+    "All_Sources": MessageLookupByLibrary.simpleMessage("Tüm kaynaklar"),
+    "All_Types": MessageLookupByLibrary.simpleMessage("Tüm türler"),
+    "Any_Length": MessageLookupByLibrary.simpleMessage("Herhangi bir süre"),
     "Appearence": MessageLookupByLibrary.simpleMessage("Görünüm"),
     "Artists": MessageLookupByLibrary.simpleMessage("Sanatçılar"),
     "Audio_And_Playback": MessageLookupByLibrary.simpleMessage(
       "Ses ve Yeniden Oynatma",
     ),
+    "Back": MessageLookupByLibrary.simpleMessage("Geri"),
     "Backup": MessageLookupByLibrary.simpleMessage("Yedekle"),
     "Backup_And_Restore": MessageLookupByLibrary.simpleMessage(
       "Yedekle ve Geri Yükle",
@@ -56,8 +60,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Bana Bir Kahve Al",
     ),
     "Cancel": MessageLookupByLibrary.simpleMessage("İptal"),
+    "Check_Again": MessageLookupByLibrary.simpleMessage("Tekrar kontrol et"),
     "Check_For_Update": MessageLookupByLibrary.simpleMessage(
       "Güncellemeleri Kontrol Et",
+    ),
+    "Clear_Recent_Searches": MessageLookupByLibrary.simpleMessage(
+      "Son aramaları temizle",
     ),
     "Confirm": MessageLookupByLibrary.simpleMessage("Onayla"),
     "Content": MessageLookupByLibrary.simpleMessage("İçerik"),
@@ -112,8 +120,21 @@ class MessageLookup extends MessageLookupByLibrary {
       "Ziyaretçi Kimliği Girin",
     ),
     "Equalizer": MessageLookupByLibrary.simpleMessage("Ekolayzer"),
+    "Exit_Mini_Player": MessageLookupByLibrary.simpleMessage(
+      "Mini oynatıcıdan çık",
+    ),
     "Favourites": MessageLookupByLibrary.simpleMessage("Favoriler"),
     "Feature_Request": MessageLookupByLibrary.simpleMessage("Özellik İsteği"),
+    "Filter_By_Length": MessageLookupByLibrary.simpleMessage(
+      "Süreye göre filtrele",
+    ),
+    "Filter_By_Source": MessageLookupByLibrary.simpleMessage(
+      "Kaynağa göre filtrele",
+    ),
+    "Filter_By_Type": MessageLookupByLibrary.simpleMessage(
+      "Türe göre filtrele",
+    ),
+    "From_3_To_10_Minutes": MessageLookupByLibrary.simpleMessage("3-10 dk"),
     "Google_Account": MessageLookupByLibrary.simpleMessage("Google Hesabı"),
     "Gyawun": MessageLookupByLibrary.simpleMessage("Gyawun"),
     "High": MessageLookupByLibrary.simpleMessage("Yüksek"),
@@ -125,6 +146,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Jhelum_Corp": MessageLookupByLibrary.simpleMessage("Jhelum Corp"),
     "Language": MessageLookupByLibrary.simpleMessage("Dil"),
+    "Library_Health": MessageLookupByLibrary.simpleMessage("Kitaplık sağlığı"),
+    "Local_Files": MessageLookupByLibrary.simpleMessage("Yerel dosyalar"),
     "Loudness_And_Equalizer": MessageLookupByLibrary.simpleMessage(
       "Ses Yüksekliği ve Ekolayzer",
     ),
@@ -133,14 +156,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "Made_In_Kashmir": MessageLookupByLibrary.simpleMessage(
       "Keşmir de Yapıldı",
     ),
+    "Mini_Player": MessageLookupByLibrary.simpleMessage("Mini oynatıcı"),
     "Name": MessageLookupByLibrary.simpleMessage("İsim"),
     "Next_Up": MessageLookupByLibrary.simpleMessage("Sıradaki"),
     "No": MessageLookupByLibrary.simpleMessage("Hayır"),
     "Organisation": MessageLookupByLibrary.simpleMessage("Organizasyon"),
+    "Over_10_Minutes": MessageLookupByLibrary.simpleMessage(
+      "10 dakikadan fazla",
+    ),
     "Pay_With_UPI": MessageLookupByLibrary.simpleMessage("UPI ile Öde"),
     "Payment_Methods": MessageLookupByLibrary.simpleMessage("Ödeme Yöntemleri"),
     "Personalised_Content": MessageLookupByLibrary.simpleMessage(
       "Kişiselleştirilmiş İçerik",
+    ),
+    "Play_Downloads_First": MessageLookupByLibrary.simpleMessage(
+      "Önce indirilenleri çal",
+    ),
+    "Play_Downloads_First_Desc": MessageLookupByLibrary.simpleMessage(
+      "İndirilen kopya varsa onu kullan. Mobil veriyi korur.",
     ),
     "Play_Next": MessageLookupByLibrary.simpleMessage("Sonraki Oynat"),
     "Playback_History_Deleted": MessageLookupByLibrary.simpleMessage(
@@ -149,10 +182,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "Playlist_Name": MessageLookupByLibrary.simpleMessage("Çalma Listesi Adı"),
     "Playlists": MessageLookupByLibrary.simpleMessage("Çalma Listeleri"),
     "Progress": MessageLookupByLibrary.simpleMessage("İlerleme"),
+    "Recent_Searches": MessageLookupByLibrary.simpleMessage("Son aramalar"),
     "Remove": MessageLookupByLibrary.simpleMessage("Kaldır"),
     "Remove_All_History_Message": MessageLookupByLibrary.simpleMessage(
       "Tüm geçmişi temizlemek istediğinizden emin misiniz?",
     ),
+    "Remove_Broken_Downloads": MessageLookupByLibrary.simpleMessage(
+      "Bozuk indirmeleri kaldır",
+    ),
+    "Remove_Copy": MessageLookupByLibrary.simpleMessage("Kopyayı kaldır"),
     "Remove_From_Favourites": MessageLookupByLibrary.simpleMessage(
       "Favorilerden Çıkar",
     ),
@@ -165,9 +203,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "Remove_Message": MessageLookupByLibrary.simpleMessage(
       "Kaldırmak istediğinizden emin misiniz?",
     ),
+    "Remove_Missing": MessageLookupByLibrary.simpleMessage("Eksikleri kaldır"),
     "Rename": MessageLookupByLibrary.simpleMessage("Yeniden Adlandır"),
     "Rename_Playlist": MessageLookupByLibrary.simpleMessage(
       "Çalma Listesini Yeniden Adlandır",
+    ),
+    "Rescan_Local_Folder": MessageLookupByLibrary.simpleMessage(
+      "Yerel klasörü yeniden tara",
     ),
     "Reset_Visitor_Id": MessageLookupByLibrary.simpleMessage(
       "Ziyaretçi Kimliğini Sıfırla",
@@ -200,7 +242,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Telegram": MessageLookupByLibrary.simpleMessage("Telegram"),
     "Theme_Mode": MessageLookupByLibrary.simpleMessage("Tema Modu"),
+    "Under_3_Minutes": MessageLookupByLibrary.simpleMessage("3 dakikadan az"),
     "Version": MessageLookupByLibrary.simpleMessage("Versiyon"),
+    "Videos": MessageLookupByLibrary.simpleMessage("Videolar"),
     "Visitor_Id": MessageLookupByLibrary.simpleMessage("Ziyaretçi Kimliği"),
     "Window_Effect": MessageLookupByLibrary.simpleMessage("Pencere Efekti"),
     "YTMusic": MessageLookupByLibrary.simpleMessage("YTMüzik"),

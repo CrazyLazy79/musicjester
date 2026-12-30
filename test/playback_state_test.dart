@@ -59,6 +59,68 @@ void main() {
       expect(saved.positionMs, 0);
     });
 
+    test('restores the newest saved queue and clamps its position', () {
+      final first = SavedPlayback.fromMap({
+        'songs': [
+          {'videoId': 'a', 'title': 'A'},
+        ],
+        'index': 0,
+        'positionMs': 100,
+      })!;
+      final second = SavedPlayback.fromMap({
+        'songs': [
+          {'videoId': 'b', 'title': 'B'},
+        ],
+        'index': 0,
+        'positionMs': 200,
+      })!;
+      expect(SavedPlayback.latestToRestore([first, second]), same(first));
+      expect(SavedPlayback.latestToRestore([]), isNull);
+    });
+
+    test('finds the restored track when some songs were skipped', () {
+      expect(restoredQueueIndex([0, 1, 2], 1), 1);
+      expect(restoredQueueIndex([0, 2], 1), 0);
+      expect(restoredQueueIndex([0, 2], 2), 1);
+      expect(restoredQueueIndex([2, 3], 1), 0);
+      expect(restoredQueueIndex([], 1), 0);
+    });
+
+    test('uses a downloaded copy only when preferred or offline', () {
+      expect(
+        shouldUseDownloadedCopy(
+          isDownloaded: true,
+          playDownloadsFirst: true,
+          offline: false,
+        ),
+        true,
+      );
+      expect(
+        shouldUseDownloadedCopy(
+          isDownloaded: true,
+          playDownloadsFirst: false,
+          offline: false,
+        ),
+        false,
+      );
+      expect(
+        shouldUseDownloadedCopy(
+          isDownloaded: true,
+          playDownloadsFirst: false,
+          offline: true,
+        ),
+        true,
+      );
+      expect(
+        shouldUseDownloadedCopy(
+          isDownloaded: false,
+          playDownloadsFirst: true,
+          offline: true,
+        ),
+        false,
+      );
+    });
+
     test('keeps update time and builds a queue key', () {
       final saved = SavedPlayback.fromMap({
         'songs': [

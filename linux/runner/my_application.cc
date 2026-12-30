@@ -24,6 +24,14 @@ static int saved_height = 720;
 static int saved_x = G_MININT;
 static int saved_y = G_MININT;
 static gboolean saved_maximized = FALSE;
+static gboolean mini_mode = FALSE;
+static int normal_width = 1280;
+static int normal_height = 720;
+static int normal_x = G_MININT;
+static int normal_y = G_MININT;
+static gboolean normal_maximized = FALSE;
+static GtkWidget* tray_mini_item = nullptr;
+static FlMethodChannel* window_channel = nullptr;
 
 static gchar* window_state_path() {
   return g_build_filename(g_get_user_config_dir(), "music-jester",
@@ -66,10 +74,22 @@ static void save_window_state() {
   if (saved_y != G_MININT) {
     g_key_file_set_integer(key_file, "window", "y", saved_y);
   }
-  if (main_window != nullptr) {
-    saved_maximized = gtk_window_is_maximized(main_window);
+  if (mini_mode) {
+    g_key_file_set_integer(key_file, "window", "width", normal_width);
+    g_key_file_set_integer(key_file, "window", "height", normal_height);
+    if (normal_x != G_MININT) {
+      g_key_file_set_integer(key_file, "window", "x", normal_x);
+    }
+    if (normal_y != G_MININT) {
+      g_key_file_set_integer(key_file, "window", "y", normal_y);
+    }
+    g_key_file_set_boolean(key_file, "window", "maximized", normal_maximized);
+  } else {
+    if (main_window != nullptr) {
+      saved_maximized = gtk_window_is_maximized(main_window);
+    }
+    g_key_file_set_boolean(key_file, "window", "maximized", saved_maximized);
   }
-  g_key_file_set_boolean(key_file, "window", "maximized", saved_maximized);
   g_key_file_save_to_file(key_file, path, nullptr);
 }
 
@@ -121,6 +141,72 @@ static gboolean tray_activate(GtkStatusIcon* icon, GdkEvent* event,
   return TRUE;
 }
 
+static void notify_mini_mode() {
+  if (window_channel == nullptr) return;
+  g_autoptr(FlValue) value = fl_value_new_bool(mini_mode);
+  fl_method_channel_invoke_method(window_channel, "miniModeChanged", value,
+                                  nullptr, nullptr, nullptr);
+}
+
+static void set_mini_mode(gboolean enable) {
+  if (main_window == nullptr) return;
+  GtkWindow* window = GTK_WINDOW(main_window);
+  if (enable && !mini_mode) {
+    normal_width = saved_width;
+    normal_height = saved_height;
+    normal_x = saved_x;
+    normal_y = saved_y;
+    normal_maximized = gtk_window_is_maximized(window);
+    mini_mode = TRUE;
+    if (normal_maximized) gtk_window_unmaximize(window);
+    gtk_window_set_resizable(window, FALSE);
+    gtk_window_set_default_size(window, 480, 180);
+    gtk_window_resize(window, 480, 180);
+    gtk_window_set_keep_above(window, TRUE);
+  } else if (!enable && mini_mode) {
+    mini_mode = FALSE;
+    gtk_window_set_keep_above(window, FALSE);
+    gtk_window_set_resizable(window, TRUE);
+    gtk_window_set_default_size(window, normal_width, normal_height);
+    gtk_window_resize(window, normal_width, normal_height);
+    if (normal_x != G_MININT && normal_y != G_MININT) {
+      gtk_window_move(window, normal_x, normal_y);
+    }
+    if (normal_maximized) gtk_window_maximize(window);
+  } else {
+    return;
+  }
+  if (tray_mini_item != nullptr) {
+    gtk_menu_item_set_label(GTK_MENU_ITEM(tray_mini_item),
+                            mini_mode ? "Exit mini player" : "Mini player");
+  }
+  notify_mini_mode();
+}
+
+static void tray_toggle_mini(GtkMenuItem* item, gpointer data) {
+  set_mini_mode(!mini_mode);
+}
+
+static void window_method_call_cb(FlMethodChannel* channel,
+                                  FlMethodCall* method_call,
+                                  gpointer user_data) {
+  const gchar* method = fl_method_call_get_name(method_call);
+  if (g_strcmp0(method, "setMiniMode") == 0) {
+    FlValue* args = fl_method_call_get_args(method_call);
+    gboolean enable = args != nullptr &&
+                      fl_value_get_type(args) == FL_VALUE_TYPE_BOOL &&
+                      fl_value_get_bool(args);
+    set_mini_mode(enable);
+    g_autoptr(FlValue) result = fl_value_new_bool(mini_mode);
+    fl_method_call_respond_success(method_call, result, nullptr);
+  } else if (g_strcmp0(method, "getMiniMode") == 0) {
+    g_autoptr(FlValue) result = fl_value_new_bool(mini_mode);
+    fl_method_call_respond_success(method_call, result, nullptr);
+  } else {
+    fl_method_call_respond_not_implemented(method_call, nullptr);
+  }
+}
+
 static void create_tray_icon(GApplication* application) {
   if (tray_icon != nullptr) return;
   g_autofree gchar* exe = g_file_read_link("/proc/self/exe", nullptr);
@@ -147,16 +233,20 @@ static void create_tray_icon(GApplication* application) {
   GtkWidget* play = gtk_menu_item_new_with_label("Play / Pause");
   GtkWidget* next = gtk_menu_item_new_with_label("Next track");
   GtkWidget* previous = gtk_menu_item_new_with_label("Previous track");
+  tray_mini_item = gtk_menu_item_new_with_label("Mini player");
   GtkWidget* quit = gtk_menu_item_new_with_label("Quit");
   g_signal_connect(show, "activate", G_CALLBACK(tray_show), nullptr);
   g_signal_connect(play, "activate", G_CALLBACK(tray_play_pause), nullptr);
   g_signal_connect(next, "activate", G_CALLBACK(tray_next), nullptr);
   g_signal_connect(previous, "activate", G_CALLBACK(tray_previous), nullptr);
+  g_signal_connect(tray_mini_item, "activate", G_CALLBACK(tray_toggle_mini),
+                   nullptr);
   g_signal_connect(quit, "activate", G_CALLBACK(tray_quit), application);
   gtk_menu_shell_append(GTK_MENU_SHELL(menu), show);
   gtk_menu_shell_append(GTK_MENU_SHELL(menu), play);
   gtk_menu_shell_append(GTK_MENU_SHELL(menu), next);
   gtk_menu_shell_append(GTK_MENU_SHELL(menu), previous);
+  gtk_menu_shell_append(GTK_MENU_SHELL(menu), tray_mini_item);
   gtk_menu_shell_append(GTK_MENU_SHELL(menu), gtk_separator_menu_item_new());
   gtk_menu_shell_append(GTK_MENU_SHELL(menu), quit);
   gtk_widget_show_all(menu);
@@ -167,6 +257,7 @@ static void create_tray_icon(GApplication* application) {
 static gboolean on_window_configure(GtkWidget* widget,
                                     GdkEventConfigure* event,
                                     gpointer data) {
+  if (mini_mode) return FALSE;
   if (event->width > 200 && event->height > 200) {
     saved_width = event->width;
     saved_height = event->height;
@@ -270,6 +361,15 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_realize(GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+
+  FlEngine* engine = fl_view_get_engine(view);
+  FlBinaryMessenger* messenger = fl_engine_get_binary_messenger(engine);
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  window_channel = fl_method_channel_new(
+      messenger, "app.musicjester/window", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(window_channel,
+                                            window_method_call_cb, nullptr,
+                                            nullptr);
 
   create_tray_icon(application);
 

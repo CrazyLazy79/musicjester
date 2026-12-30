@@ -171,6 +171,98 @@ void main() {
     expect(service.songs.single['title'], 'b');
   });
 
+  test('reuses saved song data for unchanged files', () async {
+    await writeFile('a.mp3', 'one');
+    final service = await createService(
+      tags: {'a.mp3': const LocalTrackInfo(title: 'First Song')},
+    );
+    expect(await service.scanFolder(musicDir.path), 1);
+    expect(tagReads, ['a.mp3']);
+    tagReads.clear();
+
+    expect(await service.scanFolder(musicDir.path), 1);
+
+    expect(tagReads, isEmpty);
+    expect(service.songs.single['title'], 'First Song');
+  });
+
+  test('reads tags for new and changed files', () async {
+    final first = await writeFile('a.mp3', 'one');
+    await writeFile('b.mp3', 'two');
+    final tags = <String, LocalTrackInfo?>{
+      'a.mp3': const LocalTrackInfo(title: 'Old A'),
+      'b.mp3': const LocalTrackInfo(title: 'B'),
+    };
+    final service = await createService(tags: tags);
+    expect(await service.scanFolder(musicDir.path), 2);
+    tagReads.clear();
+
+    await first.writeAsString('one changed with more bytes');
+    tags['a.mp3'] = const LocalTrackInfo(
+      title: 'New A',
+      artist: 'New Artist',
+      album: 'New Album',
+    );
+    await writeFile('c.mp3', 'three');
+    tags['c.mp3'] = const LocalTrackInfo(title: 'C');
+
+    expect(await service.scanFolder(musicDir.path), 3);
+    expect(tagReads.toSet(), {'a.mp3', 'c.mp3'});
+    expect(
+      songByTitle(service.songs, 'New A')['subtitle'],
+      'New Artist • New Album',
+    );
+    expect(songByTitle(service.songs, 'B')['title'], 'B');
+    expect(songByTitle(service.songs, 'C')['title'], 'C');
+  });
+
+  test(
+    'restores a recently missing file from cache without reading tags',
+    () async {
+      final file = await writeFile('gone.mp3', 'one');
+      final savedStat = await file.stat();
+      final service = await createService(
+        tags: {
+          'gone.mp3': LocalTrackInfo(
+            title: 'Cached Song',
+            picture: Uint8List.fromList([5, 5, 5]),
+          ),
+        },
+      );
+      await service.scanFolder(musicDir.path);
+      final artPath = service.songs.single['localArtPath'] as String;
+      expect(File(artPath).existsSync(), true);
+      tagReads.clear();
+
+      await file.delete();
+      expect(await service.scanFolder(musicDir.path), 0);
+      expect(service.songs, isEmpty);
+      expect(File(artPath).existsSync(), false);
+
+      final restored = await writeFile('gone.mp3', 'one');
+      await restored.setLastModified(savedStat.modified);
+      expect(await service.scanFolder(musicDir.path), 1);
+
+      expect(tagReads, isEmpty);
+      expect(service.songs.single['title'], 'Cached Song');
+      expect(File(artPath).existsSync(), false);
+    },
+  );
+
+  test('refreshFolder keeps old songs when the folder is missing', () async {
+    await writeFile('a.mp3', 'one');
+    final service = await createService(
+      tags: {'a.mp3': const LocalTrackInfo(title: 'Still Here')},
+    );
+    await service.scanFolder(musicDir.path);
+
+    await musicDir.delete(recursive: true);
+    expect(await service.refreshFolder(), 1);
+
+    expect(service.folderPath, musicDir.path);
+    expect(service.songs.single['title'], 'Still Here');
+  });
+
   test('clears the folder, its songs and its cover images', () async {
     await writeFile('song.mp3', 'one');
     final service = await createService(
@@ -197,7 +289,7 @@ void main() {
 
   test('deletes cover images that no longer belong to a song', () async {
     final removed = await writeFile('removed.mp3', 'one');
-    await writeFile('untagged.mp3', 'two');
+    final untagged = await writeFile('untagged.mp3', 'two');
     await writeFile('kept.mp3', 'three');
     final tags = <String, LocalTrackInfo?>{
       'removed.mp3': LocalTrackInfo(
@@ -228,6 +320,8 @@ void main() {
     await File('${artDir.path}/notes.txt').writeAsString('keep me');
 
     await removed.delete();
+    // A real file change updates the modified time and size.
+    await untagged.writeAsString('two without cover art');
     tags['untagged.mp3'] = const LocalTrackInfo(title: 'Lost Art');
     expect(await service.scanFolder(musicDir.path), 2);
 

@@ -1,6 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import 'intl/messages_all.dart';
 
 // **************************************************************************
@@ -56,12 +57,7 @@ class S {
 
   /// `Music Jester`
   String get Gyawun {
-    return Intl.message(
-      'Music Jester',
-      name: 'Gyawun',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Music Jester', name: 'Gyawun', desc: '', args: []);
   }
 
   /// `Next Up`
@@ -1155,6 +1151,201 @@ class S {
       desc: '',
       args: [],
     );
+  }
+
+  /// `Library health`
+  String get Library_Health {
+    return Intl.message(
+      'Library health',
+      name: 'Library_Health',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recent searches`
+  String get Recent_Searches {
+    return Intl.message(
+      'Recent searches',
+      name: 'Recent_Searches',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear recent searches`
+  String get Clear_Recent_Searches {
+    return Intl.message(
+      'Clear recent searches',
+      name: 'Clear_Recent_Searches',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Play from downloads first`
+  String get Play_Downloads_First {
+    return Intl.message(
+      'Play from downloads first',
+      name: 'Play_Downloads_First',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use a downloaded copy when available. Saves mobile data.`
+  String get Play_Downloads_First_Desc {
+    return Intl.message(
+      'Use a downloaded copy when available. Saves mobile data.',
+      name: 'Play_Downloads_First_Desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Mini player`
+  String get Mini_Player {
+    return Intl.message('Mini player', name: 'Mini_Player', desc: '', args: []);
+  }
+
+  /// `Exit mini player`
+  String get Exit_Mini_Player {
+    return Intl.message(
+      'Exit mini player',
+      name: 'Exit_Mini_Player',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Filter by source`
+  String get Filter_By_Source {
+    return Intl.message(
+      'Filter by source',
+      name: 'Filter_By_Source',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Filter by result type`
+  String get Filter_By_Type {
+    return Intl.message(
+      'Filter by result type',
+      name: 'Filter_By_Type',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Filter by length`
+  String get Filter_By_Length {
+    return Intl.message(
+      'Filter by length',
+      name: 'Filter_By_Length',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All sources`
+  String get All_Sources {
+    return Intl.message('All sources', name: 'All_Sources', desc: '', args: []);
+  }
+
+  /// `Local files`
+  String get Local_Files {
+    return Intl.message('Local files', name: 'Local_Files', desc: '', args: []);
+  }
+
+  /// `All types`
+  String get All_Types {
+    return Intl.message('All types', name: 'All_Types', desc: '', args: []);
+  }
+
+  /// `Videos`
+  String get Videos {
+    return Intl.message('Videos', name: 'Videos', desc: '', args: []);
+  }
+
+  /// `Any length`
+  String get Any_Length {
+    return Intl.message('Any length', name: 'Any_Length', desc: '', args: []);
+  }
+
+  /// `Under 3 min`
+  String get Under_3_Minutes {
+    return Intl.message(
+      'Under 3 min',
+      name: 'Under_3_Minutes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `3-10 min`
+  String get From_3_To_10_Minutes {
+    return Intl.message(
+      '3-10 min',
+      name: 'From_3_To_10_Minutes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Over 10 min`
+  String get Over_10_Minutes {
+    return Intl.message(
+      'Over 10 min',
+      name: 'Over_10_Minutes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rescan local folder`
+  String get Rescan_Local_Folder {
+    return Intl.message(
+      'Rescan local folder',
+      name: 'Rescan_Local_Folder',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove broken downloads`
+  String get Remove_Broken_Downloads {
+    return Intl.message(
+      'Remove broken downloads',
+      name: 'Remove_Broken_Downloads',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove missing`
+  String get Remove_Missing {
+    return Intl.message(
+      'Remove missing',
+      name: 'Remove_Missing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove copy`
+  String get Remove_Copy {
+    return Intl.message('Remove copy', name: 'Remove_Copy', desc: '', args: []);
+  }
+
+  /// `Check again`
+  String get Check_Again {
+    return Intl.message('Check again', name: 'Check_Again', desc: '', args: []);
+  }
+
+  /// `Back`
+  String get Back {
+    return Intl.message('Back', name: 'Back', desc: '', args: []);
   }
 }
 

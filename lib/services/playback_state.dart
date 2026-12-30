@@ -17,6 +17,10 @@ class SavedPlayback {
     return song['title']?.toString() ?? 'Saved queue';
   }
 
+  /// The saved queue to restore on app start. The newest queue is first.
+  static SavedPlayback? latestToRestore(Iterable<SavedPlayback> sessions) =>
+      sessions.isEmpty ? null : sessions.first;
+
   static String keyForSongs(List<Map<String, dynamic>> songs) {
     if (songs.isEmpty) return '';
     final first = songs.first['videoId'];
@@ -54,4 +58,27 @@ class SavedPlayback {
       positionMs: position < 0 ? 0 : position,
     );
   }
+}
+
+/// Finds the restored queue position for [savedIndex] when some songs were
+/// skipped. Uses the same song when present, otherwise the nearest earlier
+/// song.
+int restoredQueueIndex(List<int> originalIndices, int savedIndex) {
+  if (originalIndices.isEmpty) return 0;
+  final exact = originalIndices.indexOf(savedIndex);
+  if (exact >= 0) return exact;
+  var index = 0;
+  for (var i = 0; i < originalIndices.length; i++) {
+    if (originalIndices[i] <= savedIndex) index = i;
+  }
+  return index;
+}
+
+/// Picks the downloaded file when downloads are preferred or offline.
+bool shouldUseDownloadedCopy({
+  required bool isDownloaded,
+  required bool playDownloadsFirst,
+  required bool offline,
+}) {
+  return isDownloaded && (playDownloadsFirst || offline);
 }

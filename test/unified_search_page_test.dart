@@ -74,14 +74,42 @@ class _FakeLocalMusicService extends ChangeNotifier
 class _FakeDownloadManager implements DownloadManager {
   final List<Map<String, dynamic>> downloadedSongs = [];
   final Set<String> downloadedIds = {};
+  final List<Map<String, dynamic>> downloadCalls = [];
+  final List<Map<String, dynamic>> resumeCalls = [];
+  final Map<String, Map> entries = {};
 
   @override
-  Map? getDownload(String songId) => downloadedIds.contains(songId)
-      ? {'videoId': songId, 'status': 'DOWNLOADED'}
-      : null;
+  final ValueNotifier<List<Map>> downloadsNotifier = ValueNotifier([]);
+
+  @override
+  Map? getDownload(String songId) =>
+      entries[songId] ??
+      (downloadedIds.contains(songId)
+          ? {'videoId': songId, 'status': 'DOWNLOADED'}
+          : null);
 
   @override
   List? getDownloadedSongs(String? playlistId) => downloadedSongs;
+
+  @override
+  Future<void> downloadSong(Map song) async {
+    downloadCalls.add(Map<String, dynamic>.from(song));
+    final id = song['videoId']?.toString() ?? '';
+    entries[id] = {
+      'videoId': id,
+      'title': song['title'],
+      'status': 'DOWNLOADING',
+    };
+    downloadsNotifier.value = entries.values.toList();
+  }
+
+  @override
+  Future<void> resumeDownload(Map song) async {
+    resumeCalls.add(Map<String, dynamic>.from(song));
+  }
+
+  @override
+  ValueNotifier<double>? getProgressNotifier(String videoId) => null;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -129,14 +157,24 @@ class _FakeSettingsManager implements SettingsManager {
 
 class _FakeSearchHistory implements SearchHistory {
   final List<String> added = [];
+  final List<String> saved = [];
 
   @override
   Future<void> add(String value) async {
     added.add(value);
+    saved.add(value);
   }
 
   @override
-  List<Map<String, dynamic>> getList({String? filter}) => [];
+  List<Map<String, dynamic>> getList({String? filter}) => [
+    for (final query in saved)
+      {'type': 'TEXT', 'query': query, 'isHistory': true},
+  ];
+
+  @override
+  Future<void> clear() async {
+    saved.clear();
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -155,6 +193,7 @@ void main() {
   late _FakeDownloadManager downloads;
   late _FakeLocalMusicService local;
   late _FakeMediaPlayer player;
+  late _FakeHistoryManager historyManager;
 
   setUp(() async {
     await GetIt.I.reset();
@@ -173,12 +212,13 @@ void main() {
       },
     ]);
     player = _FakeMediaPlayer();
+    historyManager = _FakeHistoryManager();
     GetIt.I.registerSingleton<YTMusic>(ytmusic);
     GetIt.I.registerSingleton<LocalMusicService>(local);
     GetIt.I.registerSingleton<DownloadManager>(downloads);
     GetIt.I.registerSingleton<MediaPlayer>(player);
     GetIt.I.registerSingleton<SettingsManager>(_FakeSettingsManager());
-    GetIt.I.registerSingleton<HistoryManager>(_FakeHistoryManager());
+    GetIt.I.registerSingleton<HistoryManager>(historyManager);
   });
 
   tearDown(() async {
@@ -187,9 +227,9 @@ void main() {
     await GetIt.I.reset();
   });
 
-  Widget wrap() {
+  Widget wrap({Locale locale = const Locale('en'), double textScale = 1.0}) {
     return MaterialApp(
-      locale: const Locale('en'),
+      locale: locale,
       localizationsDelegates: const [
         S.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -198,6 +238,12 @@ void main() {
       ],
       supportedLocales: S.delegate.supportedLocales,
       theme: ThemeData.dark(useMaterial3: true),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       home: const SearchPage(),
     );
   }
@@ -313,6 +359,144 @@ void main() {
     expect(ytmusic.searchCalls, 1);
   });
 
+  testWidgets('filters results by source, type and duration', (tester) async {
+    local.songs[0]['duration_seconds'] = 120;
+    ytmusic.streamingSong = {
+      'videoId': 'yt-1',
+      'title': 'Blue Stream',
+      'subtitle': 'Stream Artist',
+      'type': 'VIDEO',
+      'duration_seconds': 400,
+    };
+    await tester.pumpWidget(wrap());
+    await tester.pumpAndSettle();
+    await submitSearch(tester, 'blue');
+
+    expect(find.text('Blue Moon'), findsOneWidget);
+    expect(find.text('Blue Stream'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('search-filter-source')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Local files').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Blue Moon'), findsOneWidget);
+    expect(find.text('Blue Stream'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('search-filter-source')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All sources').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('search-filter-type')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Videos').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Blue Stream'), findsOneWidget);
+    expect(find.text('Blue Moon'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('search-filter-type')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All types').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('search-filter-duration')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Under 3 min').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Blue Moon'), findsOneWidget);
+    expect(find.text('Blue Stream'), findsNothing);
+  });
+
+  testWidgets('Play all uses only the filtered results', (tester) async {
+    local.songs[0]['duration_seconds'] = 120;
+    local.songs.add({
+      'videoId': 'local:2',
+      'local': true,
+      'filePath': '/tmp/blue_sky.mp3',
+      'title': 'Blue Sky',
+      'duration_seconds': 300,
+    });
+    await tester.pumpWidget(wrap());
+    await tester.pumpAndSettle();
+    await submitSearch(tester, 'blue');
+
+    await tester.tap(find.byKey(const ValueKey('search-filter-duration')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Under 3 min').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Blue Moon'), findsOneWidget);
+    expect(find.text('Blue Sky'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('search-play-all-local')));
+    await tester.pump();
+    expect(player.playedAll.last.map((s) => s['videoId']), ['local:1']);
+  });
+
+  testWidgets('downloads a streaming result from its tile', (tester) async {
+    ytmusic.streamingSong = {
+      'videoId': 'yt-3',
+      'title': 'Blue Stream',
+      'subtitle': 'Stream Artist',
+    };
+    await tester.pumpWidget(wrap());
+    await tester.pumpAndSettle();
+    await submitSearch(tester, 'blue');
+
+    expect(find.byKey(const ValueKey('search-download-yt-3')), findsOneWidget);
+    expect(find.text('Downloaded'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('search-download-yt-3')));
+    await tester.pump();
+    expect(downloads.downloadCalls.single['videoId'], 'yt-3');
+    expect(find.byKey(const ValueKey('search-download-yt-3')), findsNothing);
+    expect(find.byTooltip('Downloading'), findsOneWidget);
+
+    downloads.entries['yt-3'] = {'videoId': 'yt-3', 'status': 'DOWNLOADED'};
+    downloads.downloadsNotifier.value = downloads.entries.values.toList();
+    await tester.pump();
+    expect(find.text('Downloaded'), findsOneWidget);
+    expect(find.byKey(const ValueKey('search-download-yt-3')), findsNothing);
+  });
+
+  testWidgets('shows recent searches when the search box is empty', (
+    tester,
+  ) async {
+    historyManager.searches.saved.addAll(['old song', 'blue']);
+    await tester.pumpWidget(wrap());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recent searches'), findsOneWidget);
+    expect(find.byKey(const ValueKey('search-recent-list')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('search-recent-list')),
+        matching: find.text('blue'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('search-recent-0')));
+    await tester.pumpAndSettle();
+    expect(find.text('Blue Moon'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField).first).controller?.text,
+      'blue',
+    );
+    expect(find.text('Recent searches'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('search-clear-query')));
+    await tester.pumpAndSettle();
+    expect(find.text('Recent searches'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('search-clear-recent')));
+    await tester.pumpAndSettle();
+    expect(find.text('Recent searches'), findsNothing);
+    expect(
+      find.text('Search local files, downloads, streaming and remote servers.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('shows a Downloaded badge on downloaded streaming results', (
     tester,
   ) async {
@@ -422,5 +606,14 @@ void main() {
     expect(find.text('Streaming'), findsNWidgets(2));
     expect(find.text('Blue Moon'), findsOneWidget);
     expect(find.text('No matches in Streaming.'), findsOneWidget);
+  });
+
+  testWidgets('shows translated labels with large text', (tester) async {
+    historyManager.searches.saved.add('chanson');
+    await tester.pumpWidget(wrap(locale: const Locale('fr'), textScale: 2.0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recherches récentes'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
