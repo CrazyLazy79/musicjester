@@ -281,11 +281,53 @@ class _UnifiedResultsView extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Text(
-                  source.label,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        source.label,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    if (items.isNotEmpty) ...[
+                      TextButton.icon(
+                        key: ValueKey('search-play-all-${source.name}'),
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        onPressed: () => GetIt.I<MediaPlayer>().playAll(
+                          items,
+                          queueId: 'search:${source.name}',
+                        ),
+                        icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                        label: const Text('Play all'),
+                      ),
+                      TextButton.icon(
+                        key: ValueKey('search-shuffle-${source.name}'),
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        onPressed: () {
+                          final shuffled =
+                              items
+                                  .map(
+                                    (item) => Map<String, dynamic>.from(item),
+                                  )
+                                  .toList()
+                                ..shuffle();
+                          GetIt.I<MediaPlayer>().playAll(
+                            shuffled,
+                            queueId: 'search:${source.name}:shuffle',
+                          );
+                        },
+                        icon: const Icon(Icons.shuffle_rounded, size: 18),
+                        label: const Text('Shuffle'),
+                      ),
+                    ],
+                  ],
                 ),
               ),
               if (error != null)

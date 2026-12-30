@@ -82,6 +82,9 @@ class _FakeDownloadManager implements DownloadManager {
 }
 
 class _FakeMediaPlayer extends ChangeNotifier implements MediaPlayer {
+  final List<List<Map<String, dynamic>>> playedAll = [];
+  final List<String?> queueIds = [];
+
   @override
   final ValueNotifier<MediaItem?> currentSongNotifier = ValueNotifier(null);
 
@@ -92,6 +95,12 @@ class _FakeMediaPlayer extends ChangeNotifier implements MediaPlayer {
 
   @override
   final ValueNotifier<String?> activeQueueId = ValueNotifier(null);
+
+  @override
+  Future<void> playAll(List songs, {int index = 0, String? queueId}) async {
+    playedAll.add(songs.cast<Map<String, dynamic>>());
+    queueIds.add(queueId);
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -138,26 +147,28 @@ class _FakeHistoryManager implements HistoryManager {
 void main() {
   late _FakeYTMusic ytmusic;
   late _FakeDownloadManager downloads;
+  late _FakeLocalMusicService local;
+  late _FakeMediaPlayer player;
 
   setUp(() async {
     await GetIt.I.reset();
     ytmusic = _FakeYTMusic();
     downloads = _FakeDownloadManager();
+    local = _FakeLocalMusicService([
+      {
+        'videoId': 'local:1',
+        'local': true,
+        'filePath': '/tmp/blue_moon.mp3',
+        'title': 'Blue Moon',
+        'artist': 'The Tests',
+        'subtitle': 'The Tests',
+      },
+    ]);
+    player = _FakeMediaPlayer();
     GetIt.I.registerSingleton<YTMusic>(ytmusic);
-    GetIt.I.registerSingleton<LocalMusicService>(
-      _FakeLocalMusicService([
-        {
-          'videoId': 'local:1',
-          'local': true,
-          'filePath': '/tmp/blue_moon.mp3',
-          'title': 'Blue Moon',
-          'artist': 'The Tests',
-          'subtitle': 'The Tests',
-        },
-      ]),
-    );
+    GetIt.I.registerSingleton<LocalMusicService>(local);
     GetIt.I.registerSingleton<DownloadManager>(downloads);
-    GetIt.I.registerSingleton<MediaPlayer>(_FakeMediaPlayer());
+    GetIt.I.registerSingleton<MediaPlayer>(player);
     GetIt.I.registerSingleton<SettingsManager>(_FakeSettingsManager());
     GetIt.I.registerSingleton<HistoryManager>(_FakeHistoryManager());
   });
@@ -277,6 +288,54 @@ void main() {
       expect(find.text('Downloaded'), findsNothing);
     },
   );
+
+  testWidgets('Play all and Shuffle play the songs in a section', (
+    tester,
+  ) async {
+    local.songs.add({
+      'videoId': 'local:2',
+      'local': true,
+      'filePath': '/tmp/blue_sky.mp3',
+      'title': 'Blue Sky',
+      'artist': 'The Tests',
+      'subtitle': 'The Tests',
+    });
+    ytmusic.streamingSong = {
+      'videoId': 'yt-1',
+      'title': 'Blue Stream',
+      'subtitle': 'Stream Artist',
+    };
+    await tester.pumpWidget(wrap());
+    await tester.pumpAndSettle();
+    await submitSearch(tester, 'blue');
+
+    expect(
+      find.byKey(const ValueKey('search-play-all-downloads')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('search-shuffle-remote')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('search-play-all-local')));
+    await tester.pump();
+    expect(player.playedAll.last.map((s) => s['videoId']), [
+      'local:1',
+      'local:2',
+    ]);
+    expect(player.queueIds.last, 'search:local');
+
+    await tester.tap(find.byKey(const ValueKey('search-shuffle-local')));
+    await tester.pump();
+    expect(player.playedAll.last.map((s) => s['videoId']).toSet(), {
+      'local:1',
+      'local:2',
+    });
+    expect(player.queueIds.last, 'search:local:shuffle');
+
+    await tester.tap(find.byKey(const ValueKey('search-play-all-streaming')));
+    await tester.pump();
+    expect(player.playedAll.last.map((s) => s['videoId']), ['yt-1']);
+    expect(player.queueIds.last, 'search:streaming');
+  });
 
   testWidgets('turning off a source removes its section after the search', (
     tester,
