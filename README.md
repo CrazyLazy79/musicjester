@@ -6,6 +6,8 @@
 
 **A fork of Gyawun Music**
 
+> ⚠️ **Beta:** Music Jester is in beta. It is under active development. Some features may not work or may change. Keep a backup of your data.
+
 > Music Jester is a separate build. It is not affiliated with or endorsed by the Gyawun project.
 
 *A music player for YouTube Music and more, built with Flutter*

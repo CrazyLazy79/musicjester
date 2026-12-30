@@ -1,5 +1,8 @@
 # Install Music Jester
 
+> **Beta:** Music Jester is in beta. It is under active development. Some
+> features may not work or may change. Keep a backup of your data.
+
 ## Linux Mint (64-bit)
 
 Install the Debian package:
