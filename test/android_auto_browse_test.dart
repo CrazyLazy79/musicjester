@@ -101,4 +101,43 @@ void main() {
     expect(downloadsItems.single.artist, 'Artist D');
     expect(children('missing'), isEmpty);
   });
+
+  group('offline download search', () {
+    final songs = [
+      {
+        'videoId': 'a',
+        'title': 'Midnight Road',
+        'artists': [
+          {'name': 'Artist Z'},
+        ],
+      },
+      {'videoId': 'b', 'title': 'Artist Z', 'artist': 'Other'},
+      {'videoId': 'c', 'title': 'Morning Light', 'artist': 'Artist Z'},
+    ];
+
+    test('matches title and artist without case sensitivity', () {
+      final browse = AndroidAutoBrowse();
+      expect(
+        browse.searchSongs(songs, 'midnight').map((s) => s['videoId']),
+        ['a'],
+      );
+      expect(
+        browse.searchSongs(songs, 'ARTIST z').map((s) => s['videoId']),
+        ['b', 'a', 'c'],
+      );
+    });
+
+    test('needs all query words and ignores empty queries', () {
+      final browse = AndroidAutoBrowse();
+      expect(browse.searchSongs(songs, 'road midnight'), hasLength(1));
+      expect(browse.searchSongs(songs, 'road missing'), isEmpty);
+      expect(browse.searchSongs(songs, '   '), isEmpty);
+    });
+
+    test('puts title matches first and respects the limit', () {
+      final browse = AndroidAutoBrowse();
+      final results = browse.searchSongs(songs, 'artist z', limit: 2);
+      expect(results.map((s) => s['videoId']), ['b', 'a']);
+    });
+  });
 }

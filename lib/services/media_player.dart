@@ -17,6 +17,7 @@ import '../utils/song_source.dart';
 import 'app_logger.dart';
 import 'bottom_message.dart';
 import 'crossfade.dart';
+import 'network_status.dart';
 import 'playback_recovery.dart';
 import 'playback_session_store.dart';
 import 'playback_state.dart';
@@ -863,6 +864,9 @@ class MediaPlayer extends ChangeNotifier {
       if (streamUrl.isEmpty) {
         throw Exception('Radio station has no stream URL.');
       }
+      if (await NetworkStatus.isOffline()) {
+        throw const OfflinePlaybackException();
+      }
       final tag = MediaItem(
         id: song['videoId'] ?? 'radio',
         title: song['title'] ?? 'Radio',
@@ -892,6 +896,9 @@ class MediaPlayer extends ChangeNotifier {
       if (streamUrl.isEmpty) {
         throw Exception('Server track has no stream URL.');
       }
+      if (await NetworkStatus.isOffline()) {
+        throw const OfflinePlaybackException();
+      }
       final thumbnails = song['thumbnails'];
       final artUrl =
           thumbnails is List &&
@@ -910,46 +917,61 @@ class MediaPlayer extends ChangeNotifier {
       );
       return AudioSource.uri(Uri.parse(streamUrl), tag: tag);
     }
+    final thumbnails = song['thumbnails'];
+    String? artUrl;
+    if (thumbnails is List && thumbnails.isNotEmpty) {
+      final first = thumbnails.first;
+      if (first is Map && first['url'] != null) {
+        artUrl = first['url'].toString().replaceAll('w60-h60', 'w225-h225');
+      }
+    }
+    final artists = song['artists'];
     MediaItem tag = MediaItem(
       id: song['videoId'],
       title: song['title'] ?? 'Title',
       album: song['album']?['name'],
-      artUri: Uri.parse(
-        song['thumbnails']?.first['url'].replaceAll('w60-h60', 'w225-h225'),
-      ),
-      artist: song['artists']?.map((artist) => artist['name']).join(','),
+      artUri: artUrl != null ? Uri.tryParse(artUrl) : null,
+      artist: artists is List
+          ? artists
+                .map((artist) => artist is Map ? artist['name'] : artist)
+                .where((name) => name != null)
+                .join(',')
+          : null,
       extras: song,
     );
 
     final downloadSong = GetIt.I<DownloadManager>().getDownload(
       song['videoId'],
     );
+    final downloadedPath = downloadSong?['path']?.toString();
     final bool isDownloaded =
         downloadSong != null &&
         downloadSong['status'] == 'DOWNLOADED' &&
-        downloadSong['path'] != null &&
-        (await File(downloadSong['path']).exists());
+        downloadedPath != null &&
+        (await File(downloadedPath).exists());
     if (isDownloaded) {
-      return AudioSource.file(downloadSong['path'], tag: tag);
-    } else {
-      final quality = GetIt.I<SettingsManager>().streamingQuality.name
-          .toLowerCase();
-      final serverUrl = audioStreamServerUrl;
-      if (serverUrl != null) {
-        return AudioSource.uri(
-          Uri.parse(
-            '$serverUrl?id=${Uri.encodeQueryComponent(song['videoId'])}'
-            '&quality=$quality',
-          ),
-          tag: tag,
-        );
-      }
-      return YouTubeAudioSource(
-        videoId: song['videoId'],
-        quality: quality,
+      return AudioSource.file(downloadedPath, tag: tag);
+    }
+    if (await NetworkStatus.isOffline()) {
+      throw const OfflinePlaybackException();
+    }
+    final quality = GetIt.I<SettingsManager>().streamingQuality.name
+        .toLowerCase();
+    final serverUrl = audioStreamServerUrl;
+    if (serverUrl != null) {
+      return AudioSource.uri(
+        Uri.parse(
+          '$serverUrl?id=${Uri.encodeQueryComponent(song['videoId'])}'
+          '&quality=$quality',
+        ),
         tag: tag,
       );
     }
+    return YouTubeAudioSource(
+      videoId: song['videoId'],
+      quality: quality,
+      tag: tag,
+    );
   }
 
   Future<List<AudioSource>> _getAudioSources(List songs) async {
@@ -992,6 +1014,13 @@ class MediaPlayer extends ChangeNotifier {
       if (!_isSessionValid(session)) return;
       await _player.setAudioSources([source]);
       await _player.play();
+    } on OfflinePlaybackException {
+      AppLogger.error(
+        'playback',
+        'Offline: could not start "${song['title']}"',
+      );
+      if (!_isSessionValid(session)) return;
+      _showPlaybackMessage(offlineSongMessage);
     } catch (e, s) {
       AppLogger.error(
         'playback',
@@ -1000,6 +1029,10 @@ class MediaPlayer extends ChangeNotifier {
         stackTrace: s,
       );
       if (!_isSessionValid(session)) return;
+      if (await NetworkStatus.isOffline()) {
+        _showPlaybackMessage(offlineSongMessage);
+        return;
+      }
       await _retrySong(song, session);
     }
   }
@@ -1011,6 +1044,10 @@ class MediaPlayer extends ChangeNotifier {
     for (var attempt = 1; attempt <= 2; attempt++) {
       await Future.delayed(Duration(seconds: attempt));
       if (!_isSessionValid(session)) return;
+      if (await NetworkStatus.isOffline()) {
+        _showPlaybackMessage(offlineSongMessage);
+        return;
+      }
       try {
         final source = await _getAudioSource(
           Map<String, dynamic>.from(song),
@@ -1030,6 +1067,10 @@ class MediaPlayer extends ChangeNotifier {
       }
     }
     if (!_isSessionValid(session)) return;
+    if (await NetworkStatus.isOffline()) {
+      _showPlaybackMessage(offlineSongMessage);
+      return;
+    }
     _showPlaybackMessage(
       'Could not play "${song['title'] ?? 'this track'}". Check your connection.',
     );
@@ -1039,7 +1080,13 @@ class MediaPlayer extends ChangeNotifier {
     final session = _startSession();
     // Case 1: A single video/song
     if (mediaItem['videoId'] != null) {
-      final audioSource = await _getAudioSource(mediaItem);
+      final AudioSource audioSource;
+      try {
+        audioSource = await _getAudioSource(mediaItem);
+      } on OfflinePlaybackException {
+        _showPlaybackMessage(offlineSongMessage);
+        return;
+      }
 
       // Determine insertion position
       final currentIndex = _player.currentIndex ?? -1;
@@ -1075,13 +1122,47 @@ class MediaPlayer extends ChangeNotifier {
     try {
       await _player.clearAudioSources();
 
-      // Build full list and set atomically
-      final List<AudioSource> sources = await _getAudioSources(songs);
-      if (!_isSessionValid(session)) return;
-      if (sources.isEmpty) return;
+      // Build the source list. Offline, skip songs that need the network.
+      final List<AudioSource> sources = [];
+      final List<int> sourceOrder = [];
+      if (await NetworkStatus.isOffline()) {
+        for (var i = 0; i < songs.length; i++) {
+          try {
+            final source = await _getAudioSource(
+              Map<String, dynamic>.from(songs[i]),
+            );
+            sources.add(source);
+            sourceOrder.add(i);
+          } on OfflinePlaybackException {
+            // Not downloaded and needs the network. Skip this song.
+          }
+        }
+        if (!_isSessionValid(session)) return;
+        if (sources.isEmpty) {
+          _showPlaybackMessage(offlineQueueMessage);
+          return;
+        }
+      } else {
+        final onlineSources = await _getAudioSources(songs);
+        if (!_isSessionValid(session)) return;
+        if (onlineSources.isEmpty) return;
+        sources.addAll(onlineSources);
+      }
 
-      final startIndex = index.clamp(0, sources.length - 1);
-      _warmSong(Map<String, dynamic>.from(songs[startIndex]));
+      final startOriginal = songs.isEmpty
+          ? 0
+          : index.clamp(0, songs.length - 1);
+      final int startIndex;
+      if (sourceOrder.isEmpty) {
+        startIndex = startOriginal.clamp(0, sources.length - 1);
+      } else {
+        final found = sourceOrder.indexOf(startOriginal);
+        startIndex = found >= 0 ? found : 0;
+      }
+      if (sourceOrder.isNotEmpty && sources.length < songs.length) {
+        _showPlaybackMessage('Offline: playing downloaded songs only.');
+      }
+      _warmSong(Map<String, dynamic>.from(songs[startOriginal]));
       try {
         await _player.setAudioSources(sources, initialIndex: startIndex);
         if (!_isSessionValid(session)) return;
@@ -1107,7 +1188,11 @@ class MediaPlayer extends ChangeNotifier {
         error: e,
         stackTrace: s,
       );
-      _showPlaybackMessage('Could not load this queue. Check your connection.');
+      _showPlaybackMessage(
+        await NetworkStatus.isOffline()
+            ? offlineQueueMessage
+            : 'Could not load this queue. Check your connection.',
+      );
     }
   }
 

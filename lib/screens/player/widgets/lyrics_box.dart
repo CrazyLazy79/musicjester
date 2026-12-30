@@ -184,7 +184,11 @@ class _LyricsBoxState extends State<LyricsBox> {
                           return const Text('No Lyrics');
                         }
                         if (snapshot.data!['success'] == false) {
-                          return const Text('No Lyrics');
+                          return Text(
+                            snapshot.data!['offline'] == true
+                                ? 'You are offline. No saved lyrics for this song.'
+                                : 'No Lyrics',
+                          );
                         }
                         final lyrics = snapshot.data!;
                         if (controller.document != null) {

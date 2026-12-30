@@ -1,11 +1,79 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:translator/translator.dart';
 import 'package:language_detector/language_detector.dart';
+import 'package:gyawun/services/network_status.dart';
 
 class Lyrics {
+  Lyrics({Directory? cacheDirectory}) : _cacheDirectory = cacheDirectory;
+
+  final Directory? _cacheDirectory;
   Map lyricsList = {};
+
+  String _memoryKey(String videoId, String? translation) =>
+      '$videoId|${translation ?? ''}';
+
+  Future<File?> _cacheFile(String videoId, String? translation) async {
+    try {
+      Directory dir;
+      final custom = _cacheDirectory;
+      if (custom != null) {
+        dir = custom;
+      } else {
+        final base = await getApplicationSupportDirectory();
+        dir = Directory(p.join(base.path, 'lyrics_cache'));
+      }
+      await dir.create(recursive: true);
+      final key = base64Url.encode(
+        utf8.encode(_memoryKey(videoId, translation)),
+      );
+      return File(p.join(dir.path, '$key.json'));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> _readCache(
+    String videoId,
+    String? translation,
+  ) async {
+    try {
+      final file = await _cacheFile(videoId, translation);
+      if (file == null || !await file.exists()) return null;
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is! Map) return null;
+      final data = Map<String, dynamic>.from(decoded);
+      if (data['syncedLyrics'] == null && data['plainLyrics'] == null) {
+        return null;
+      }
+      return {
+        'syncedLyrics': data['syncedLyrics']?.toString(),
+        'plainLyrics': data['plainLyrics']?.toString(),
+        'transLyrics': data['transLyrics']?.toString() ?? '',
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _writeCache(
+    String videoId,
+    String? translation,
+    Map<String, dynamic> data,
+  ) async {
+    try {
+      final file = await _cacheFile(videoId, translation);
+      if (file == null) return;
+      await file.writeAsString(jsonEncode(data), flush: true);
+    } catch (_) {
+      // A failed cache write must not stop the lyrics from showing.
+    }
+  }
+
   Future<Map<String, dynamic>> getLyrics({
     required String videoId,
     required String title,
@@ -14,32 +82,54 @@ class Lyrics {
     String? album,
     String? translation,
   }) async {
-    if (lyricsList[videoId] != null) {
-      return lyricsList[videoId];
+    final memoryKey = _memoryKey(videoId, translation);
+    final remembered = lyricsList[memoryKey];
+    if (remembered is Map) return Map<String, dynamic>.from(remembered);
+
+    final cached = await _readCache(videoId, translation);
+    if (cached != null) {
+      lyricsList[memoryKey] = cached;
+      return cached;
     }
-    Map response = await fetchLyrics(
-      videoId: videoId,
-      title: title,
-      durationInSeconds: durationInSeconds,
-      album: album,
-      artist: artist,
-    );
+
+    Map response = {};
+    try {
+      response = await fetchLyrics(
+        videoId: videoId,
+        title: title,
+        durationInSeconds: durationInSeconds,
+        album: album,
+        artist: artist,
+      );
+    } catch (_) {
+      response = {};
+    }
     if (response["syncedLyrics"] != null || response['plainLyrics'] != null) {
-      final lyricsData = {
-        "syncedLyrics": response["syncedLyrics"].toString(),
-        "plainLyrics": response["plainLyrics"],
+      final Map<String, dynamic> baseLyrics = {
+        "syncedLyrics": response["syncedLyrics"]?.toString(),
+        "plainLyrics": response["plainLyrics"]?.toString(),
         "transLyrics": "",
       };
+      await _writeCache(videoId, null, baseLyrics);
+      final Map<String, dynamic> lyricsData = Map.from(baseLyrics);
       if (translation != null) {
-        String lyricsLang = await LanguageDetector.getLanguageCode(
-            content: response["plainLyrics"]);
-        if (lyricsLang != translation) {
+        String? lyricsLang;
+        try {
+          lyricsLang = await LanguageDetector.getLanguageCode(
+            content: response["plainLyrics"] ?? response["syncedLyrics"],
+          );
+        } catch (_) {
+          lyricsLang = null;
+        }
+        if (lyricsLang != null && lyricsLang != translation) {
           if (response["syncedLyrics"] != null) {
-            lyricsData["transLyrics"] = await translateSyncLyrics(
-              response["syncedLyrics"].toString(),
-              lyricsLang,
-              translation,
-            );
+            lyricsData["transLyrics"] =
+                await translateSyncLyrics(
+                  response["syncedLyrics"].toString(),
+                  lyricsLang,
+                  translation,
+                ) ??
+                "";
           } else {
             lyricsData["plainLyrics"] = await translatePlainLyrics(
               response['plainLyrics'],
@@ -48,11 +138,22 @@ class Lyrics {
             );
           }
         }
+        await _writeCache(videoId, translation, lyricsData);
       }
-      lyricsList[videoId] = lyricsData;
+      lyricsList[memoryKey] = lyricsData;
       return lyricsData;
     }
-    return {'success': false};
+
+    // The fetch failed. A saved base translation still works offline.
+    if (translation != null) {
+      final base = await _readCache(videoId, null);
+      if (base != null) {
+        lyricsList[memoryKey] = base;
+        return base;
+      }
+    }
+    final offline = await NetworkStatus.isOffline();
+    return offline ? {'success': false, 'offline': true} : {'success': false};
   }
 
   void fixLrcFormat(Map lrc) {

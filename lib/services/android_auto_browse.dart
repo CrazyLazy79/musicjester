@@ -68,6 +68,52 @@ class AndroidAutoBrowse {
     return const [];
   }
 
+  /// Finds downloaded songs that match [query] for offline Android Auto search.
+  ///
+  /// All words in the query must appear in the title, artist, album or
+  /// subtitle. Title matches come first. The original order is kept for ties.
+  List<Map<String, dynamic>> searchSongs(
+    List songs,
+    String query, {
+    int limit = 5,
+  }) {
+    final text = query.trim().toLowerCase();
+    if (text.isEmpty || limit <= 0) return const [];
+    final words = text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final matches = <({int index, int score, Map<String, dynamic> song})>[];
+    final candidates = _maps(songs);
+    for (var i = 0; i < candidates.length; i++) {
+      final song = candidates[i];
+      final title = (song['title']?.toString() ?? '').toLowerCase();
+      final searchable = [
+        title,
+        _artist(song) ?? '',
+        _album(song) ?? '',
+        song['subtitle']?.toString() ?? '',
+      ].join(' ').toLowerCase();
+      if (!words.every(searchable.contains)) continue;
+      var score = 0;
+      if (title == text) {
+        score = 100;
+      } else if (title.startsWith(text)) {
+        score = 80;
+      } else if (title.contains(text)) {
+        score = 60;
+      } else if (searchable.contains(text)) {
+        score = 40;
+      } else {
+        score = 10;
+      }
+      score += words.where(title.contains).length * 5;
+      matches.add((index: i, score: score, song: song));
+    }
+    matches.sort((a, b) {
+      final byScore = b.score.compareTo(a.score);
+      return byScore != 0 ? byScore : a.index.compareTo(b.index);
+    });
+    return matches.take(limit).map((match) => match.song).toList();
+  }
+
   List<MediaItem> _songItems(String prefix, List<Map<String, dynamic>> songs) {
     final items = <MediaItem>[];
     for (var i = 0; i < songs.length; i++) {

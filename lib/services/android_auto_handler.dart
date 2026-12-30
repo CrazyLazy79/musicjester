@@ -7,6 +7,7 @@ import 'package:gyawun/services/download_manager.dart';
 import 'package:gyawun/services/favourites_manager.dart';
 import 'package:gyawun/services/library.dart';
 import 'package:gyawun/services/media_player.dart';
+import 'package:gyawun/services/network_status.dart';
 import 'package:gyawun/services/playlist_import_service.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:yt_music/ytmusic.dart';
@@ -188,17 +189,28 @@ class MusicJesterAudioHandler extends BaseAudioHandler
     Map<String, dynamic>? extras,
   ]) async {
     final text = query.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || !GetIt.I.isRegistered<MediaPlayer>()) return;
+    final mediaPlayer = GetIt.I<MediaPlayer>();
+    final offlineMatches = _browse.searchSongs(_downloads(), text);
+    if (await NetworkStatus.isOffline()) {
+      if (offlineMatches.isNotEmpty) {
+        await mediaPlayer.playAll(offlineMatches, index: 0);
+      }
+      return;
+    }
     try {
       final ytMusic = GetIt.I<YTMusic>();
       final feed = await ytMusic.search(text, filter: 'songs', limit: 5);
       final song = pickSongFromSearchResult(feed);
-      if (song == null || song['videoId'] == null) return;
-      await GetIt.I<MediaPlayer>().playSong(
-        Map<String, dynamic>.from(song),
-      );
+      if (song != null && song['videoId'] != null) {
+        await mediaPlayer.playSong(Map<String, dynamic>.from(song));
+        return;
+      }
     } catch (_) {
       // A failed search must not stop the car connection.
+    }
+    if (offlineMatches.isNotEmpty) {
+      await mediaPlayer.playAll(offlineMatches, index: 0);
     }
   }
 
