@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>app.musicjester.MusicJester</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Music Jester</name>
+  <summary>Music player for YouTube Music, radio and local files</summary>
+  <developer id="app.musicjester">
+    <name>Music Jester</name>
+  </developer>
+  <description>
+    <p>Music Jester plays music from YouTube Music, internet radio, free music sources and local files. It keeps your playlists, history and settings on your device.</p>
+    <p>It is a fork of Gyawun Music and is in beta.</p>
+  </description>
+  <launchable type="desktop-id">app.musicjester.MusicJester.desktop</launchable>
+  <url type="homepage">https://github.com/CrazyLazy79/musicjester</url>
+  <url type="bugtracker">https://github.com/CrazyLazy79/musicjester/issues</url>
+  <provides>
+    <binary>music-jester</binary>
+  </provides>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+    <category>Player</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="2.0.18-jester7" date="2026-12-30"/>
+  </releases>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Home</caption>
+      <image>https://raw.githubusercontent.com/CrazyLazy79/musicjester/main/docs/screenshots/home.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Player</caption>
+      <image>https://raw.githubusercontent.com/CrazyLazy79/musicjester/main/docs/screenshots/player.png</image>
+    </screenshot>
+  </screenshots>
+</component>

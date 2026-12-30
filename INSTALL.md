@@ -5,10 +5,10 @@
 
 ## Linux Mint (64-bit)
 
-[Download the Debian package](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester5/music-jester_2.0.18-jester5_amd64.deb) and install it:
+[Download the Debian package](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester7/music-jester_2.0.18-jester7_amd64.deb) and install it:
 
 ```sh
-sudo apt install ./music-jester_2.0.18-jester5_amd64.deb
+sudo apt install ./music-jester_2.0.18-jester7_amd64.deb
 ```
 
 Start it from the application menu or with:
@@ -29,16 +29,39 @@ To remove it:
 sudo apt remove music-jester
 ```
 
-## Android (arm64)
+## Flatpak (Linux, 64-bit)
 
-[Download the Android APK](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester5/music-jester-v2.0.18-jester5-arm64-v8a.apk). It is built from source and signed with the Music Jester release key:
+[Download the Flatpak bundle](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester7/music-jester-v2.0.18-jester7-x86_64.flatpak) and install it:
 
 ```sh
-adb install music-jester-v2.0.18-jester5-arm64-v8a.apk
+flatpak install --user ./music-jester-v2.0.18-jester7-x86_64.flatpak
+flatpak run app.musicjester.MusicJester
+```
+
+- Flatpak app ID: `app.musicjester.MusicJester`
+- It uses the Flathub runtime `org.freedesktop.Platform//26.08`.
+- It can read your home folder to scan local music. Downloads and settings stay in the app's own data folder.
+
+Flatpak SHA-256:
+`0000000000000000000000000000000000000000000000000000000000000000`
+
+## Windows (64-bit)
+
+[Download the Windows ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester7/music-jester-v2.0.18-jester7-windows-x64.zip). Unzip the whole folder and run `music-jester.exe` inside it. The file is not signed, so Windows SmartScreen may show a warning.
+
+Windows ZIP SHA-256:
+`0000000000000000000000000000000000000000000000000000000000000000`
+
+## Android (arm64)
+
+[Download the Android APK](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester7/music-jester-v2.0.18-jester7-arm64-v8a.apk). It is built from source and signed with the Music Jester release key:
+
+```sh
+adb install music-jester-v2.0.18-jester7-arm64-v8a.apk
 ```
 
 - Package ID: `app.musicjester`
-- Version: `2.0.18-jester5` (`2224`)
+- Version: `2.0.18-jester7` (`2226`)
 - App label: `Music Jester`
 - Minimum Android: 7.0 (API 24)
 - It has no broad storage permissions.

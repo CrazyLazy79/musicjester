@@ -1,51 +1,32 @@
 #!/usr/bin/env bash
 set -euo pipefail
+cd "$(dirname "$0")"
 
-APP_ID="com.gyawun.music"
-APP_NAME="GyawunMusic"
-VERSION="2.0.16"
-BUNDLE_DIR="build/linux/x64/release/bundle"
-OLD_BIN="gyawun"
-NEW_BIN="gmusic"
-MANIFEST="com.gyawun.music.yml"
+APP_ID="app.musicjester.MusicJester"
+MANIFEST="flatpak/${APP_ID}.yml"
+VERSION="$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)"
 BUILD_DIR="build-dir"
 REPO_DIR="repo"
-OUT_FILE="${APP_NAME}-${VERSION}.flatpak"
+OUT_FILE="dist/music-jester-${VERSION}-x86_64.flatpak"
 
-echo "▶ Building Flutter Linux release…"
-flutter build linux --release
-
-echo "▶ Verifying Flutter bundle…"
-if [[ ! -d "$BUNDLE_DIR" ]]; then
-  echo "ERROR: Flutter bundle not found at $BUNDLE_DIR"
+if command -v flatpak-builder >/dev/null 2>&1; then
+  FB=(flatpak-builder)
+elif flatpak info --user org.flatpak.Builder >/dev/null 2>&1 ||
+     flatpak info org.flatpak.Builder >/dev/null 2>&1; then
+  FB=(flatpak run --command=flatpak-builder org.flatpak.Builder)
+else
+  echo "flatpak-builder is not installed." >&2
+  echo "Install it, or run: flatpak install --user flathub org.flatpak.Builder" >&2
   exit 1
 fi
 
-if [[ ! -f "$BUNDLE_DIR/$OLD_BIN" && ! -f "$BUNDLE_DIR/$NEW_BIN" ]]; then
-  echo "ERROR: Neither '$OLD_BIN' nor '$NEW_BIN' found in bundle"
-  exit 1
-fi
+echo "Building Flatpak ${APP_ID} ${VERSION}"
+"${FB[@]}" --force-clean --disable-rofiles-fuse --repo="$REPO_DIR" "$BUILD_DIR" "$MANIFEST"
 
-if [[ -f "$BUNDLE_DIR/$OLD_BIN" ]]; then
-  echo "▶ Renaming binary: $OLD_BIN → $NEW_BIN"
-  mv -f "$BUNDLE_DIR/$OLD_BIN" "$BUNDLE_DIR/$NEW_BIN"
-fi
-
-chmod +x "$BUNDLE_DIR/$NEW_BIN"
-
-echo "▶ Building Flatpak (clean)…"
-flatpak-builder --force-clean "$BUILD_DIR" "$MANIFEST"
-
-echo "▶ Exporting Flatpak repository…"
-rm -rf "$REPO_DIR"
-flatpak-builder --force-clean --repo="$REPO_DIR" "$BUILD_DIR" "$MANIFEST"
-
-echo "▶ Creating .flatpak bundle…"
+mkdir -p dist
 flatpak build-bundle \
-  "$REPO_DIR" \
-  "$OUT_FILE" \
-  "$APP_ID" \
-  --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo
+  --arch=x86_64 \
+  --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo \
+  "$REPO_DIR" "$OUT_FILE" "$APP_ID"
 
-echo "✔ Done."
-echo "✔ Bundle created: $OUT_FILE"
+echo "Flatpak bundle: $OUT_FILE"

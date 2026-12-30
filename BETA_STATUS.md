@@ -1,7 +1,7 @@
 # Music Jester beta status
 
 Updated: 30 December 2026
-Latest build: `v2.0.18-jester6`
+Latest build: `v2.0.18-jester7`
 
 Music Jester is in beta. Some features may not work or may change. Keep a backup of your data.
 
@@ -16,13 +16,16 @@ Music Jester is in beta. Some features may not work or may change. Keep a backup
   - No "Continue playback?" popup when the app starts on Android. Saved queues stay under Settings > Player > Saved queues.
   - Songs start faster. The stream lookup now uses one YouTube client first, not two in a row.
 - **Store listing files:** the old Gyawun icon and screenshots are removed from `fastlane`. The new descriptions and icon are in place.
+- **Share logs:** Settings > About > Share logs copies the app version, device info and the last 200 log lines.
+- **Flatpak (Linux):** new app ID `app.musicjester.MusicJester`, a manifest with `libmpv` and the Flutter 3.50.3 SDK, and a fixed `build-flatpak.sh`. The bundle builds and starts on Linux.
+- **Windows build:** 64-bit Windows ZIP with `music-jester.exe`, built by CI.
 
 ## Pending
 
 - **Real phone screenshots:** `fastlane/.../phoneScreenshots/` is empty until Music Jester screenshots come from a real phone. A short note in that folder explains this.
 - **Jamendo:** a new free music source. Needs a free API key. Planned for later, after the core is stable.
-- **Flatpak:** a Linux package for one-click install. `build-flatpak.sh` still uses old Gyawun names and its build recipe file is missing. Planned for later.
-- **Phone check of the new build:** `v2.0.18-jester6` still needs a test on a real phone to confirm faster song start.
+- **Windows check:** the Windows ZIP comes from CI. It still needs a test on a real Windows PC.
+- **Phone check of the new build:** `v2.0.18-jester7` still needs a test on a real phone to confirm faster song start and Share logs.
 
 ## How to send feedback
 

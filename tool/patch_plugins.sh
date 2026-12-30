@@ -1,7 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PUB="${PUB_CACHE:-$HOME/.pub-cache}"
+if [ -n "${PUB_CACHE:-}" ]; then
+  PUB="$PUB_CACHE"
+elif [ -d "$HOME/.pub-cache" ]; then
+  PUB="$HOME/.pub-cache"
+elif [ -n "${LOCALAPPDATA:-}" ] && [ -d "$LOCALAPPDATA/Pub/Cache" ]; then
+  PUB="$LOCALAPPDATA/Pub/Cache"
+else
+  PUB="$HOME/.pub-cache"
+fi
 
 python3 - "$PUB" <<'PY'
 import glob

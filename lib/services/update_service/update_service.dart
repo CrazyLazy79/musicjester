@@ -65,6 +65,8 @@ class UpdateService {
     required String currentVersion,
     required bool android,
     required bool linux,
+    bool windows = false,
+    bool flatpak = false,
   }) {
     final decoded = jsonDecode(body);
     if (decoded is! List) return null;
@@ -91,7 +93,11 @@ class UpdateService {
         final name = asset['name']?.toString().toLowerCase() ?? '';
         final isMatch = android
             ? name.endsWith('.apk')
-            : linux && name.endsWith('.deb');
+            : flatpak
+            ? name.endsWith('.flatpak')
+            : linux
+            ? name.endsWith('.deb')
+            : windows && name.endsWith('-windows-x64.zip');
         if (isMatch) {
           downloadUrl = asset['browser_download_url']?.toString();
           if (downloadUrl != null && downloadUrl.isNotEmpty) break;
@@ -130,6 +136,8 @@ class UpdateService {
       currentVersion: packageInfo.version,
       android: Platform.isAndroid,
       linux: Platform.isLinux,
+      windows: Platform.isWindows,
+      flatpak: Platform.environment.containsKey('FLATPAK_ID'),
     );
     cachedUpdate = update;
     return update;

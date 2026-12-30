@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Music Jester
+Comment=Music player for YouTube Music, radio and local files
+Exec=music-jester
+Icon=app.musicjester.MusicJester
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;Player;

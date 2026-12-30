@@ -125,6 +125,29 @@ bash tool/package_deb.sh
 `flutter build linux --release`. `tool/package_deb.sh` builds the Debian
 package and adds `vlc` as a dependency.
 
+## Flatpak build
+
+```sh
+./build-flatpak.sh
+```
+
+- Manifest: `flatpak/app.musicjester.MusicJester.yml`.
+- App ID: `app.musicjester.MusicJester`. Runtime: `org.freedesktop.Platform//26.08`.
+- Modules: `mpv` with `libmpv` (plus luajit, libass, uchardet, libplacebo), the Flutter 3.50.3 SDK (`flatpak/flutter-sdk-3.50.3.json`), and the app.
+- Flathub has no Flutter SDK extension, so the Flutter SDK is a pinned module that uses the `org.freedesktop.Sdk.Extension.llvm22` extension for clang.
+- `flatpak/pubspec-sources.json` holds all pub packages from `pubspec.lock` for offline builds. Regenerate it after a dependency change.
+- The script needs `flatpak-builder` or `org.flatpak.Builder`. It writes `dist/music-jester-<version>-x86_64.flatpak`.
+
+## Windows build
+
+```sh
+bash tool/build_windows.sh
+```
+
+- The Windows runner is in `windows/`. The app is 64-bit (`music-jester.exe`).
+- Zip `build/windows/x64/runner/Release` to share it.
+- CI builds it on `windows-latest` and adds `music-jester-v<version>-windows-x64.zip` to each release.
+
 ## Music sources, radio and remote servers
 
 - Local Music scans a chosen folder, reads tags and cover art, and filters

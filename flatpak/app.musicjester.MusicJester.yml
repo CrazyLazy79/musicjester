@@ -1,0 +1,140 @@
+app-id: app.musicjester.MusicJester
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.llvm22
+command: music-jester
+separate-locales: false
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --share=network
+  - --device=dri
+  - --filesystem=home:ro
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.secrets
+  - --system-talk-name=org.freedesktop.NetworkManager
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /lib/*.la
+modules:
+  # libmpv for just_audio_media_kit / media_kit.
+  - name: mpv
+    buildsystem: meson
+    config-opts:
+      - -Dlibmpv=true
+      - -Dcplayer=false
+      - -Dbuild-date=false
+      - -Dmanpage-build=disabled
+      - -Dvaapi=enabled
+      - -Dcuda-hwaccel=enabled
+      - -Dpulse=enabled
+      - -Dalsa=enabled
+      - -Duchardet=enabled
+    cleanup:
+      - /share
+    sources:
+      - type: git
+        url: https://github.com/mpv-player/mpv.git
+        tag: v0.42.0
+        commit: b0841e8c4d156b8403dc1876c4cbd9011eb583f3
+    modules:
+      - shared-modules/luajit/luajit.json
+      - name: libass
+        config-opts:
+          - --enable-shared
+          - --disable-static
+        sources:
+          - type: git
+            url: https://github.com/libass/libass.git
+            tag: 0.17.5
+            commit: 4a05d8127f525943ebf45fdc6497c9e665947f0d
+      - name: uchardet
+        buildsystem: cmake-ninja
+        config-opts:
+          - -DCMAKE_BUILD_TYPE=Release
+          - -DBUILD_BINARY=OFF
+          - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+        cleanup:
+          - /lib/*.a
+          - /share
+        sources:
+          - type: archive
+            url: https://www.freedesktop.org/software/uchardet/releases/uchardet-0.0.8.tar.xz
+            sha256: e97a60cfc00a1c147a674b097bb1422abd9fa78a2d9ce3f3fdcc2e78a34ac5f0
+      - name: libplacebo
+        buildsystem: meson
+        config-opts:
+          - -Dvulkan=enabled
+          - -Dshaderc=enabled
+        sources:
+          - type: git
+            url: https://code.videolan.org/videolan/libplacebo.git
+            tag: v7.387.0
+            commit: 275f7dea27924cdd34ab2e6c20e448b6bc4fab65
+  # Flutter 3.50.3 SDK as a module. There is no Flutter SDK extension on
+  # Flathub, so the SDK and its Linux engine files are pinned here.
+  - flutter-sdk-3.50.3.json
+  - name: music-jester
+    buildsystem: simple
+    build-options:
+      arch:
+        x86_64:
+          env:
+            BUNDLE_PATH: build/linux/x64/release
+          append-path: /usr/lib/sdk/llvm22/bin:/var/lib/flutter/bin
+          prepend-ld-library-path: /usr/lib/sdk/llvm22/lib
+      env:
+        CC: clang
+        CXX: clang++
+        PUB_CACHE: /run/build/music-jester/.pub-cache
+        FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    build-commands:
+      - setup-flutter.sh
+      - bash tool/patch_plugins.sh
+      - flutter build linux --release --no-pub
+      - cp -a ${BUNDLE_PATH}/bundle/. /app/bin/
+      - install -Dm644 flatpak/app.musicjester.MusicJester.desktop /app/share/applications/${FLATPAK_ID}.desktop
+      - install -Dm644 flatpak/app.musicjester.MusicJester.metainfo.xml /app/share/metainfo/${FLATPAK_ID}.metainfo.xml
+      - install -Dm644 assets/images/icon_512.png /app/share/icons/hicolor/512x512/apps/${FLATPAK_ID}.png
+      - install -Dm644 assets/images/icon_256.png /app/share/icons/hicolor/256x256/apps/${FLATPAK_ID}.png
+    sources:
+      - type: dir
+        path: ..
+        skip:
+          - .git
+          - .dart_tool
+          - .flatpak-builder
+          - .github
+          - .idea
+          - android
+          - build
+          - build-dir
+          - cover.png
+          - dist
+          - docs
+          - fastlane
+          - ios
+          - linux/flutter/ephemeral
+          - macos
+          - repo
+          - web
+          - windows
+      - pubspec-sources.json
+      # media_kit_libs_linux downloads mimalloc during the CMake step. Give it
+      # the archive ahead of time, because the build sandbox has no network.
+      - type: file
+        url: https://github.com/microsoft/mimalloc/archive/refs/tags/v2.1.2.tar.gz
+        sha256: 2b1bff6f717f9725c70bf8d79e4786da13de8a270059e4ba0bdd262ae7be46eb
+        dest: build/linux/x64/release
+        dest-filename: mimalloc-2.1.2.tar.gz
+      # audiotags downloads its prebuilt Linux library during the CMake step.
+      - type: file
+        url: https://github.com/erikas-taroza/audiotags/releases/download/v1.4.5/linux.tar.gz
+        sha256: 7a3863d55abb696a10d9d23e8b8fe060b56479a619c283d07bf17b35b05d33b3
+        dest: .pub-cache/hosted/pub.dev/audiotags-1.4.5/linux
+        dest-filename: linux.tar.gz

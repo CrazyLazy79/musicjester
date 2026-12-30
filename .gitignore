@@ -58,10 +58,11 @@ android/signing/
 **/android/**/GeneratedPluginRegistrant.java
 
 /macos
-/windows
 /ios
 /web
 .flatpak-builder
+/build-dir
+/repo
 
 .secrets
 

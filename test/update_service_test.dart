@@ -21,7 +21,13 @@ void main() {
   });
 
   group('parseUpdateRelease', () {
-    Map<String, dynamic> release(String tag, {String? apk, String? deb}) => {
+    Map<String, dynamic> release(
+      String tag, {
+      String? apk,
+      String? deb,
+      String? flatpak,
+      String? windows,
+    }) => {
           'tag_name': tag,
           'name': 'Music Jester $tag',
           'body': 'Release notes',
@@ -33,6 +39,16 @@ void main() {
               {'name': apk, 'browser_download_url': 'https://example.com/$apk'},
             if (deb != null)
               {'name': deb, 'browser_download_url': 'https://example.com/$deb'},
+            if (flatpak != null)
+              {
+                'name': flatpak,
+                'browser_download_url': 'https://example.com/$flatpak',
+              },
+            if (windows != null)
+              {
+                'name': windows,
+                'browser_download_url': 'https://example.com/$windows',
+              },
           ],
         };
 
@@ -57,6 +73,40 @@ void main() {
         linux: true,
       );
       expect(linux!.downloadUrl, 'https://example.com/music-jester.deb');
+    });
+
+    test('picks the flatpak and windows files on those builds', () {
+      final body = jsonEncode([
+        release(
+          'v2.0.18-jester7',
+          apk: 'music-jester.apk',
+          deb: 'music-jester.deb',
+          flatpak: 'music-jester-x86_64.flatpak',
+          windows: 'music-jester-windows-x64.zip',
+        ),
+      ]);
+      final flatpak = UpdateService.parseUpdateRelease(
+        body,
+        currentVersion: '2.0.18-jester6',
+        android: false,
+        linux: true,
+        flatpak: true,
+      );
+      expect(
+        flatpak!.downloadUrl,
+        'https://example.com/music-jester-x86_64.flatpak',
+      );
+      final windows = UpdateService.parseUpdateRelease(
+        body,
+        currentVersion: '2.0.18-jester6',
+        android: false,
+        linux: false,
+        windows: true,
+      );
+      expect(
+        windows!.downloadUrl,
+        'https://example.com/music-jester-windows-x64.zip',
+      );
     });
 
     test('returns null when current version is latest', () {
