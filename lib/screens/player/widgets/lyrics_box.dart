@@ -23,6 +23,27 @@ class ProgressSource implements LyricProgressSource {
   Stream<void> get changes => GetIt.I<MediaPlayer>().player.positionStream;
 }
 
+/// Synced lyrics view. A tap on a lyric line seeks to that line.
+class SyncedLyricsView extends StatelessWidget {
+  const SyncedLyricsView({
+    required this.controller,
+    required this.onSeek,
+    super.key,
+  });
+
+  final LyricController controller;
+  final ValueChanged<Duration> onSeek;
+
+  @override
+  Widget build(BuildContext context) {
+    return LyricView(
+      controller: controller,
+      preset: syncedLyricsPreset,
+      onLineTap: (details) => onSeek(details.seekPosition),
+    );
+  }
+}
+
 class LyricsBox extends StatefulWidget {
   const LyricsBox({required this.currentSong, required this.size, super.key});
   final MediaItem currentSong;
@@ -45,7 +66,7 @@ class _LyricsBoxState extends State<LyricsBox> {
   @override
   void initState() {
     super.initState();
-    _offsetMs = _settings?.lyricsOffsetMs ?? 0;
+    _offsetMs = _settings?.lyricsOffsetFor(widget.currentSong.id) ?? 0;
     controller = LyricController(
       progressSource: ProgressSource(),
       timeOffset: Duration(milliseconds: _offsetMs),
@@ -94,6 +115,8 @@ class _LyricsBoxState extends State<LyricsBox> {
   void didUpdateWidget(covariant LyricsBox oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.currentSong != oldWidget.currentSong) {
+      _offsetMs = _settings?.lyricsOffsetFor(widget.currentSong.id) ?? 0;
+      controller.timeOffset = Duration(milliseconds: _offsetMs);
       _initFetchLyrics();
     }
   }
@@ -149,13 +172,17 @@ class _LyricsBoxState extends State<LyricsBox> {
 
   void _setOffset(int value) {
     final offset = normalizeLyricsOffsetMs(value);
-    _settings?.lyricsOffsetMs = offset;
+    _settings?.setLyricsOffset(widget.currentSong.id, offset);
     if (mounted) {
       setState(() {
         _offsetMs = offset;
       });
     }
     controller.timeOffset = Duration(milliseconds: offset);
+  }
+
+  void _seekToLine(Duration position) {
+    GetIt.I<MediaPlayer>().player.seek(position);
   }
 
   @override
@@ -196,9 +223,9 @@ class _LyricsBoxState extends State<LyricsBox> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Expanded(
-                                child: LyricView(
+                                child: SyncedLyricsView(
                                   controller: controller,
-                                  preset: syncedLyricsPreset,
+                                  onSeek: _seekToLine,
                                 ),
                               ),
                               LyricsOffsetControl(

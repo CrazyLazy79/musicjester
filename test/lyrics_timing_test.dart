@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_lyric/flutter_lyric.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gyawun/screens/player/widgets/lyrics_box.dart';
 import 'package:gyawun/screens/player/widgets/lyrics_offset_control.dart';
 import 'package:gyawun/services/lyrics_timing.dart';
 
@@ -46,6 +47,20 @@ void main() {
       expect(formatLyricsOffset(500), '+0.5 s');
       expect(formatLyricsOffset(2000), '+2.0 s');
       expect(formatLyricsOffset(-1500), '-1.5 s');
+    });
+
+    test('cleans the saved per-song offset map', () {
+      final offsets = normalizeLyricsOffsets({
+        'song-a': 1000,
+        'song-b': -250,
+        'zero': 0,
+        'broken': 'fast',
+        '': 500,
+        7: 500,
+      });
+      expect(offsets, {'song-a': 1000, 'song-b': -500});
+      expect(normalizeLyricsOffsets(null), isEmpty);
+      expect(normalizeLyricsOffsets('bad'), isEmpty);
     });
   });
 
@@ -104,6 +119,48 @@ void main() {
         syncedLyricsPreset.activeTextStyle.fontWeight,
         isNot(syncedLyricsPreset.textStyle.fontWeight),
       );
+    });
+  });
+
+  group('SyncedLyricsView', () {
+    testWidgets('tapping a lyric line seeks to its line time', (tester) async {
+      final controller = LyricController();
+      controller.load('[00:00.00]First line\n'
+          '[00:05.00]Second line\n'
+          '[00:10.00]Third line');
+      // A positive offset shows the lyrics earlier, so line 2 at 5 s is
+      // reached by seeking to 4 s.
+      controller.timeOffset = const Duration(seconds: 1);
+      final seeked = <Duration>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 400,
+              height: 500,
+              child: SyncedLyricsView(
+                controller: controller,
+                onSeek: seeked.add,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final view = tester.widget<LyricView>(find.byType(LyricView));
+      expect(view.onLineTap, isNotNull);
+      final line = controller.document!.lines[1];
+      final details = LyricLineDetails(
+        viewId: 'test',
+        index: 1,
+        line: line,
+        seekPosition: line.start - controller.timeOffset,
+      );
+      view.onLineTap!(details);
+      expect(seeked, [const Duration(seconds: 4)]);
+      controller.dispose();
     });
   });
 

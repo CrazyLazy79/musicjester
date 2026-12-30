@@ -26,7 +26,7 @@ class SettingsManager extends ChangeNotifier {
   bool _skipSilence = false;
   bool _gaplessPlayback = true;
   int _crossfadeSeconds = 0;
-  int _lyricsOffsetMs = 0;
+  Map<String, int> _lyricsOffsets = {};
   Color? _accentColor;
   bool _amoledBlack = true;
   bool _dynamicColors = false;
@@ -63,7 +63,11 @@ class SettingsManager extends ChangeNotifier {
   bool get skipSilence => _skipSilence;
   bool get gaplessPlayback => _gaplessPlayback;
   int get crossfadeSeconds => _crossfadeSeconds;
-  int get lyricsOffsetMs => _lyricsOffsetMs;
+
+  /// Saved lyrics offset in milliseconds for [songId]. Zero when not set.
+  int lyricsOffsetFor(String songId) => _lyricsOffsets[songId] ?? 0;
+
+  Map<String, int> get lyricsOffsets => Map.unmodifiable(_lyricsOffsets);
 
   Color? get accentColor => _accentColor;
   bool get amoledBlack => _amoledBlack;
@@ -152,9 +156,7 @@ class SettingsManager extends ChangeNotifier {
     _crossfadeSeconds = normalizeCrossfadeSeconds(
       _box.get('CROSSFADE_SECONDS', defaultValue: 0),
     );
-    _lyricsOffsetMs = normalizeLyricsOffsetMs(
-      _box.get('LYRICS_OFFSET_MS', defaultValue: 0),
-    );
+    _lyricsOffsets = normalizeLyricsOffsets(_box.get('LYRICS_OFFSETS'));
     _equalizerEnabled = _box.get('EQUALIZER_ENABLED', defaultValue: false);
     _loudnessEnabled = _box.get('LOUDNESS_ENABLED', defaultValue: false);
     _loudnessTargetGain = _box.get('LOUDNESS_TARGET_GAIN', defaultValue: 0.0);
@@ -326,10 +328,18 @@ class SettingsManager extends ChangeNotifier {
     notifyListeners();
   }
 
-  set lyricsOffsetMs(int value) {
+  /// Saves the lyrics offset for one song. Zero removes the saved value.
+  void setLyricsOffset(String songId, int value) {
+    if (songId.isEmpty) return;
     final offset = normalizeLyricsOffsetMs(value);
-    _box.put('LYRICS_OFFSET_MS', offset);
-    _lyricsOffsetMs = offset;
+    final next = Map<String, int>.from(_lyricsOffsets);
+    if (offset == 0) {
+      next.remove(songId);
+    } else {
+      next[songId] = offset;
+    }
+    _lyricsOffsets = next;
+    _box.put('LYRICS_OFFSETS', next);
     notifyListeners();
   }
 

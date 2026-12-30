@@ -26,6 +26,21 @@ int adjustLyricsOffsetMs(int currentMs, int steps) {
   );
 }
 
+/// Cleans a saved map of song IDs to offsets. Zero and broken entries are
+/// dropped, and every kept value is rounded and clamped.
+Map<String, int> normalizeLyricsOffsets(Object? raw) {
+  final offsets = <String, int>{};
+  if (raw is! Map) return offsets;
+  for (final entry in raw.entries) {
+    final key = entry.key;
+    final value = entry.value;
+    if (key is! String || key.isEmpty || value is! num) continue;
+    final offset = normalizeLyricsOffsetMs(value);
+    if (offset != 0) offsets[key] = offset;
+  }
+  return offsets;
+}
+
 /// Text for the offset control, for example `+0.5 s` or `-1.0 s`.
 String formatLyricsOffset(int offsetMs) {
   final value = normalizeLyricsOffsetMs(offsetMs);
