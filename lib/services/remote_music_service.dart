@@ -557,6 +557,41 @@ class RemoteMusicService extends ChangeNotifier {
     }
   }
 
+  /// Searches tracks on the server by title, artist or album. A blank query
+  /// returns no tracks.
+  Future<List<RemoteTrack>> searchTracks(String query) async {
+    final term = query.trim();
+    if (term.isEmpty) return const [];
+    if (!isLoggedIn) {
+      throw const RemoteMusicException('Connect to a server first.');
+    }
+    const limit = 50;
+    switch (_kind!) {
+      case RemoteServerKind.subsonic:
+        final body = await _subsonicGet('search3.view', {
+          'query': term,
+          'artistCount': '0',
+          'albumCount': '0',
+          'songCount': '$limit',
+          'songOffset': '0',
+        });
+        final list = body['searchResult3'] is Map
+            ? (body['searchResult3'] as Map)['song']
+            : null;
+        return _parseSubsonicSongs(list);
+      case RemoteServerKind.jellyfin:
+        final body = await _jellyfinGet('/Items', {
+          'IncludeItemTypes': 'Audio',
+          'Recursive': 'true',
+          'SearchTerm': term,
+          'SortBy': 'SortName',
+          'SortOrder': 'Ascending',
+          'Limit': '$limit',
+        });
+        return _parseJellyfinTracks(body['Items'], '');
+    }
+  }
+
   /// Loads all artists from the server, sorted by name.
   Future<List<RemoteArtist>> fetchArtists() async {
     if (!isLoggedIn) {

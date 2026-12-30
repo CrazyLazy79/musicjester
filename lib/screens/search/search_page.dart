@@ -7,9 +7,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_typeahead/flutter_typeahead.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:gyawun/core/widgets/internet_guard.dart';
 import 'package:gyawun/core/utils/service_locator.dart';
 import 'package:gyawun/screens/search/cubit/search_cubit.dart';
+import 'package:gyawun/services/unified_search_service.dart';
 import 'package:loading_indicator_m3e/loading_indicator_m3e.dart';
 
 import 'package:gyawun/generated/l10n.dart';
@@ -91,177 +91,283 @@ class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
     await context.read<SearchCubit>().search(query);
   }
 
+  Widget _sourceChips(BuildContext context) {
+    return BlocBuilder<SearchCubit, SearchState>(
+      builder: (context, state) {
+        final cubit = context.read<SearchCubit>();
+        final enabled = cubit.enabledSources;
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Row(
+            children: [
+              for (final source in SearchSource.values)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterChip(
+                    key: ValueKey('search-source-${source.name}'),
+                    label: Text(source.label),
+                    selected: enabled.contains(source),
+                    onSelected: (value) =>
+                        cubit.setSourceEnabled(source, value),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return InternetGuard(
-      onConnectivityRestored: () {
-        if (_textEditingController.text.isNotEmpty) {
-          context.read<SearchCubit>().search(_textEditingController.text);
-        }
-      },
-      child: Scaffold(
-        appBar: PreferredSize(
-          preferredSize: const AdaptiveAppBar().preferredSize,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              return AdaptiveAppBar(
-                title: widget.title != null
-                    ? Text(widget.title!)
-                    : Material(
-                        color: Colors.transparent,
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: TypeAheadField(
-                                focusNode: _focusNode,
-                                controller: _textEditingController,
-                                suggestionsController: _suggestionsController,
-                                suggestionsCallback: (query) => context
-                                    .read<SearchCubit>()
-                                    .getSuggestions(query),
-                                loadingBuilder: (context) => Container(
-                                  height: 60,
-                                  alignment: Alignment.center,
-                                  child: ExpressiveLoadingIndicator(),
-                                ),
-                                builder: (context, controller, focusNode) {
-                                  return AdaptiveTextField(
-                                    focusNode: focusNode,
-                                    controller: controller,
-                                    onSubmitted: onSubmit,
-                                    keyboardType: TextInputType.text,
-                                    maxLines: 1,
-                                    autofocus: true,
-                                    textInputAction: TextInputAction.search,
-                                    fillColor: Theme.of(
-                                      context,
-                                    ).colorScheme.surfaceContainer,
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      vertical: 2,
-                                      horizontal: 8,
-                                    ),
-                                    borderRadius: BorderRadius.circular(
-                                      Platform.isWindows ? 4.0 : 35,
-                                    ),
-                                    hintText: S.of(context).Search_Gyawun,
-                                    prefix: constraints.maxWidth > 400
-                                        ? null
-                                        : const AdaptiveBackButton(),
-                                    suffix: GestureDetector(
-                                      onTap: () {
-                                        setState(() {
-                                          _textEditingController.text = '';
-                                        });
-                                      },
-                                      child: const Icon(
-                                        FluentIcons.dismiss_24_filled,
-                                      ),
-                                    ),
-                                  );
-                                },
-                                decorationBuilder: (context, child) {
-                                  if (Platform.isWindows) {
-                                    return Ink(
-                                      padding: EdgeInsets.zero,
-                                      decoration: BoxDecoration(
-                                        color: AdaptiveTheme.of(
-                                          context,
-                                        ).inactiveBackgroundColor,
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: child,
-                                    );
-                                  } else {
-                                    return Material(
-                                      elevation: 5,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.surfaceContainerLowest,
-                                      borderRadius: BorderRadius.circular(10),
-                                      child: child,
-                                    );
-                                  }
-                                },
-                                itemBuilder: (context, value) {
-                                  if (value['type'] == 'TEXT') {
-                                    return AdaptiveListTile(
-                                      leading: value['isHistory'] != null
-                                          ? const Icon(Icons.history)
-                                          : null,
-                                      title: Text(value['query']),
-                                      onTap: () {
-                                        setState(() {
-                                          _textEditingController.text =
-                                              value['query'];
-                                        });
-                                        onSubmit(value['query']);
-                                      },
-                                    );
-                                  }
-                                  return _SearchListTile(item: value);
-                                },
-                                onSelected: (value) => (),
-                                hideOnEmpty: true,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                automaticallyImplyLeading: (constraints.maxWidth <= 400)
-                    ? false
-                    : true,
-              );
-            },
-          ),
-        ),
-        body: BlocBuilder<SearchCubit, SearchState>(
-          builder: (context, state) {
-            switch (state) {
-              case SearchInitial():
-                return SizedBox.shrink();
-              case SearchLoading():
-                return Center(child: LoadingIndicatorM3E());
-              case SearchError():
-                return Center(child: Text(state.message ?? ''));
-              case SearchSuccess():
-                return SingleChildScrollView(
-                  controller: _scrollController,
-                  child: Center(
-                    child: Container(
-                      constraints: const BoxConstraints(maxWidth: 1000),
-                      padding: const EdgeInsets.all(8),
-                      child: Column(
+    return Scaffold(
+      appBar: PreferredSize(
+        preferredSize: const AdaptiveAppBar().preferredSize,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return AdaptiveAppBar(
+              title: widget.title != null
+                  ? Text(widget.title!)
+                  : Material(
+                      color: Colors.transparent,
+                      child: Row(
                         children: [
-                          ...state.sections.asMap().entries.map((entry) {
-                            int index = entry.key;
-                            var section = entry.value;
-                            if (Platform.isWindows) {
-                              return Center(
-                                child: Adaptivecard(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: _SearchSectionItem(
-                                    section: section,
-                                    isFirst: index == 0,
-                                    isMore: widget.isMore,
+                          Expanded(
+                            child: TypeAheadField(
+                              focusNode: _focusNode,
+                              controller: _textEditingController,
+                              suggestionsController: _suggestionsController,
+                              suggestionsCallback: (query) => context
+                                  .read<SearchCubit>()
+                                  .getSuggestions(query),
+                              loadingBuilder: (context) => Container(
+                                height: 60,
+                                alignment: Alignment.center,
+                                child: ExpressiveLoadingIndicator(),
+                              ),
+                              builder: (context, controller, focusNode) {
+                                return AdaptiveTextField(
+                                  focusNode: focusNode,
+                                  controller: controller,
+                                  onSubmitted: onSubmit,
+                                  keyboardType: TextInputType.text,
+                                  maxLines: 1,
+                                  autofocus: true,
+                                  textInputAction: TextInputAction.search,
+                                  fillColor: Theme.of(
+                                    context,
+                                  ).colorScheme.surfaceContainer,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    vertical: 2,
+                                    horizontal: 8,
                                   ),
-                                ),
-                              );
-                            }
-                            return _SearchSectionItem(
-                              section: section,
-                              isFirst: index == 0,
-                              isMore: widget.isMore,
-                            );
-                          }),
-                          if (state.loadingMore)
-                            const Center(child: ExpressiveLoadingIndicator()),
+                                  borderRadius: BorderRadius.circular(
+                                    Platform.isWindows ? 4.0 : 35,
+                                  ),
+                                  hintText: S.of(context).Search_Gyawun,
+                                  prefix: constraints.maxWidth > 400
+                                      ? null
+                                      : const AdaptiveBackButton(),
+                                  suffix: GestureDetector(
+                                    onTap: () {
+                                      setState(() {
+                                        _textEditingController.text = '';
+                                      });
+                                    },
+                                    child: const Icon(
+                                      FluentIcons.dismiss_24_filled,
+                                    ),
+                                  ),
+                                );
+                              },
+                              decorationBuilder: (context, child) {
+                                if (Platform.isWindows) {
+                                  return Ink(
+                                    padding: EdgeInsets.zero,
+                                    decoration: BoxDecoration(
+                                      color: AdaptiveTheme.of(
+                                        context,
+                                      ).inactiveBackgroundColor,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: child,
+                                  );
+                                } else {
+                                  return Material(
+                                    elevation: 5,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.surfaceContainerLowest,
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: child,
+                                  );
+                                }
+                              },
+                              itemBuilder: (context, value) {
+                                if (value['type'] == 'TEXT') {
+                                  return AdaptiveListTile(
+                                    leading: value['isHistory'] != null
+                                        ? const Icon(Icons.history)
+                                        : null,
+                                    title: Text(value['query']),
+                                    onTap: () {
+                                      setState(() {
+                                        _textEditingController.text =
+                                            value['query'];
+                                      });
+                                      onSubmit(value['query']);
+                                    },
+                                  );
+                                }
+                                return _SearchListTile(item: value);
+                              },
+                              onSelected: (value) => (),
+                              hideOnEmpty: true,
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                  ),
-                );
-            }
+              automaticallyImplyLeading: (constraints.maxWidth <= 400)
+                  ? false
+                  : true,
+            );
           },
+        ),
+      ),
+      body: Column(
+        children: [
+          if (widget.title == null) _sourceChips(context),
+          Expanded(
+            child: BlocBuilder<SearchCubit, SearchState>(
+              builder: (context, state) {
+                switch (state) {
+                  case SearchInitial():
+                    return SizedBox.shrink();
+                  case SearchLoading():
+                    return Center(child: LoadingIndicatorM3E());
+                  case SearchError():
+                    return Center(child: Text(state.message ?? ''));
+                  case SearchSuccess():
+                    return SingleChildScrollView(
+                      controller: _scrollController,
+                      child: Center(
+                        child: Container(
+                          constraints: const BoxConstraints(maxWidth: 1000),
+                          padding: const EdgeInsets.all(8),
+                          child: Column(
+                            children: [
+                              ...state.sections.asMap().entries.map((entry) {
+                                int index = entry.key;
+                                var section = entry.value;
+                                if (Platform.isWindows) {
+                                  return Center(
+                                    child: Adaptivecard(
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: _SearchSectionItem(
+                                        section: section,
+                                        isFirst: index == 0,
+                                        isMore: widget.isMore,
+                                      ),
+                                    ),
+                                  );
+                                }
+                                return _SearchSectionItem(
+                                  section: section,
+                                  isFirst: index == 0,
+                                  isMore: widget.isMore,
+                                );
+                              }),
+                              if (state.loadingMore)
+                                const Center(
+                                  child: ExpressiveLoadingIndicator(),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  case UnifiedSearchSuccess():
+                    return _UnifiedResultsView(state: state);
+                }
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _UnifiedResultsView extends StatelessWidget {
+  const _UnifiedResultsView({required this.state});
+  final UnifiedSearchSuccess state;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = context.read<SearchCubit>().enabledSources;
+    if (enabled.isEmpty) {
+      return const Center(child: Text('Turn on a source to search.'));
+    }
+    final blocks = <Widget>[];
+    for (final source in SearchSource.values) {
+      if (!enabled.contains(source)) continue;
+      final items = state.results.itemsFor(source);
+      final error = state.results.errorFor(source);
+      if (items.isEmpty && error == null) continue;
+      blocks.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: Text(
+                  source.label,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (error != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  child: Text(error),
+                )
+              else
+                ...List.generate(items.length, (index) {
+                  final item = items[index];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 1,
+                      horizontal: 4,
+                    ),
+                    child: SectionListTile(
+                      item: item,
+                      isFirst: index == 0,
+                      isLast: index == items.length - 1,
+                    ),
+                  );
+                }),
+            ],
+          ),
+        ),
+      );
+    }
+    if (blocks.isEmpty) {
+      return const Center(child: Text('No results found.'));
+    }
+    return SingleChildScrollView(
+      child: Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 1000),
+          padding: const EdgeInsets.all(8),
+          child: Column(children: blocks),
         ),
       ),
     );

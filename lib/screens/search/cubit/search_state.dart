@@ -5,7 +5,7 @@ sealed class SearchState {
   const SearchState();
 }
 
-final class SearchInitial extends SearchState{
+final class SearchInitial extends SearchState {
   const SearchInitial();
 }
 
@@ -40,4 +40,12 @@ final class SearchSuccess extends SearchState {
       loadingMore: loadingMore ?? this.loadingMore,
     );
   }
+}
+
+/// Results from the unified search across local files, downloads, streaming
+/// and remote servers.
+final class UnifiedSearchSuccess extends SearchState {
+  final String query;
+  final UnifiedSearchResults results;
+  const UnifiedSearchSuccess({required this.query, required this.results});
 }

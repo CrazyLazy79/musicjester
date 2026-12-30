@@ -273,8 +273,9 @@ void main() {
     // The app allows plain http for private LAN servers, which Android cannot
     // list as IP ranges. The OS config must not block what the app accepts.
     expect(
-      RegExp(r'<base-config[^>]*cleartextTrafficPermitted="true"')
-          .hasMatch(config),
+      RegExp(
+        r'<base-config[^>]*cleartextTrafficPermitted="true"',
+      ).hasMatch(config),
       true,
     );
     expect(config.contains('cleartextTrafficPermitted="false"'), false);
@@ -667,6 +668,46 @@ void main() {
       );
     });
 
+    test('searches tracks on a Subsonic server', () async {
+      final requests = <Uri>[];
+      final service = await loggedInSubsonic((request) async {
+        requests.add(request.url);
+        expect(request.url.path, '/rest/search3.view');
+        return jsonResponse(
+          subsonicOk({
+            'searchResult3': {
+              'song': [
+                {
+                  'id': 's-9',
+                  'title': 'Blue Song',
+                  'album': 'Blue Album',
+                  'artist': 'The Tests',
+                  'duration': 120,
+                  'coverArt': 'cov-9',
+                },
+                {'id': '', 'title': 'Broken'},
+              ],
+            },
+          }),
+        );
+      });
+
+      final tracks = await service.searchTracks('  blue  ');
+      expect(tracks.length, 1);
+      expect(tracks.single.id, 's-9');
+      expect(tracks.single.title, 'Blue Song');
+      expect(tracks.single.artist, 'The Tests');
+
+      final params = requests.single.queryParameters;
+      expect(params['query'], 'blue');
+      expect(params['songCount'], '50');
+      expect(params['artistCount'], '0');
+      expect(params['albumCount'], '0');
+
+      expect(await service.searchTracks('   '), isEmpty);
+      expect(requests.length, 1);
+    });
+
     test('reports when the saved login is no longer valid', () async {
       final service = await loggedInSubsonic(
         (request) async =>
@@ -863,6 +904,40 @@ void main() {
       expect(await service.searchAlbums(''), isEmpty);
     });
 
+    test('searches tracks on a Jellyfin server', () async {
+      late Uri requestedUri;
+      final service = await loggedInJellyfin((request) async {
+        requestedUri = request.url;
+        expect(request.url.path, '/Items');
+        return jsonResponse({
+          'Items': [
+            {
+              'Id': 'trk-9',
+              'Name': 'Blue Song',
+              'Artists': ['The Tests'],
+              'Album': 'Blue Album',
+              'AlbumId': 'alb-9',
+              'RunTimeTicks': 1200000000,
+            },
+            {'Id': '', 'Name': 'Broken'},
+          ],
+        });
+      });
+
+      final tracks = await service.searchTracks('blue');
+      expect(tracks.length, 1);
+      expect(tracks.single.id, 'trk-9');
+      expect(tracks.single.title, 'Blue Song');
+      expect(tracks.single.artist, 'The Tests');
+      final params = requestedUri.queryParameters;
+      expect(params['IncludeItemTypes'], 'Audio');
+      expect(params['Recursive'], 'true');
+      expect(params['SearchTerm'], 'blue');
+      expect(params['Limit'], '50');
+
+      expect(await service.searchTracks(''), isEmpty);
+    });
+
     test('reports an expired token', () async {
       final service = await loggedInJellyfin(
         (request) async => http.Response('Unauthorized', 401),
@@ -1034,11 +1109,7 @@ void main() {
               'AlbumId': 'alb-1',
               'RunTimeTicks': 1850000000,
             },
-            {
-              'Id': 'trk-2',
-              'Name': 'Second Song',
-              'AlbumArtist': 'The Tests',
-            },
+            {'Id': 'trk-2', 'Name': 'Second Song', 'AlbumArtist': 'The Tests'},
             {'Id': '', 'Name': 'Bad'},
           ],
         });
@@ -1226,11 +1297,7 @@ void main() {
                   'duration': 185,
                   'coverArt': 'cov-1',
                 },
-                {
-                  'id': 's-2',
-                  'title': 'Second Song',
-                  'duration': 0,
-                },
+                {'id': 's-2', 'title': 'Second Song', 'duration': 0},
                 {'id': '', 'title': 'Bad'},
                 'junk',
               ],
