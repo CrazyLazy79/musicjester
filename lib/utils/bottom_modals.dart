@@ -15,6 +15,7 @@ import 'package:yt_music/yt_music.dart';
 
 import 'playlist_icon.dart';
 import 'song_source.dart';
+import 'song_thumbnail.dart';
 import 'playlist_icons.dart';
 import 'playlist_icon_widget.dart';
 import '../generated/l10n.dart';
@@ -712,7 +713,8 @@ class _ImportPlaylistSheetState extends State<_ImportPlaylistSheet> {
       setState(() {
         _busy = false;
         _progress = '';
-        _error = 'Could not import this playlist. Check your connection and try again.';
+        _error =
+            'Could not import this playlist. Check your connection and try again.';
       });
     }
   }
@@ -1159,10 +1161,11 @@ BottomModalLayout _songBottomModal(BuildContext context, Map song) {
       title: Text(song['title'], maxLines: 1, overflow: TextOverflow.ellipsis),
       leading: ClipRRect(
         borderRadius: BorderRadius.circular(10),
-        child: CachedNetworkImage(
-          imageUrl: song['thumbnails'].first['url'],
+        child: SongThumbnail(
+          song: song,
           height: 50,
           width: song['type'] == 'VIDEO' ? 80 : 50,
+          fit: BoxFit.cover,
         ),
       ),
       subtitle: song['subtitle'] != null
@@ -1399,8 +1402,7 @@ BottomModalLayout _playlistBottomModal(BuildContext context, Map playlist) {
               context,
               icon: Icons.sort_by_alpha,
               title: 'Sort A to Z',
-              action: (library) =>
-                  library.sortPlaylist(playlist['playlistId']),
+              action: (library) => library.sortPlaylist(playlist['playlistId']),
             ),
             _playlistActionTile(
               context,

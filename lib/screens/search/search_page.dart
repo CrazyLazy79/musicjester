@@ -8,8 +8,10 @@ import 'package:flutter_typeahead/flutter_typeahead.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gyawun/core/utils/service_locator.dart';
+import 'package:gyawun/core/widgets/library_tile.dart';
 import 'package:gyawun/screens/search/cubit/search_cubit.dart';
 import 'package:gyawun/services/unified_search_service.dart';
+import 'package:gyawun/utils/song_thumbnail.dart';
 import 'package:loading_indicator_m3e/loading_indicator_m3e.dart';
 
 import 'package:gyawun/generated/l10n.dart';
@@ -347,8 +349,9 @@ class _UnifiedResultsView extends StatelessWidget {
                       vertical: 1,
                       horizontal: 4,
                     ),
-                    child: SectionListTile(
+                    child: _UnifiedSongTile(
                       item: item,
+                      source: source,
                       isFirst: index == 0,
                       isLast: index == items.length - 1,
                     ),
@@ -370,6 +373,102 @@ class _UnifiedResultsView extends StatelessWidget {
           child: Column(children: blocks),
         ),
       ),
+    );
+  }
+}
+
+class _UnifiedSongTile extends StatelessWidget {
+  const _UnifiedSongTile({
+    required this.item,
+    required this.source,
+    this.isFirst = false,
+    this.isLast = false,
+  });
+
+  final Map<String, dynamic> item;
+  final SearchSource source;
+  final bool isFirst;
+  final bool isLast;
+
+  bool get _showStreamingMenu =>
+      source == SearchSource.streaming && item['videoId'] != null;
+
+  void _openStreamingMenu(BuildContext context) {
+    if (!_showStreamingMenu) return;
+    Modals.showSongBottomModal(context, item);
+  }
+
+  Future<void> _onTap(BuildContext context) async {
+    if (item['endpoint'] != null && item['videoId'] == null) {
+      context.push('/browse', extra: {'endpoint': item['endpoint']});
+      return;
+    }
+    await GetIt.I<MediaPlayer>().playSong(Map<String, dynamic>.from(item));
+  }
+
+  String _subtitleText() {
+    final subtitle = item['subtitle'];
+    if (subtitle != null && subtitle.toString().isNotEmpty) {
+      return subtitle.toString();
+    }
+    final artists = item['artists'];
+    if (artists is List) {
+      return artists
+          .map((artist) => artist is Map ? artist['name'] : artist)
+          .where((name) => name != null)
+          .join(', ');
+    }
+    return '';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final subtitle = _subtitleText();
+    return LibraryTile(
+      onTap: () => _onTap(context),
+      onLongPress: _showStreamingMenu
+          ? () => _openStreamingMenu(context)
+          : null,
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: SongThumbnail(
+          song: item,
+          height: 48,
+          width: 48,
+          fit: BoxFit.cover,
+        ),
+      ),
+      title: Text(
+        item['title']?.toString() ?? '',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          fontWeight: FontWeight.w500,
+          fontSize: 14,
+        ),
+      ),
+      subtitle: subtitle.isEmpty
+          ? null
+          : Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontSize: 12,
+              ),
+            ),
+      trailing: _showStreamingMenu
+          ? IconButton(
+              onPressed: () => _openStreamingMenu(context),
+              color: theme.colorScheme.onSurfaceVariant,
+              iconSize: 20,
+              icon: const Icon(FluentIcons.more_vertical_24_filled),
+            )
+          : null,
+      isFirst: isFirst,
+      isLast: isLast,
     );
   }
 }
