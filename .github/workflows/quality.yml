@@ -17,6 +17,10 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: bash tool/patch_plugins.sh
+      - name: Check Flatpak sources and pins
+        run: |
+          python3 -m pip install --quiet pyyaml
+          FLUTTER_BIN=flutter python3 tool/update_flatpak_sources.py --check
       - name: Analyze
         run: flutter analyze
       - name: Test
