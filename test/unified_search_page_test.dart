@@ -616,4 +616,28 @@ void main() {
     expect(find.text('Recherches récentes'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  for (final code in ['es', 'fr', 'hi', 'tr', 'ur']) {
+    testWidgets('search results and filters fit large text in $code', (
+      tester,
+    ) async {
+      ytmusic.streamingSong = {
+        'videoId': 'yt-1',
+        'title': 'Una cancion en streaming con un titulo muy largo',
+        'subtitle': 'Un artista con un nombre muy largo',
+        'duration_seconds': 200,
+      };
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(wrap(locale: Locale(code), textScale: 2.0));
+      await tester.pumpAndSettle();
+      await submitSearch(tester, 'blue');
+
+      expect(
+        find.byKey(const ValueKey('search-filter-source')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

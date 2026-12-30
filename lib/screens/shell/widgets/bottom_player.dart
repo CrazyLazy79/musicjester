@@ -175,7 +175,9 @@ class BottomPlayer extends StatelessWidget {
             );
           },
         );
-        final barHeight = compact ? 64.0 : 72.0;
+        final textScale = MediaQuery.textScalerOf(context).scale(1);
+        final extraHeight = (textScale - 1).clamp(0.0, 2.0) * 22;
+        final barHeight = (compact ? 64.0 : 72.0) + extraHeight;
         return Material(
           color: barColor,
           child: SafeArea(

@@ -101,32 +101,46 @@ class PlayerSettingsPage extends StatelessWidget {
                             ),
                           ExpressiveListTile(
                             title: Text(S.of(context).Crossfade),
-                            subtitle: Text(S.of(context).Crossfade_Desc),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  S.of(context).Crossfade_Desc,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 4),
+                                DropdownButton<int>(
+                                  value: s.crossfadeSeconds,
+                                  isDense: true,
+                                  isExpanded: true,
+                                  underline: const SizedBox.shrink(),
+                                  items: [
+                                    for (final seconds in crossfadeOptions)
+                                      DropdownMenuItem(
+                                        value: seconds,
+                                        child: Text(
+                                          seconds == 0
+                                              ? S.of(context).Off
+                                              : S
+                                                    .of(context)
+                                                    .Seconds_Count(seconds),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                  ],
+                                  onChanged: (value) {
+                                    if (value == null) return;
+                                    context
+                                        .read<PlayerSettingsCubit>()
+                                        .setCrossfadeSeconds(value);
+                                  },
+                                ),
+                              ],
+                            ),
                             leading: const SettingsColorIcon(
                               icon: Icons.swap_horiz,
-                            ),
-                            trailing: DropdownButton<int>(
-                              value: s.crossfadeSeconds,
-                              underline: const SizedBox.shrink(),
-                              items: [
-                                for (final seconds in crossfadeOptions)
-                                  DropdownMenuItem(
-                                    value: seconds,
-                                    child: Text(
-                                      seconds == 0
-                                          ? S.of(context).Off
-                                          : S
-                                                .of(context)
-                                                .Seconds_Count(seconds),
-                                    ),
-                                  ),
-                              ],
-                              onChanged: (value) {
-                                if (value == null) return;
-                                context
-                                    .read<PlayerSettingsCubit>()
-                                    .setCrossfadeSeconds(value);
-                              },
                             ),
                           ),
                           ExpressiveListTile(

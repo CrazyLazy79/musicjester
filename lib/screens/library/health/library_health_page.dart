@@ -427,25 +427,36 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
               ExpressiveListTile(
                 key: ValueKey('health-playlist-${group.playlistId}'),
                 title: Text(_healthPlaylistTitle(context, group.title)),
-                subtitle: Text(
-                  group.missing
-                      .map(
-                        (item) =>
-                            '${_healthTitle(context, item.title)} '
-                            '(${_healthReason(context, item.reason)})',
-                      )
-                      .join(', '),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      group.missing
+                          .map(
+                            (item) =>
+                                '${_healthTitle(context, item.title)} '
+                                '(${_healthReason(context, item.reason)})',
+                          )
+                          .join(', '),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    TextButton(
+                      key: ValueKey(
+                        'health-remove-playlist-${group.playlistId}',
+                      ),
+                      onPressed: _busy
+                          ? null
+                          : () => _removeMissingFromPlaylist(group),
+                      child: Text(
+                        S.of(context).Remove_Missing,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
                 leading: const Icon(Icons.playlist_remove),
-                trailing: TextButton(
-                  key: ValueKey('health-remove-playlist-${group.playlistId}'),
-                  onPressed: _busy
-                      ? null
-                      : () => _removeMissingFromPlaylist(group),
-                  child: Text(S.of(context).Remove_Missing),
-                ),
               ),
           ],
         ),
@@ -468,27 +479,35 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
                       ? _healthTitle(context, group.title)
                       : '${_healthTitle(context, group.title)} • ${group.artist}',
                 ),
-                subtitle: Text(
-                  group.entries
-                      .map(
-                        (entry) => entry.path.isEmpty
-                            ? _healthSource(context, entry.source)
-                            : '${_healthSource(context, entry.source)}: ${entry.path}',
-                      )
-                      .join('\n'),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                leading: const Icon(Icons.content_copy),
-                trailing: group.downloadKeysToRemove.isEmpty
-                    ? null
-                    : TextButton(
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      group.entries
+                          .map(
+                            (entry) => entry.path.isEmpty
+                                ? _healthSource(context, entry.source)
+                                : '${_healthSource(context, entry.source)}: ${entry.path}',
+                          )
+                          .join('\n'),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (group.downloadKeysToRemove.isNotEmpty)
+                      TextButton(
                         key: ValueKey('health-remove-duplicate-${group.key}'),
                         onPressed: _busy
                             ? null
                             : () => _removeDuplicateDownloads(group),
-                        child: Text(S.of(context).Remove_Copy),
+                        child: Text(
+                          S.of(context).Remove_Copy,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
+                  ],
+                ),
+                leading: const Icon(Icons.content_copy),
               ),
           ],
         ),

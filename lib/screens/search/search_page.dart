@@ -392,10 +392,18 @@ class _SearchFilterBar extends StatelessWidget {
             key: key,
             value: value,
             isDense: true,
+            isExpanded: true,
             borderRadius: BorderRadius.circular(8),
             items: [
               for (final option in values)
-                DropdownMenuItem<T>(value: option, child: Text(label(option))),
+                DropdownMenuItem<T>(
+                  value: option,
+                  child: Text(
+                    label(option),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
             ],
             onChanged: (option) {
               if (option != null) onChanged(option);
@@ -432,38 +440,54 @@ class _SearchFilterBar extends StatelessWidget {
     final s = S.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          _dropdown<SearchSourceFilter>(
-            context,
-            key: const ValueKey('search-filter-source'),
-            tooltip: s.Filter_By_Source,
-            value: sourceFilter,
-            values: SearchSourceFilter.values,
-            label: (value) => _filterSourceLabel(context, value),
-            onChanged: cubit.setSourceFilter,
-          ),
-          _dropdown<SearchTypeFilter>(
-            context,
-            key: const ValueKey('search-filter-type'),
-            tooltip: s.Filter_By_Type,
-            value: typeFilter,
-            values: SearchTypeFilter.values,
-            label: (value) => _typeLabel(context, value),
-            onChanged: cubit.setTypeFilter,
-          ),
-          _dropdown<SearchDurationFilter>(
-            context,
-            key: const ValueKey('search-filter-duration'),
-            tooltip: s.Filter_By_Length,
-            value: durationFilter,
-            values: SearchDurationFilter.values,
-            label: (value) => _durationLabel(context, value),
-            onChanged: cubit.setDurationFilter,
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final itemWidth = constraints.maxWidth < 300
+              ? constraints.maxWidth
+              : 300.0;
+          return Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              SizedBox(
+                width: itemWidth,
+                child: _dropdown<SearchSourceFilter>(
+                  context,
+                  key: const ValueKey('search-filter-source'),
+                  tooltip: s.Filter_By_Source,
+                  value: sourceFilter,
+                  values: SearchSourceFilter.values,
+                  label: (value) => _filterSourceLabel(context, value),
+                  onChanged: cubit.setSourceFilter,
+                ),
+              ),
+              SizedBox(
+                width: itemWidth,
+                child: _dropdown<SearchTypeFilter>(
+                  context,
+                  key: const ValueKey('search-filter-type'),
+                  tooltip: s.Filter_By_Type,
+                  value: typeFilter,
+                  values: SearchTypeFilter.values,
+                  label: (value) => _typeLabel(context, value),
+                  onChanged: cubit.setTypeFilter,
+                ),
+              ),
+              SizedBox(
+                width: itemWidth,
+                child: _dropdown<SearchDurationFilter>(
+                  context,
+                  key: const ValueKey('search-filter-duration'),
+                  tooltip: s.Filter_By_Length,
+                  value: durationFilter,
+                  values: SearchDurationFilter.values,
+                  label: (value) => _durationLabel(context, value),
+                  onChanged: cubit.setDurationFilter,
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -546,60 +570,67 @@ class _UnifiedResultsView extends StatelessWidget {
                       horizontal: 8,
                       vertical: 6,
                     ),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Text(
-                            _sourceLabel(context, source),
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w700),
-                          ),
+                        Text(
+                          _sourceLabel(context, source),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
                         ),
-                        if (items.isNotEmpty) ...[
-                          TextButton.icon(
-                            key: ValueKey('search-play-all-${source.name}'),
-                            style: TextButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
+                        if (items.isNotEmpty)
+                          Wrap(
+                            spacing: 4,
+                            runSpacing: 4,
+                            children: [
+                              TextButton.icon(
+                                key: ValueKey('search-play-all-${source.name}'),
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                ),
+                                onPressed: () => GetIt.I<MediaPlayer>().playAll(
+                                  items,
+                                  queueId: 'search:${source.name}',
+                                ),
+                                icon: const Icon(
+                                  Icons.play_arrow_rounded,
+                                  size: 18,
+                                ),
+                                label: Text(s.Play_All_Results),
                               ),
-                            ),
-                            onPressed: () => GetIt.I<MediaPlayer>().playAll(
-                              items,
-                              queueId: 'search:${source.name}',
-                            ),
-                            icon: const Icon(
-                              Icons.play_arrow_rounded,
-                              size: 18,
-                            ),
-                            label: Text(s.Play_All_Results),
-                          ),
-                          TextButton.icon(
-                            key: ValueKey('search-shuffle-${source.name}'),
-                            style: TextButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
+                              TextButton.icon(
+                                key: ValueKey('search-shuffle-${source.name}'),
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                ),
+                                onPressed: () {
+                                  final shuffled =
+                                      items
+                                          .map(
+                                            (item) =>
+                                                Map<String, dynamic>.from(item),
+                                          )
+                                          .toList()
+                                        ..shuffle();
+                                  GetIt.I<MediaPlayer>().playAll(
+                                    shuffled,
+                                    queueId: 'search:${source.name}:shuffle',
+                                  );
+                                },
+                                icon: const Icon(
+                                  Icons.shuffle_rounded,
+                                  size: 18,
+                                ),
+                                label: Text(s.Shuffle),
                               ),
-                            ),
-                            onPressed: () {
-                              final shuffled =
-                                  items
-                                      .map(
-                                        (item) =>
-                                            Map<String, dynamic>.from(item),
-                                      )
-                                      .toList()
-                                    ..shuffle();
-                              GetIt.I<MediaPlayer>().playAll(
-                                shuffled,
-                                queueId: 'search:${source.name}:shuffle',
-                              );
-                            },
-                            icon: const Icon(Icons.shuffle_rounded, size: 18),
-                            label: Text(s.Shuffle),
+                            ],
                           ),
-                        ],
                       ],
                     ),
                   ),
