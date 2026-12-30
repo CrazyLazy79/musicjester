@@ -306,16 +306,28 @@ class _HeaderWidgetState extends State<HeaderWidget> {
                         );
                       },
                       child: Tooltip(
-                        message: 'Play All',
-                        child: const Icon(
-                          FluentIcons.play_24_filled,
-                          size: 28,
-                        ),
+                        message: S.of(context).Play_All,
+                        child: const Icon(FluentIcons.play_24_filled, size: 28),
                       ),
                     ),
 
+                  IconButton.filledTonal(
+                    tooltip: S.of(context).Shuffle,
+                    icon: const Icon(FluentIcons.arrow_shuffle_24_filled),
+                    onPressed: () async {
+                      BottomMessage.showText(
+                        context,
+                        S.of(context).Songs_Will_Start_Playing_Soon,
+                      );
+                      await GetIt.I<MediaPlayer>().startPlaylistSongs(
+                        Map.from(header),
+                        shuffle: true,
+                      );
+                    },
+                  ),
+
                   IconButton(
-                    tooltip: 'More options',
+                    tooltip: S.of(context).More_Options,
                     icon: const Icon(Icons.more_horiz),
                     onPressed: () {
                       Modals.showPlaylistBottomModal(context, header);

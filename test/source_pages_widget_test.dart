@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:gyawun/screens/library/local/local_music_page.dart';
@@ -11,11 +12,13 @@ import 'package:gyawun/services/local_music_service.dart';
 import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/services/radio_service.dart';
 import 'package:gyawun/services/remote_music_service.dart';
+import 'package:gyawun/generated/l10n.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
 class _FakeMediaPlayer extends ChangeNotifier implements MediaPlayer {
   final List<Map<String, dynamic>> played = [];
   final List<List<Map<String, dynamic>>> playedAll = [];
+  final List<String?> queueIds = [];
   int? lastIndex;
 
   @override
@@ -37,12 +40,12 @@ class _FakeMediaPlayer extends ChangeNotifier implements MediaPlayer {
   @override
   Future<void> playAll(List songs, {int index = 0, String? queueId}) async {
     lastIndex = index;
+    queueIds.add(queueId);
     playedAll.add(songs.cast<Map<String, dynamic>>());
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeDownloadManager implements DownloadManager {
@@ -50,16 +53,13 @@ class _FakeDownloadManager implements DownloadManager {
   Map? getDownload(String songId) => null;
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeLocalMusicService extends ChangeNotifier
     implements LocalMusicService {
-  _FakeLocalMusicService({
-    this.folderPath,
-    List<Map<String, dynamic>>? songs,
-  }) : _songs = songs ?? const [];
+  _FakeLocalMusicService({this.folderPath, List<Map<String, dynamic>>? songs})
+    : _songs = songs ?? const [];
 
   @override
   final String? folderPath;
@@ -79,8 +79,7 @@ class _FakeLocalMusicService extends ChangeNotifier
   Future<int> scanFolder(String folder) async => _songs.length;
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeRadioService implements RadioService {
@@ -107,8 +106,7 @@ class _FakeRadioService implements RadioService {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeOnlineMusicService implements OnlineMusicService {
@@ -130,8 +128,7 @@ class _FakeOnlineMusicService implements OnlineMusicService {
       track.streamUrl ?? 'https://archive.test/resolved.mp3';
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeRemoteMusicService extends ChangeNotifier
@@ -140,6 +137,22 @@ class _FakeRemoteMusicService extends ChangeNotifier
   String? lastUser;
   String? lastPassword;
   int connects = 0;
+  List<RemoteTrack> albumTracks = const [];
+  List<RemoteTrack> playlistTracks = const [];
+
+  @override
+  Future<List<RemoteTrack>> fetchAlbumTracks(String albumId) async =>
+      albumTracks;
+
+  @override
+  Future<List<RemoteTrack>> fetchPlaylistTracks(String playlistId) async =>
+      playlistTracks;
+
+  @override
+  Map<String, dynamic> trackToSong(RemoteTrack track) => {
+    'videoId': 'remote:server:${track.id}',
+    'title': track.title,
+  };
 
   @override
   bool get isLoggedIn => false;
@@ -169,8 +182,7 @@ class _FakeRemoteMusicService extends ChangeNotifier
   Future<List<RemoteAlbum>> fetchAlbums() async => const [];
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -193,6 +205,13 @@ void main() {
 
   Widget wrap(Widget child) {
     return MaterialApp(
+      localizationsDelegates: const [
+        S.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ],
+      supportedLocales: S.delegate.supportedLocales,
       theme: ThemeData.dark(useMaterial3: true),
       home: child,
     );
@@ -419,6 +438,66 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Connect'), findsOneWidget);
       expect(find.byType(TextField), findsNWidgets(3));
+    });
+
+    testWidgets('album shuffle button plays all album tracks', (tester) async {
+      final service = _FakeRemoteMusicService()
+        ..albumTracks = const [
+          RemoteTrack(id: '1', title: 'One'),
+          RemoteTrack(id: '2', title: 'Two'),
+          RemoteTrack(id: '3', title: 'Three'),
+        ];
+      GetIt.I.registerSingleton<RemoteMusicService>(service);
+      await tester.pumpWidget(
+        wrap(
+          const RemoteAlbumPage(
+            album: RemoteAlbum(id: 'al-1', name: 'Test Album'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Shuffle'));
+      await tester.pump();
+
+      expect(player.playedAll, hasLength(1));
+      expect(player.playedAll.single.map((e) => e['title']).toSet(), {
+        'One',
+        'Two',
+        'Three',
+      });
+      expect(player.queueIds.single, 'remote-album:al-1');
+    });
+
+    testWidgets('playlist shuffle button plays all playlist tracks', (
+      tester,
+    ) async {
+      final service = _FakeRemoteMusicService()
+        ..playlistTracks = const [
+          RemoteTrack(id: '1', title: 'One'),
+          RemoteTrack(id: '2', title: 'Two'),
+          RemoteTrack(id: '3', title: 'Three'),
+        ];
+      GetIt.I.registerSingleton<RemoteMusicService>(service);
+      await tester.pumpWidget(
+        wrap(
+          const RemotePlaylistPage(
+            playlist: RemotePlaylist(id: 'pl-1', name: 'Test Playlist'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Shuffle'));
+      await tester.pump();
+
+      expect(player.playedAll, hasLength(1));
+      expect(player.playedAll.single.map((e) => e['title']).toSet(), {
+        'One',
+        'Two',
+        'Three',
+      });
+      expect(player.queueIds.single, 'remote-playlist:pl-1');
     });
   });
 }

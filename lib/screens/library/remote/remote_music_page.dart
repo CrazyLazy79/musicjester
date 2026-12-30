@@ -7,6 +7,7 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gyawun/core/widgets/expressive_app_bar.dart';
 import 'package:gyawun/core/widgets/library_tile.dart';
+import 'package:gyawun/generated/l10n.dart';
 import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/services/remote_music_service.dart';
 import 'package:gyawun/utils/adaptive_widgets/adaptive_widgets.dart';
@@ -482,7 +483,9 @@ class _RemoteMusicPageState extends State<RemoteMusicPage> {
         ? albums.length
         : (_tab == 1 ? _artists.length : _playlists.length);
     final loading =
-        (_tab == 0 && (searching ? _searching : _loadingAlbums) && count == 0) ||
+        (_tab == 0 &&
+            (searching ? _searching : _loadingAlbums) &&
+            count == 0) ||
         (_tab == 1 && _loadingArtists && count == 0) ||
         (_tab == 2 && _loadingPlaylists && count == 0);
     final String? error = _tab == 0
@@ -574,10 +577,7 @@ class _RemoteMusicPageState extends State<RemoteMusicPage> {
               Text(countLabel, style: theme.textTheme.titleSmall),
               if (error != null) ...[
                 const SizedBox(height: 8),
-                Text(
-                  error,
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
+                Text(error, style: TextStyle(color: theme.colorScheme.error)),
               ],
             ],
           ),
@@ -599,10 +599,7 @@ class _RemoteMusicPageState extends State<RemoteMusicPage> {
                 children: [
                   Text(error, textAlign: TextAlign.center),
                   const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: retry,
-                    child: const Text('Retry'),
-                  ),
+                  FilledButton(onPressed: retry, child: const Text('Retry')),
                 ],
               ),
             ),
@@ -855,6 +852,15 @@ class _RemoteAlbumPageState extends State<RemoteAlbumPage> {
     }
   }
 
+  void _playAll({bool shuffle = false}) {
+    final songs = [for (final track in _tracks) _service.trackToSong(track)];
+    if (songs.isEmpty) return;
+    if (shuffle) songs.shuffle();
+    unawaited(
+      _player.playAll(songs, queueId: 'remote-album:${widget.album.id}'),
+    );
+  }
+
   void _onTrackPressed(int index, Map<String, dynamic> song, bool isCurrent) {
     if (isCurrent) {
       final player = _player.player;
@@ -865,9 +871,7 @@ class _RemoteAlbumPageState extends State<RemoteAlbumPage> {
       }
       return;
     }
-    final songs = [
-      for (final track in _tracks) _service.trackToSong(track),
-    ];
+    final songs = [for (final track in _tracks) _service.trackToSong(track)];
     unawaited(_player.playAll(songs, index: index));
   }
 
@@ -898,7 +902,9 @@ class _RemoteAlbumPageState extends State<RemoteAlbumPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          album.artist.isEmpty ? 'Unknown artist' : album.artist,
+                          album.artist.isEmpty
+                              ? 'Unknown artist'
+                              : album.artist,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleMedium,
@@ -925,6 +931,21 @@ class _RemoteAlbumPageState extends State<RemoteAlbumPage> {
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.tonalIcon(
+                  onPressed: _tracks.isEmpty
+                      ? null
+                      : () => _playAll(shuffle: true),
+                  icon: const Icon(FluentIcons.arrow_shuffle_24_filled),
+                  label: Text(S.of(context).Shuffle),
+                ),
               ),
             ),
           ),
@@ -1131,10 +1152,7 @@ class _RemoteArtistPageState extends State<RemoteArtistPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Artist',
-                          style: theme.textTheme.titleMedium,
-                        ),
+                        Text('Artist', style: theme.textTheme.titleMedium),
                         const SizedBox(height: 4),
                         Text(
                           _albums.isEmpty
@@ -1282,6 +1300,15 @@ class _RemotePlaylistPageState extends State<RemotePlaylistPage> {
     }
   }
 
+  void _playAll({bool shuffle = false}) {
+    final songs = [for (final track in _tracks) _service.trackToSong(track)];
+    if (songs.isEmpty) return;
+    if (shuffle) songs.shuffle();
+    unawaited(
+      _player.playAll(songs, queueId: 'remote-playlist:${widget.playlist.id}'),
+    );
+  }
+
   void _onTrackPressed(int index, Map<String, dynamic> song, bool isCurrent) {
     if (isCurrent) {
       final player = _player.player;
@@ -1292,9 +1319,7 @@ class _RemotePlaylistPageState extends State<RemotePlaylistPage> {
       }
       return;
     }
-    final songs = [
-      for (final track in _tracks) _service.trackToSong(track),
-    ];
+    final songs = [for (final track in _tracks) _service.trackToSong(track)];
     unawaited(_player.playAll(songs, index: index));
   }
 
@@ -1324,10 +1349,7 @@ class _RemotePlaylistPageState extends State<RemotePlaylistPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Playlist',
-                          style: theme.textTheme.titleMedium,
-                        ),
+                        Text('Playlist', style: theme.textTheme.titleMedium),
                         const SizedBox(height: 4),
                         Text(
                           _tracks.isEmpty
@@ -1350,6 +1372,21 @@ class _RemotePlaylistPageState extends State<RemotePlaylistPage> {
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.tonalIcon(
+                  onPressed: _tracks.isEmpty
+                      ? null
+                      : () => _playAll(shuffle: true),
+                  icon: const Icon(FluentIcons.arrow_shuffle_24_filled),
+                  label: Text(S.of(context).Shuffle),
+                ),
               ),
             ),
           ),

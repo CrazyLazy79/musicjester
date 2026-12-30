@@ -1431,7 +1431,7 @@ class MediaPlayer extends ChangeNotifier {
     }
   }
 
-  Future<void> startPlaylistSongs(Map endpoint) async {
+  Future<void> startPlaylistSongs(Map endpoint, {bool shuffle = false}) async {
     final session = _startSession();
     try {
       await _player.clearAudioSources();
@@ -1442,6 +1442,9 @@ class MediaPlayer extends ChangeNotifier {
         session: session,
       );
       if (!_isSessionValid(session)) return;
+      if (shuffle && songs.length > 1) {
+        songs = List.of(songs)..shuffle();
+      }
       await _addSongListToQueue(songs);
       if (!_isSessionValid(session)) return;
       await _player.play();
