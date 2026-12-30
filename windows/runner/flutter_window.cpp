@@ -156,16 +156,20 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       if (media_channel_) {
         switch (wparam) {
           case kHotkeyPlayPause:
-            media_channel_->InvokeMethod("playPause");
+            media_channel_->InvokeMethod(
+                "playPause", std::make_unique<flutter::EncodableValue>());
             break;
           case kHotkeyNext:
-            media_channel_->InvokeMethod("next");
+            media_channel_->InvokeMethod(
+                "next", std::make_unique<flutter::EncodableValue>());
             break;
           case kHotkeyPrevious:
-            media_channel_->InvokeMethod("previous");
+            media_channel_->InvokeMethod(
+                "previous", std::make_unique<flutter::EncodableValue>());
             break;
           case kHotkeyStop:
-            media_channel_->InvokeMethod("stop");
+            media_channel_->InvokeMethod(
+                "stop", std::make_unique<flutter::EncodableValue>());
             break;
         }
       }
