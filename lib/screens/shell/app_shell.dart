@@ -5,12 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import 'package:gyawun/services/desktop_window_service.dart';
 import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/services/update_service/update_service.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
 import '../../generated/l10n.dart';
 import 'widgets/bottom_player.dart';
+import 'widgets/desktop_mini_player.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({Key? key, required this.navigationShell})
@@ -159,100 +161,111 @@ class _AppShellState extends State<AppShell> {
       ),
     ];
 
-    return Scaffold(
-      backgroundColor: frameColor,
-      body: Column(
-        children: [
-          Expanded(
-            child: Row(
-              children: [
-                if (screenWidth >= 450)
-                  Container(
-                    width: wideSidebar ? 240 : 72,
-                    margin: const EdgeInsets.fromLTRB(8, 8, 0, 8),
-                    decoration: BoxDecoration(
-                      color: panelColor,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      crossAxisAlignment: wideSidebar
-                          ? CrossAxisAlignment.start
-                          : CrossAxisAlignment.center,
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            wideSidebar ? 20 : 0,
-                            20,
-                            16,
-                            16,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                FluentIcons.music_note_2_24_filled,
-                                color: theme.colorScheme.primary,
-                              ),
-                              if (wideSidebar) ...[
-                                const SizedBox(width: 8),
-                                Flexible(
-                                  child: Text(
-                                    'Music Jester',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.titleMedium
-                                        ?.copyWith(fontWeight: FontWeight.w700),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        for (var i = 0; i < destinations.length; i++)
-                          _SidebarItem(
-                            destination: destinations[i],
-                            selected: selectedIndex == i,
-                            expanded: wideSidebar,
-                            onTap: () => _goBranch(i),
-                          ),
-                      ],
-                    ),
-                  ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: ColoredBox(
+    return ValueListenableBuilder<bool>(
+      valueListenable: DesktopWindowService.instance.miniMode,
+      builder: (context, mini, child) {
+        if (mini && DesktopWindowService.instance.supported) {
+          return const DesktopMiniPlayer();
+        }
+        return child!;
+      },
+      child: Scaffold(
+        backgroundColor: frameColor,
+        body: Column(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  if (screenWidth >= 450)
+                    Container(
+                      width: wideSidebar ? 240 : 72,
+                      margin: const EdgeInsets.fromLTRB(8, 8, 0, 8),
+                      decoration: BoxDecoration(
                         color: panelColor,
-                        child: widget.navigationShell,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        crossAxisAlignment: wideSidebar
+                            ? CrossAxisAlignment.start
+                            : CrossAxisAlignment.center,
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              wideSidebar ? 20 : 0,
+                              20,
+                              16,
+                              16,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  FluentIcons.music_note_2_24_filled,
+                                  color: theme.colorScheme.primary,
+                                ),
+                                if (wideSidebar) ...[
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      'Music Jester',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          for (var i = 0; i < destinations.length; i++)
+                            _SidebarItem(
+                              destination: destinations[i],
+                              selected: selectedIndex == i,
+                              expanded: wideSidebar,
+                              onTap: () => _goBranch(i),
+                            ),
+                        ],
+                      ),
+                    ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: ColoredBox(
+                          color: panelColor,
+                          child: widget.navigationShell,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const BottomPlayer(),
-        ],
+            const BottomPlayer(),
+          ],
+        ),
+        bottomNavigationBar: screenWidth < 450
+            ? NavigationBar(
+                selectedIndex: selectedIndex,
+                labelBehavior: .onlyShowSelected,
+                destinations: [
+                  for (final destination in destinations)
+                    NavigationDestination(
+                      selectedIcon: Icon(destination.selectedIcon),
+                      icon: Icon(destination.icon),
+                      label: destination.label,
+                    ),
+                ],
+                backgroundColor: panelColor,
+                onDestinationSelected: _goBranch,
+              )
+            : null,
       ),
-      bottomNavigationBar: screenWidth < 450
-          ? NavigationBar(
-              selectedIndex: selectedIndex,
-              labelBehavior: .onlyShowSelected,
-              destinations: [
-                for (final destination in destinations)
-                  NavigationDestination(
-                    selectedIcon: Icon(destination.selectedIcon),
-                    icon: Icon(destination.icon),
-                    label: destination.label,
-                  ),
-              ],
-              backgroundColor: panelColor,
-              onDestinationSelected: _goBranch,
-            )
-          : null,
     );
   }
 }

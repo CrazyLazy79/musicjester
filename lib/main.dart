@@ -20,6 +20,7 @@ import 'package:yt_music/modals/yt_config.dart';
 import 'package:yt_music/ytmusic.dart';
 
 import 'generated/l10n.dart';
+import 'screens/shell/widgets/desktop_mini_player.dart';
 import 'services/android_auto_handler.dart';
 import 'services/app_logger.dart';
 import 'services/bottom_message.dart';
@@ -252,6 +253,17 @@ class Gyawun extends StatelessWidget {
             title: 'Music Jester',
             scaffoldMessengerKey: appMessengerKey,
             routerConfig: router,
+            builder: (context, child) {
+              return ValueListenableBuilder<bool>(
+                valueListenable: DesktopWindowService.instance.miniMode,
+                builder: (context, mini, _) {
+                  if (mini && DesktopWindowService.instance.supported) {
+                    return const DesktopMiniPlayer();
+                  }
+                  return child ?? const SizedBox.shrink();
+                },
+              );
+            },
             locale: Locale(settings.language),
             localizationsDelegates: const [
               S.delegate,
