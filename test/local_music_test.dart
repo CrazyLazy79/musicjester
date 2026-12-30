@@ -37,15 +37,28 @@ void main() {
   Future<LocalMusicService> createService({
     Map<String, LocalTrackInfo?> tags = const {},
     Set<String> failing = const {},
+    Duration watchDebounce = const Duration(seconds: 2),
   }) {
     return LocalMusicService.create(
       artDirectory: artDir,
+      watchDebounce: watchDebounce,
       tagReader: (path) async {
         final name = path.split(Platform.pathSeparator).last;
         tagReads.add(name);
         if (failing.contains(name)) throw Exception('bad tags');
         return tags[name];
       },
+    );
+  }
+
+  Future<void> waitForSongs(LocalMusicService service, int count) async {
+    final end = DateTime.now().add(const Duration(seconds: 5));
+    while (DateTime.now().isBefore(end)) {
+      if (service.songs.length == count) return;
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    }
+    fail(
+      'Songs did not refresh in time: ${service.songs.map((s) => s['title'])}',
     );
   }
 
@@ -203,7 +216,10 @@ void main() {
     final service = await createService(tags: tags);
     await service.scanFolder(musicDir.path);
     expect(service.songs.length, 3);
-    final removedArt = songByTitle(service.songs, 'Removed Art')['localArtPath'];
+    final removedArt = songByTitle(
+      service.songs,
+      'Removed Art',
+    )['localArtPath'];
     final lostArt = songByTitle(service.songs, 'Lost Art')['localArtPath'];
     final keptArt = songByTitle(service.songs, 'Kept Art')['localArtPath'];
     for (final path in [removedArt, lostArt, keptArt]) {
@@ -232,11 +248,54 @@ void main() {
       {'title': 'Green', 'artist': 'Blue Singer', 'albumName': 'Colors'},
     ];
     expect(LocalMusicService.filterSongs(songs, ' blue ').length, 2);
-    expect(LocalMusicService.filterSongs(songs, 'river').single['title'], 'Red River');
-    expect(LocalMusicService.filterSongs(songs, 'day').single['title'], 'Red River');
+    expect(
+      LocalMusicService.filterSongs(songs, 'river').single['title'],
+      'Red River',
+    );
+    expect(
+      LocalMusicService.filterSongs(songs, 'day').single['title'],
+      'Red River',
+    );
     expect(LocalMusicService.filterSongs(songs, 'zzz'), isEmpty);
     expect(LocalMusicService.filterSongs(songs, '   ').length, 3);
     expect(LocalMusicService.filterSongs(const [], 'blue'), isEmpty);
+  });
+
+  test('startAutoRefresh rescans the saved folder on app start', () async {
+    await writeFile('first.mp3', 'one');
+    final service = await createService();
+    await service.scanFolder(musicDir.path);
+    await writeFile('second.mp3', 'two');
+
+    await Hive.close();
+    Hive.init('${tempDir.path}/hive');
+    final restored = await createService();
+    addTearDown(restored.dispose);
+    await restored.startAutoRefresh();
+
+    expect(restored.songs.map((song) => song['title']).toSet(), {
+      'first',
+      'second',
+    });
+  });
+
+  test('watches the folder and refreshes when files change', () async {
+    await writeFile('first.mp3', 'one');
+    final service = await createService(
+      watchDebounce: const Duration(milliseconds: 50),
+    );
+    addTearDown(service.dispose);
+    await service.scanFolder(musicDir.path);
+    await service.startAutoRefresh();
+    expect(service.songs.length, 1);
+
+    await writeFile('second.mp3', 'two');
+    await waitForSongs(service, 2);
+    expect(service.songs.map((song) => song['title']), contains('second'));
+
+    await File('${musicDir.path}/first.mp3').delete();
+    await waitForSongs(service, 1);
+    expect(service.songs.single['title'], 'second');
   });
 
   test('rejects a folder that does not exist', () async {

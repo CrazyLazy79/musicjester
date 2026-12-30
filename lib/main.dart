@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show PlatformDispatcher;
 
@@ -178,6 +179,7 @@ void main() async {
 
   LocalMusicService localMusicService = await LocalMusicService.create();
   GetIt.I.registerSingleton<LocalMusicService>(localMusicService);
+  unawaited(localMusicService.startAutoRefresh());
 
   HistoryManager historyManager = await HistoryManager.create();
   GetIt.I.registerSingleton<HistoryManager>(historyManager);

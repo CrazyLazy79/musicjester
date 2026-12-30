@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -62,16 +63,27 @@ Future<LocalTrackInfo?> readAudioTags(String path) async {
 
 /// Finds, tags and stores songs from a folder on the device.
 class LocalMusicService extends ChangeNotifier {
-  LocalMusicService._(this._box, this._tagReader, this._artDirectory);
+  LocalMusicService._(
+    this._box,
+    this._tagReader,
+    this._artDirectory,
+    this._watchDebounce,
+  );
 
   final Box _box;
   final LocalTagReader _tagReader;
   final Directory? _artDirectory;
+  final Duration _watchDebounce;
   bool _scanning = false;
+  bool _autoRefresh = false;
+  String? _watchedFolder;
+  StreamSubscription<FileSystemEvent>? _watchSubscription;
+  Timer? _refreshTimer;
 
   static Future<LocalMusicService> create({
     LocalTagReader? tagReader,
     Directory? artDirectory,
+    Duration watchDebounce = const Duration(seconds: 2),
   }) async {
     final box = await Hive.openBox('LOCAL_MUSIC');
     Directory? artDir = artDirectory;
@@ -83,7 +95,12 @@ class LocalMusicService extends ChangeNotifier {
         artDir = null;
       }
     }
-    return LocalMusicService._(box, tagReader ?? readAudioTags, artDir);
+    return LocalMusicService._(
+      box,
+      tagReader ?? readAudioTags,
+      artDir,
+      watchDebounce,
+    );
   }
 
   bool get isScanning => _scanning;
@@ -148,6 +165,7 @@ class LocalMusicService extends ChangeNotifier {
       await _box.put('folderPath', folder);
       await _box.put('songs', songs);
       await _deleteUnusedArt(songs);
+      if (_autoRefresh) _watchFolder(folder);
       return songs.length;
     } finally {
       _scanning = false;
@@ -155,12 +173,70 @@ class LocalMusicService extends ChangeNotifier {
     }
   }
 
+  /// Rescans the saved folder and watches it for changes until [dispose].
+  Future<void> startAutoRefresh() async {
+    _autoRefresh = true;
+    final folder = folderPath;
+    if (folder != null && folder.isNotEmpty) _watchFolder(folder);
+    await refreshFolder();
+  }
+
+  /// Rescans the saved folder, but keeps the old songs when the scan fails.
+  Future<int> refreshFolder() async {
+    final folder = folderPath;
+    if (folder == null || folder.isEmpty || _scanning) return songs.length;
+    try {
+      return await scanFolder(folder);
+    } on LocalMusicException {
+      return songs.length;
+    } catch (_) {
+      return songs.length;
+    }
+  }
+
+  void _watchFolder(String folder) {
+    if (_watchedFolder == folder && _watchSubscription != null) return;
+    _watchSubscription?.cancel();
+    _watchSubscription = null;
+    _watchedFolder = folder;
+    try {
+      _watchSubscription = Directory(
+        folder,
+      ).watch(recursive: true).listen(_onFolderEvent, onError: (_) {});
+    } catch (_) {
+      _watchSubscription = null;
+    }
+  }
+
+  void _onFolderEvent(FileSystemEvent event) {
+    _refreshTimer?.cancel();
+    _refreshTimer = Timer(_watchDebounce, () {
+      if (!_autoRefresh) return;
+      unawaited(refreshFolder());
+    });
+  }
+
+  void _stopWatching() {
+    _refreshTimer?.cancel();
+    _refreshTimer = null;
+    _watchSubscription?.cancel();
+    _watchSubscription = null;
+    _watchedFolder = null;
+  }
+
   /// Removes the chosen folder, its songs and its cover images.
   Future<void> clearFolder() async {
+    _stopWatching();
     await _box.delete('folderPath');
     await _box.delete('songs');
     await _deleteUnusedArt(const []);
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _stopWatching();
+    super.dispose();
   }
 
   Future<List<File>> _findAudioFiles(Directory root) async {
