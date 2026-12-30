@@ -112,8 +112,10 @@ class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
                       ],
                     ),
                     selected: enabled.contains(source),
-                    onSelected: (value) =>
-                        cubit.setSourceEnabled(source, value),
+                    onSelected: (value) {
+                      cubit.setSourceEnabled(source, value);
+                      setState(() {});
+                    },
                   ),
                 ),
             ],

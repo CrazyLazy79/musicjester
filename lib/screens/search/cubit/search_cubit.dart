@@ -55,10 +55,7 @@ class SearchCubit extends Cubit<SearchState> {
       _enabledSources.remove(source);
     }
     _settings.setSearchSources(_enabledSources.map((s) => s.name).toSet());
-    if (_query.isEmpty) {
-      if (!isClosed) emit(const SearchInitial());
-      return;
-    }
+    if (_query.isEmpty) return;
     await _runSearch();
   }
 
