@@ -168,6 +168,86 @@ bash tool/build_windows.sh
   It writes `dist/music-jester-v<version>-windows-x64-setup.exe`. It installs for the current user (`{autopf}`), adds a Start Menu shortcut, an optional desktop shortcut and an uninstall entry. The ISS file paths are relative to `windows/`. Set `OutputDir` to an absolute folder if you run it from another place.
 - CI builds it on `windows-latest` (Inno Setup 6 is preinstalled; the step installs it with `choco` if missing) and adds `music-jester-v<version>-windows-x64-setup.exe` and `music-jester-v<version>-windows-x64.zip` to each release.
 
+## Windows code signing
+
+Current state: the Windows installer and `music-jester.exe` are **not signed**. Windows SmartScreen can show "Windows protected your PC" because the file has no trusted publisher yet. Signing the installer is the fix.
+
+### What signing does
+
+- The file gets a digital signature from a trusted certificate authority. Windows shows the publisher name instead of "Unknown publisher".
+- SmartScreen also checks reputation. A new certificate or a brand-new file can still show a warning until enough people download it. Signing removes the "unknown publisher" cause and lets reputation build.
+- Sign the final `music-jester-v<version>-windows-x64-setup.exe`. You can also sign `music-jester.exe` inside `Release/` before the ZIP and installer are made, but the installer signature is the one users see first.
+
+### Option 1: SignPath Foundation (free for open-source projects) - recommended
+
+SignPath Foundation gives free code signing to open-source projects. It uses a certificate issued to SignPath Foundation, so the publisher is shown as SignPath Foundation. The private key stays in SignPath's hardware security module (HSM).
+
+Apply at <https://signpath.org/apply.html>. Read the conditions at <https://signpath.org/terms.html> first:
+
+- The project must use an OSI-approved open-source license with no commercial dual licensing. Music Jester is GPL-3.0.
+- No proprietary components. Flutter and the pub packages are open source; check this for every new dependency.
+- The project must be maintained, already released in the form to sign, and documented on its download page.
+- The build must run in a GitHub Actions workflow on GitHub-hosted runners, and the file must be uploaded as a workflow artifact before it is submitted for signing.
+- Sign only your own binaries, built from your own repository.
+
+How it works after approval:
+
+1. Create a SignPath organization, link the GitHub.com trusted build system, create a project for Music Jester, and add a signing policy (for example `release-signing`) and an artifact configuration for the installer `.exe`.
+2. Add the API token as the repository secret `SIGNPATH_API_TOKEN` (Settings > Secrets and variables > Actions).
+3. Add a signing step to the `windows` job after the installer build. SignPath's action needs the unsigned file as a GitHub artifact, the SignPath organization ID, project slug and signing policy slug. Example:
+
+   ```yaml
+   - name: Upload unsigned installer
+     id: upload-unsigned-artifact
+     uses: actions/upload-artifact@v7
+     with:
+       path: dist/music-jester-v<version>-windows-x64-setup.exe
+       archive: false
+
+   - name: Sign installer
+     uses: signpath/github-action-submit-signing-request@v3
+     with:
+       api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+       organization-id: '<SignPath organization id>'
+       project-slug: 'music-jester'
+       signing-policy-slug: 'release-signing'
+       github-artifact-id: ${{ steps.upload-unsigned-artifact.outputs.artifact-id }}
+       wait-for-completion: true
+       output-artifact-directory: 'dist/signed'
+   ```
+
+   The `github-artifact-id` input must point to the uploaded unsigned file. If the artifact configuration expects a ZIP, remove `archive: false` and name the configuration root as `<zip-file>`. Then replace the unsigned file in `dist/` with the signed file before the release job uploads it and before `sha256sum` runs, so the hashes match the signed file.
+4. Test one tagged release: the installer properties and SmartScreen dialog should show the SignPath Foundation publisher.
+
+SignPath documentation: <https://docs.signpath.io/trusted-build-systems/github> and <https://about.signpath.io/documentation/>.
+
+### Option 2: Microsoft Artifact Signing (formerly Azure Trusted Signing) - paid
+
+Microsoft's managed signing service gives a certificate in your name (organization) or your own name (individual developer). It works with `signtool` on Windows or a GitHub Actions workflow on `windows-latest`. No USB token is needed.
+
+- Public Trust certificates are available to organizations in the US, Canada, EU, UK, Australia, New Zealand, Japan, South Korea, Singapore, Switzerland, Norway and Israel. Individual developers must be in the US or Canada.
+- You need an Azure subscription and an identity validation. Organization validation needs the legal business details.
+- Pricing is monthly per account, with Basic and Premium plans (signature quotas each month). See <https://azure.microsoft.com/en-us/pricing/details/trusted-signing/>.
+- Setup: <https://learn.microsoft.com/en-us/azure/trusted-signing/quickstart>. Sign the installer after `ISCC.exe` makes it, using the Artifact Signing certificate profile.
+
+### Option 3: Buy a code signing certificate from a certificate authority
+
+Sectigo, DigiCert, Certum, SSL.com and others sell code signing certificates. Most are delivered on a USB token or in a cloud HSM. A USB token cannot be used by a GitHub-hosted runner, so you need a cloud signing service or a self-hosted runner with the token attached. Costs are yearly. Some authorities have cheaper open-source or individual options. A traditional certificate is issued to the person or company that buys it, not to the project.
+
+### Signing locally (if you have a certificate)
+
+With a `.pfx` file and `signtool.exe` (Windows SDK):
+
+```pwsh
+signtool sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 /f cert.pfx /p <password> `
+  dist/music-jester-v<version>-windows-x64-setup.exe
+signtool verify /pa /v dist/music-jester-v<version>-windows-x64-setup.exe
+```
+
+Use your certificate authority's timestamp server URL in place of DigiCert's. Do not commit the `.pfx`, its password or the API token. Keep them in GitHub Actions secrets or a local folder outside the repository.
+
+Inno Setup can also sign during the build with the `SignTool` directive in `windows/installer.iss`, but cloud signing through a GitHub Action after the build is simpler for CI.
+
 ## Music sources, radio and remote servers
 
 - Jamendo is a free music source in the Free Music page. It needs a free client ID from <https://devportal.jamendo.com>. The user adds it in the Free Music page when Jamendo is selected. The ID is saved in the app settings and is not included in backups.
