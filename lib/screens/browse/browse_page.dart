@@ -45,6 +45,7 @@ class _BrowsePageState extends State<_BrowsePage> {
   late ScrollController _scrollController;
 
   String? continuation;
+  String? _warmedVideoId;
   @override
   void initState() {
     super.initState();
@@ -67,11 +68,31 @@ class _BrowsePageState extends State<_BrowsePage> {
     }
   }
 
+  void _warmFirstSong(BrowseState state) {
+    if (state is! BrowseSuccess) return;
+    for (final section in state.sections) {
+      final contents = section is Map ? section['contents'] : null;
+      if (contents is! List) continue;
+      for (final item in contents) {
+        if (item is! Map) continue;
+        final videoId = item['videoId']?.toString();
+        if (videoId == null || videoId.isEmpty) continue;
+        if (_warmedVideoId == videoId) return;
+        _warmedVideoId = videoId;
+        GetIt.I<MediaPlayer>().warmSongForPlayback(
+          Map<String, dynamic>.from(item),
+        );
+        return;
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return InternetGuard(
       onConnectivityRestored: context.read<BrowseCubit>().fetch,
-      child: BlocBuilder<BrowseCubit, BrowseState>(
+      child: BlocConsumer<BrowseCubit, BrowseState>(
+        listener: (context, state) => _warmFirstSong(state),
         builder: (context, state) {
           switch (state) {
             case BrowseLoading():
@@ -269,21 +290,11 @@ class _HeaderWidgetState extends State<HeaderWidget> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   if (header['videoId'] != null || header['playlistId'] != null)
-                    FilledButton.icon(
-                      style: const ButtonStyle(
-                        padding: WidgetStatePropertyAll(
-                          .symmetric(horizontal: 24, vertical: 16),
-                        ),
-                        shape: WidgetStatePropertyAll(
-                          RoundedRectangleBorder(
-                            borderRadius: .only(
-                              topLeft: .circular(24),
-                              bottomLeft: .circular(24),
-                              topRight: .circular(8),
-                              bottomRight: .circular(8),
-                            ),
-                          ),
-                        ),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        shape: const CircleBorder(),
+                        padding: const EdgeInsets.all(14),
+                        minimumSize: const Size(56, 56),
                       ),
                       onPressed: () async {
                         BottomMessage.showText(
@@ -294,27 +305,18 @@ class _HeaderWidgetState extends State<HeaderWidget> {
                           Map.from(header),
                         );
                       },
-                      label: const Text('Play All'),
-                      icon: const Icon(FluentIcons.play_24_filled),
-                    ),
-
-                  FilledButton(
-                    style: const ButtonStyle(
-                      padding: WidgetStatePropertyAll(
-                        .symmetric(horizontal: 8, vertical: 16),
-                      ),
-                      shape: WidgetStatePropertyAll(
-                        RoundedRectangleBorder(
-                          borderRadius: .only(
-                            topLeft: .circular(8),
-                            bottomLeft: .circular(8),
-                            topRight: .circular(24),
-                            bottomRight: .circular(24),
-                          ),
+                      child: Tooltip(
+                        message: 'Play All',
+                        child: const Icon(
+                          FluentIcons.play_24_filled,
+                          size: 28,
                         ),
                       ),
                     ),
-                    child: const Icon(Icons.more_vert, size: 20),
+
+                  IconButton(
+                    tooltip: 'More options',
+                    icon: const Icon(Icons.more_horiz),
                     onPressed: () {
                       Modals.showPlaylistBottomModal(context, header);
                     },

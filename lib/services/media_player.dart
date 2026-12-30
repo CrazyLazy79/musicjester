@@ -627,6 +627,12 @@ class MediaPlayer extends ChangeNotifier {
     }
   }
 
+  /// Resolves the YouTube audio address for [song] now, so playback can
+  /// start faster when the user taps it.
+  void warmSongForPlayback(Map<String, dynamic>? song) {
+    _warmSong(song);
+  }
+
   /// Warms the current YouTube song and preloads the next song in the queue.
   void _prefetchAroundCurrent() {
     final index = _currentIndex.value;

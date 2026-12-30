@@ -158,6 +158,24 @@ class _AboutPageState extends State<AboutPage> {
                             ),
                           ),
                         ),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          color: colorScheme.errorContainer,
+                        ),
+                        child: Text(
+                          'Beta',
+                          style: textTheme.labelMedium?.copyWith(
+                            color: colorScheme.onErrorContainer,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: 12),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -170,6 +188,19 @@ class _AboutPageState extends State<AboutPage> {
                           ),
                         ),
                       ),
+                      const SizedBox(height: 6),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Text(
+                          'This is a beta release. Features may change. '
+                          'Keep a backup of your data.',
+                          textAlign: TextAlign.center,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colorScheme.error,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -179,6 +210,23 @@ class _AboutPageState extends State<AboutPage> {
                 ExpressiveListGroup(
                   title: "Music Jester",
                   children: [
+                    ExpressiveListTile(
+                      leading: const SettingsColorIcon(icon: Icons.code),
+                      title: const Text('Music Jester on GitHub'),
+                      trailing: const Icon(FluentIcons.chevron_right_24_filled),
+                      onTap: () => _open(
+                        'https://github.com/CrazyLazy79/musicjester',
+                      ),
+                    ),
+                    ExpressiveListTile(
+                      leading: const SettingsColorIcon(icon: Icons.bug_report),
+                      title: const Text('Report a Music Jester bug'),
+                      subtitle: const Text('Include your Diagnostics log'),
+                      trailing: const Icon(FluentIcons.chevron_right_24_filled),
+                      onTap: () => _open(
+                        'https://github.com/CrazyLazy79/musicjester/issues/new?template=bug_report.yml',
+                      ),
+                    ),
                     ExpressiveListTile(
                       leading: const SettingsColorIcon(
                         icon: Icons.info_outline,

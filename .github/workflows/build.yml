@@ -6,6 +6,9 @@ on:
       - 'v*'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -56,3 +59,48 @@ jobs:
         with:
           name: music-jester-deb
           path: dist/*.deb
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [android, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: music-jester-apk
+          path: artifacts/apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: music-jester-deb
+          path: artifacts/deb
+      - name: Prepare release files
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)
+          mkdir -p release
+          cp artifacts/apk/app-stable-release.apk "release/music-jester-v${VERSION}-arm64-v8a.apk"
+          cp "artifacts/deb/music-jester_${VERSION}_amd64.deb" "release/music-jester_${VERSION}_amd64.deb"
+          git archive --format=tar.gz --prefix="music-jester-${VERSION}/" -o "release/music-jester-source-${VERSION}.tar.gz" HEAD
+          (cd release && sha256sum * > SHA256SUMS.txt)
+          ls -l release
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          VERSION=$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists. Keeping its current files."
+            exit 0
+          fi
+          gh release create "$TAG" \
+            --title "Music Jester $VERSION (Beta)" \
+            --prerelease \
+            --notes "**Beta:** Music Jester is in beta. It is under active development. Some features may not work or may change. Keep a backup of your data.
+
+          Built by GitHub Actions. See INSTALL.md in the repository for install steps."
+          gh release upload "$TAG" release/* --clobber

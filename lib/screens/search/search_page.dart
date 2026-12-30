@@ -295,9 +295,9 @@ class _SearchSectionItem extends StatelessWidget {
                     ? S().Top_Results
                     : S().Other_Results,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w700,
-                  fontSize: 18,
+                  fontSize: 22,
                 ),
               ),
               trailing: section['trailing']?['text'] != null

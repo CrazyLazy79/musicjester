@@ -1,68 +1,79 @@
 name: Bug report
-description: Report a bug in the app (stable or beta)
+description: Report a bug in Music Jester (beta)
 labels: ["bug"]
 body:
-  - type: dropdown
-    id: channel
+  - type: markdown
     attributes:
-      label: Release channel
-      description: Which version are you using?
-      options:
-        - Stable
-        - Beta
-    validations:
-      required: true
-
+      value: |
+        Music Jester is in beta. Thank you for helping test it.
+        Before you report a bug, open **Settings > About > Recent problems** and copy the log. Paste it below. It helps a lot.
   - type: input
     id: version
     attributes:
       label: App version
-      placeholder: e.g. 2.0.11
+      placeholder: e.g. 2.0.18-jester4
     validations:
       required: true
-
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Android
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device or Linux version
+      placeholder: e.g. Pixel 8, Android 15, or Linux Mint 22
+    validations:
+      required: true
   - type: dropdown
     id: source
     attributes:
-      label: Install source
+      label: Music source
       options:
-        - GitHub Releases
-        - IzzyOnDroid (F-Droid)
+        - YouTube Music
+        - Home genre page
+        - Free Music
+        - Radio
+        - Local Music
+        - Jellyfin / Navidrome
+        - Playlist
+        - Other
     validations:
       required: true
-
-  - type: input
-    id: android
-    attributes:
-      label: Android version
-      placeholder: e.g. Android 14
-    validations:
-      required: true
-
   - type: textarea
     id: steps
     attributes:
       label: Steps to reproduce
+      description: Tell us what you did, one step on each line.
     validations:
       required: true
-
   - type: textarea
     id: expected
     attributes:
       label: Expected behavior
     validations:
       required: true
-
   - type: textarea
     id: actual
     attributes:
       label: Actual behavior
     validations:
       required: true
-
   - type: textarea
-    id: regression
+    id: diagnostics
     attributes:
-      label: Regression information (beta only)
-      description: Did this work correctly in the latest stable version?
-      placeholder: Yes / No / Not sure
+      label: Diagnostics log
+      description: Copy the log from Settings > About > Recent problems.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Other details
+      description: Screenshots, songs that fail, or anything else.
