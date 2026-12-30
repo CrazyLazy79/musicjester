@@ -17,7 +17,11 @@ Music Jester is in beta. Some features may not work or may change. Keep a backup
   - Songs start faster. The stream lookup now uses one YouTube client first, not two in a row.
 - **Store listing files:** the old Gyawun icon and screenshots are removed from `fastlane`. The new descriptions and icon are in place.
 - **Share logs:** Settings > About > Share logs copies the app version, device info (phone model and Android version, Windows edition, or Linux distro), the OS version and the last 200 log lines.
+  - Checked on the `v2.0.18-jester8` Debian package on Linux Mint: the copied text shows `Music Jester 2.0.18-jester8`, `Build: 2227`, `Platform: linux`, `Device: Linux Mint 27`, the Linux kernel line and the log lines.
+  - Checked on the `v2.0.18-jester8` Flatpak: the button works and copies the text. The `Device:` line shows `Freedesktop SDK 26.08 (Flatpak runtime)`, not the host Linux name.
+  - Not checked on a phone yet (see Pending).
 - **Flatpak (Linux):** app ID `app.musicjester.MusicJester`, a manifest with `libmpv` and the Flutter 3.50.3 SDK, and a fixed `build-flatpak.sh`. The Flatpak reads only Music, Downloads and Pictures (read-only), and it hides "Play in VLC". The bundle builds and starts on Linux.
+- **Check of `v2.0.18-jester8` on Linux:** installed the Debian package and the Flatpak on this Linux Mint PC. Both start and show version `2.0.18-jester8` on the About page. In a song menu, the Flatpak shows no "Play in VLC" item. The Debian package shows "Play in VLC" (VLC is installed).
 - **Windows build:** 64-bit Windows ZIP with `music-jester.exe`, built by CI.
 
 ## Pending
@@ -25,7 +29,8 @@ Music Jester is in beta. Some features may not work or may change. Keep a backup
 - **Real phone screenshots:** `fastlane/.../phoneScreenshots/` is empty until Music Jester screenshots come from a real phone. A short note in that folder explains this.
 - **Jamendo:** a new free music source. Needs a free API key. Planned for later, after the core is stable.
 - **Windows check:** the Windows ZIP comes from CI. It still needs a test on a real Windows PC.
-- **Phone check of the new build:** `v2.0.18-jester8` still needs a test on a real phone to confirm faster song start and Share logs.
+- **Phone check of the new build:** `v2.0.18-jester8` still needs a test on a real phone to confirm faster song start and Share logs. No phone was connected when the Linux checks ran. The APK was checked: package `app.musicjester`, version `2.0.18-jester8` (`2227`), arm64.
+- **Share logs inside Flatpak:** the `Device:` line shows the Freedesktop runtime name, not the Linux Mint name. Show the host name from `/run/host/os-release` in a later build.
 
 ## How to send feedback
 
