@@ -100,9 +100,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "Backup_And_Restore": MessageLookupByLibrary.simpleMessage(
       "Backup and Restore",
     ),
-    "Backup_Contains": MessageLookupByLibrary.simpleMessage("The backup has:"),
+    "Backup_Contains": MessageLookupByLibrary.simpleMessage(
+      "This backup contains:",
+    ),
     "Backup_Description": MessageLookupByLibrary.simpleMessage(
-      "Backups include favourites, playlists, history, search settings, lyrics offsets and download records. They do not include your Last.fm keys or your app folder path. After a restore, files stay in your current folder. Missing downloads can be found again by choosing their new folder.",
+      "Backups include favourites, playlists, history, search settings, lyrics timing and download records. They do not include your Last.fm keys or your app folder path. After a restore, files stay in your current folder. You can find missing downloads again by choosing their new folder.",
     ),
     "Backup_Failed": MessageLookupByLibrary.simpleMessage(
       "Failed to back up Data",
@@ -297,7 +299,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Migrate from Gyawun",
     ),
     "Migrate_From_Gyawun_Desc": MessageLookupByLibrary.simpleMessage(
-      "Import favourites, playlists, history, settings and download records from a Gyawun backup file",
+      "Import favourites, playlists, history, settings and downloads from a Gyawun backup",
     ),
     "Mini_Player": MessageLookupByLibrary.simpleMessage("Mini player"),
     "Missing_Downloaded_Files_Message": m6,
@@ -309,9 +311,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Missing songs removed from playlist.",
     ),
     "More_Options": MessageLookupByLibrary.simpleMessage("More options"),
-    "Move_From_Gyawun": MessageLookupByLibrary.simpleMessage(
-      "Move from Gyawun",
-    ),
+    "Move_From_Gyawun": MessageLookupByLibrary.simpleMessage("From Gyawun"),
     "Name": MessageLookupByLibrary.simpleMessage("Name"),
     "Next": MessageLookupByLibrary.simpleMessage("Next"),
     "Next_Up": MessageLookupByLibrary.simpleMessage("Next Up"),
@@ -420,7 +420,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Restore": MessageLookupByLibrary.simpleMessage("Restore"),
     "Restore_Backup_Subtitle": MessageLookupByLibrary.simpleMessage(
-      "Restore a Music Jester or Gyawun backup file",
+      "Restore a Music Jester or Gyawun backup",
     ),
     "Restore_Confirm_Title": MessageLookupByLibrary.simpleMessage(
       "Restore this backup?",

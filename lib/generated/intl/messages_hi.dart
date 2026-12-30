@@ -34,7 +34,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m5(count) => "स्थानीय फ़ोल्डर ताज़ा हुआ। ${count} गाने।";
 
   static String m6(count) =>
-      "${count} डाउनलोड किए गए ट्रैक अपने पुराने फ़ोल्डर में नहीं हैं। वह फ़ोल्डर चुनें जहाँ फ़ाइलें अब हैं, या यह चरण छोड़ें और बाद में उन्हें फिर से डाउनलोड करें।";
+      "${count} डाउनलोड किए गए ट्रैक अपने पुराने फ़ोल्डर में नहीं हैं। फ़ाइलें अब जिस फ़ोल्डर में हैं उसे चुनें, या यह चरण छोड़ें और बाद में उन्हें फिर से डाउनलोड करें।";
 
   static String m7(count) => "गुम स्थानीय फ़ाइलें (${count})";
 
@@ -105,10 +105,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "बैकअप और पुनर्स्थापना",
     ),
     "Backup_Contains": MessageLookupByLibrary.simpleMessage(
-      "बैकअप में ये हैं:",
+      "इस बैकअप में यह शामिल है:",
     ),
     "Backup_Description": MessageLookupByLibrary.simpleMessage(
-      "बैकअप में पसंदीदा, प्लेलिस्ट, इतिहास, खोज सेटिंग्स, लिरिक्स ऑफ़सेट और डाउनलोड रिकॉर्ड शामिल हैं। इनमें आपकी Last.fm कुंजियाँ या आपके ऐप फ़ोल्डर का पथ शामिल नहीं है। पुनर्स्थापना के बाद, फ़ाइलें आपके वर्तमान फ़ोल्डर में रहती हैं। गुम डाउनलोड को उनका नया फ़ोल्डर चुनकर फिर से पाया जा सकता है।",
+      "बैकअप में पसंदीदा, प्लेलिस्ट, इतिहास, खोज सेटिंग्स, बोलों का समय मिलान और डाउनलोड रिकॉर्ड शामिल हैं। इनमें आपकी Last.fm कुंजियाँ या आपके ऐप फ़ोल्डर का पथ शामिल नहीं है। पुनर्स्थापना के बाद, फ़ाइलें आपके वर्तमान फ़ोल्डर में रहती हैं। आप छूटे हुए डाउनलोड उनका नया फ़ोल्डर चुनकर फिर से ढूँढ सकते हैं।",
     ),
     "Backup_Failed": MessageLookupByLibrary.simpleMessage(
       "डेटा का बैकअप नहीं बन सका",
@@ -295,7 +295,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Link_Files": MessageLookupByLibrary.simpleMessage("फ़ाइलें लिंक करें"),
     "Link_Matching_Files": MessageLookupByLibrary.simpleMessage(
-      "मिलती-जुलती फ़ाइलें लिंक करें?",
+      "मेल खाती फ़ाइलें लिंक करें?",
     ),
     "Local_Files": MessageLookupByLibrary.simpleMessage("स्थानीय फ़ाइलें"),
     "Local_Folder_Refreshed": m5,
@@ -308,10 +308,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "Low": MessageLookupByLibrary.simpleMessage("निम्न"),
     "Made_In_Kashmir": MessageLookupByLibrary.simpleMessage("कश्मीर में बना"),
     "Migrate_From_Gyawun": MessageLookupByLibrary.simpleMessage(
-      "Gyawun से माइग्रेट करें",
+      "Gyawun से डेटा लाएँ",
     ),
     "Migrate_From_Gyawun_Desc": MessageLookupByLibrary.simpleMessage(
-      "Gyawun बैकअप फ़ाइल से पसंदीदा, प्लेलिस्ट, इतिहास, सेटिंग्स और डाउनलोड रिकॉर्ड आयात करें",
+      "Gyawun बैकअप से पसंदीदा, प्लेलिस्ट, इतिहास, सेटिंग्स और डाउनलोड रिकॉर्ड आयात करें",
     ),
     "Mini_Player": MessageLookupByLibrary.simpleMessage("मिनी प्लेयर"),
     "Missing_Downloaded_Files_Message": m6,
@@ -323,9 +323,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "प्लेलिस्ट से गुम गाने हटा दिए गए।",
     ),
     "More_Options": MessageLookupByLibrary.simpleMessage("अधिक विकल्प"),
-    "Move_From_Gyawun": MessageLookupByLibrary.simpleMessage(
-      "Gyawun से ले जाएँ",
-    ),
+    "Move_From_Gyawun": MessageLookupByLibrary.simpleMessage("Gyawun से"),
     "Name": MessageLookupByLibrary.simpleMessage("नाम"),
     "Next": MessageLookupByLibrary.simpleMessage("अगला"),
     "Next_Up": MessageLookupByLibrary.simpleMessage("अगला"),
@@ -337,7 +335,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "No_Matches_In": m8,
     "No_Matches_With_Filters": m9,
     "No_Matching_Downloads": MessageLookupByLibrary.simpleMessage(
-      "कोई मिलता-जुलता डाउनलोड किया गया फ़ाइल नहीं मिला।",
+      "कोई मेल खाती डाउनलोड की गई फ़ाइल नहीं मिली।",
     ),
     "No_Offline_Songs": MessageLookupByLibrary.simpleMessage(
       "कोई ऑफ़लाइन गाना उपलब्ध नहीं",
@@ -438,7 +436,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Restore": MessageLookupByLibrary.simpleMessage("पुनर्स्थापित"),
     "Restore_Backup_Subtitle": MessageLookupByLibrary.simpleMessage(
-      "Music Jester या Gyawun बैकअप फ़ाइल पुनर्स्थापित करें",
+      "Music Jester या Gyawun का बैकअप पुनर्स्थापित करें",
     ),
     "Restore_Confirm_Title": MessageLookupByLibrary.simpleMessage(
       "इस बैकअप को पुनर्स्थापित करें?",

@@ -34,7 +34,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m5(count) => "Cartella locale aggiornata. ${count} brani.";
 
   static String m6(count) =>
-      "${count} brani scaricati non si trovano nella vecchia cartella. Scegli la cartella in cui si trovano ora i file oppure salta questo passaggio e scaricali di nuovo più tardi.";
+      "${count} brani scaricati non sono più nella vecchia cartella. Scegli la cartella in cui si trovano ora i file oppure salta questo passaggio e scaricali di nuovo più tardi.";
 
   static String m7(count) => "File locali mancanti (${count})";
 
@@ -108,10 +108,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Backup e ripristino",
     ),
     "Backup_Contains": MessageLookupByLibrary.simpleMessage(
-      "Il backup contiene:",
+      "Questo backup contiene:",
     ),
     "Backup_Description": MessageLookupByLibrary.simpleMessage(
-      "I backup includono preferiti, playlist, cronologia, impostazioni di ricerca, offset dei testi e registrazioni dei download. Non includono le chiavi Last.fm né il percorso della cartella dell\'app. Dopo il ripristino, i file restano nella cartella attuale. I download mancanti possono essere ritrovati scegliendo la loro nuova cartella.",
+      "I backup includono preferiti, playlist, cronologia, impostazioni di ricerca, sincronizzazione dei testi e dati dei download. Non includono le chiavi Last.fm né il percorso della cartella dell\'app. Dopo il ripristino, i file restano nella cartella attuale. Puoi ritrovare i download mancanti scegliendo la nuova cartella.",
     ),
     "Backup_Failed": MessageLookupByLibrary.simpleMessage(
       "Salvataggio dati non riuscito",
@@ -294,7 +294,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "Library_Healthy_Title": MessageLookupByLibrary.simpleMessage(
       "La tua libreria sembra in salute.",
     ),
-    "Link_Files": MessageLookupByLibrary.simpleMessage("Collega file"),
+    "Link_Files": MessageLookupByLibrary.simpleMessage("Collega i file"),
     "Link_Matching_Files": MessageLookupByLibrary.simpleMessage(
       "Collegare i file corrispondenti?",
     ),
@@ -311,10 +311,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Realizzato in Kashmir",
     ),
     "Migrate_From_Gyawun": MessageLookupByLibrary.simpleMessage(
-      "Migra da Gyawun",
+      "Importa da Gyawun",
     ),
     "Migrate_From_Gyawun_Desc": MessageLookupByLibrary.simpleMessage(
-      "Importa preferiti, playlist, cronologia, impostazioni e registrazioni dei download da un file di backup Gyawun",
+      "Importa preferiti, playlist, cronologia, impostazioni e dati dei download da un backup Gyawun",
     ),
     "Mini_Player": MessageLookupByLibrary.simpleMessage("Mini lettore"),
     "Missing_Downloaded_Files_Message": m6,
@@ -326,9 +326,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Brani mancanti rimossi dalla playlist.",
     ),
     "More_Options": MessageLookupByLibrary.simpleMessage("Altre opzioni"),
-    "Move_From_Gyawun": MessageLookupByLibrary.simpleMessage(
-      "Sposta da Gyawun",
-    ),
+    "Move_From_Gyawun": MessageLookupByLibrary.simpleMessage("Da Gyawun"),
     "Name": MessageLookupByLibrary.simpleMessage("Nome"),
     "Next": MessageLookupByLibrary.simpleMessage("Avanti"),
     "Next_Up": MessageLookupByLibrary.simpleMessage("Prossimo"),
@@ -342,7 +340,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "No_Matches_In": m8,
     "No_Matches_With_Filters": m9,
     "No_Matching_Downloads": MessageLookupByLibrary.simpleMessage(
-      "Nessun file scaricato corrispondente trovato.",
+      "Non è stato trovato nessun file scaricato corrispondente.",
     ),
     "No_Offline_Songs": MessageLookupByLibrary.simpleMessage(
       "Nessun brano scaricato",
@@ -443,7 +441,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Restore": MessageLookupByLibrary.simpleMessage("Ripristina"),
     "Restore_Backup_Subtitle": MessageLookupByLibrary.simpleMessage(
-      "Ripristina un file di backup Music Jester o Gyawun",
+      "Ripristina un backup Music Jester o Gyawun",
     ),
     "Restore_Confirm_Title": MessageLookupByLibrary.simpleMessage(
       "Ripristinare questo backup?",
@@ -508,7 +506,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Saltato offline.",
     ),
     "Sleep_Timer": MessageLookupByLibrary.simpleMessage("Timer di spegnimento"),
-    "Song_History": MessageLookupByLibrary.simpleMessage("Cronologia brani"),
+    "Song_History": MessageLookupByLibrary.simpleMessage(
+      "Cronologia dei brani",
+    ),
     "Songs": MessageLookupByLibrary.simpleMessage("Brani"),
     "Songs_Will_Start_Playing_Soon": MessageLookupByLibrary.simpleMessage(
       "La riproduzione dei brani inizierà a breve.",

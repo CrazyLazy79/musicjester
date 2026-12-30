@@ -35,7 +35,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m5(count) => "Dossier local actualisé. ${count} chansons.";
 
   static String m6(count) =>
-      "${count} pistes téléchargées ne se trouvent pas dans leur ancien dossier. Choisissez le dossier où se trouvent les fichiers maintenant, ou ignorez cette étape et téléchargez-les à nouveau plus tard.";
+      "${count} pistes téléchargées ne se trouvent pas dans leur ancien dossier. Choisissez le dossier où se trouvent maintenant les fichiers, ou ignorez cette étape et téléchargez-les à nouveau plus tard.";
 
   static String m7(count) => "Fichiers locaux manquants (${count})";
 
@@ -110,10 +110,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Sauvegarde et Restauration",
     ),
     "Backup_Contains": MessageLookupByLibrary.simpleMessage(
-      "La sauvegarde contient :",
+      "Cette sauvegarde contient :",
     ),
     "Backup_Description": MessageLookupByLibrary.simpleMessage(
-      "Les sauvegardes incluent les favoris, les playlists, l\'historique, les paramètres de recherche, les décalages des paroles et les enregistrements des téléchargements. Elles n\'incluent pas vos clés Last.fm ni le chemin de votre dossier d\'application. Après une restauration, les fichiers restent dans votre dossier actuel. Les téléchargements manquants peuvent être retrouvés en choisissant leur nouveau dossier.",
+      "Les sauvegardes incluent les favoris, les playlists, l\'historique, les paramètres de recherche, la synchronisation des paroles et les données de téléchargement. Elles n\'incluent pas vos clés Last.fm ni le chemin de votre dossier d\'application. Après une restauration, les fichiers restent dans votre dossier actuel. Vous pouvez retrouver les téléchargements manquants en choisissant leur nouveau dossier.",
     ),
     "Backup_Failed": MessageLookupByLibrary.simpleMessage(
       "Échec de la sauvegarde des données",
@@ -334,7 +334,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Migrer depuis Gyawun",
     ),
     "Migrate_From_Gyawun_Desc": MessageLookupByLibrary.simpleMessage(
-      "Importer les favoris, les playlists, l\'historique, les paramètres et les enregistrements des téléchargements depuis un fichier de sauvegarde Gyawun",
+      "Importer favoris, playlists, historique, paramètres et téléchargements d\'une sauvegarde Gyawun",
     ),
     "Mini_Player": MessageLookupByLibrary.simpleMessage("Mini lecteur"),
     "Missing_Downloaded_Files_Message": m6,
@@ -346,9 +346,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Chansons manquantes retirées de la playlist.",
     ),
     "More_Options": MessageLookupByLibrary.simpleMessage("Plus d’options"),
-    "Move_From_Gyawun": MessageLookupByLibrary.simpleMessage(
-      "Déplacer depuis Gyawun",
-    ),
+    "Move_From_Gyawun": MessageLookupByLibrary.simpleMessage("Depuis Gyawun"),
     "Name": MessageLookupByLibrary.simpleMessage("Nom"),
     "Next": MessageLookupByLibrary.simpleMessage("Suivant"),
     "Next_Up": MessageLookupByLibrary.simpleMessage("Suivant"),
@@ -467,7 +465,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Restore": MessageLookupByLibrary.simpleMessage("Restauration"),
     "Restore_Backup_Subtitle": MessageLookupByLibrary.simpleMessage(
-      "Restaurer un fichier de sauvegarde Music Jester ou Gyawun",
+      "Restaurer une sauvegarde Music Jester ou Gyawun",
     ),
     "Restore_Confirm_Title": MessageLookupByLibrary.simpleMessage(
       "Restaurer cette sauvegarde ?",

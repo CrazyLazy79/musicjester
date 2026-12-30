@@ -94,6 +94,7 @@ class _BackupStoragePage extends StatelessWidget {
                           subtitle: Text(
                             S.of(context).Migrate_From_Gyawun_Desc,
                           ),
+                          subtitleMaxLines: 2,
                           leading: const SettingsColorIcon(
                             icon: Icons.swap_horiz_rounded,
                           ),
@@ -123,6 +124,7 @@ class _BackupStoragePage extends StatelessWidget {
                         ExpressiveListTile(
                           title: Text(S.of(context).Restore),
                           subtitle: Text(S.of(context).Restore_Backup_Subtitle),
+                          subtitleMaxLines: 2,
                           leading: const SettingsColorIcon(
                             icon: Icons.restore_rounded,
                           ),

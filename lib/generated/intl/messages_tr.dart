@@ -22,18 +22,18 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m0(count) => "Bozuk indirmeler (${count})";
 
-  static String m1(count) => "${count} indirilen parça yeniden bağlandı.";
+  static String m1(count) => "İndirilen ${count} parça yeniden bağlandı.";
 
   static String m2(count) => "Yinelenen şarkılar (${count})";
 
-  static String m3(count) => "Bu klasörde ${count} indirilen parça bulundu.";
+  static String m3(count) => "Bu klasörde indirilen ${count} parça bulundu.";
 
   static String m4(count) => "${count} sorun bulundu.";
 
   static String m5(count) => "Yerel klasör yenilendi. ${count} şarkı.";
 
   static String m6(count) =>
-      "${count} indirilen parça eski klasöründe değil. Dosyaların şimdi bulunduğu klasörü seçin veya bu adımı atlayıp daha sonra tekrar indirin.";
+      "${count} indirilen parça eski klasörlerinde değil. Dosyaların şimdi bulunduğu klasörü seçin veya bu adımı atlayıp daha sonra tekrar indirin.";
 
   static String m7(count) => "Eksik yerel dosyalar (${count})";
 
@@ -103,10 +103,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Yedekle ve Geri Yükle",
     ),
     "Backup_Contains": MessageLookupByLibrary.simpleMessage(
-      "Yedek şunları içerir:",
+      "Bu yedek şunları içerir:",
     ),
     "Backup_Description": MessageLookupByLibrary.simpleMessage(
-      "Yedekler favorileri, çalma listelerini, geçmişi, arama ayarlarını, şarkı sözü kaymalarını ve indirme kayıtlarını içerir. Last.fm anahtarlarınızı veya uygulama klasörü yolunuzu içermez. Geri yüklemeden sonra dosyalar mevcut klasörünüzde kalır. Eksik indirmeler yeni klasörleri seçilerek yeniden bulunabilir.",
+      "Yedekler favorileri, çalma listelerini, geçmişi, arama ayarlarını, şarkı sözlerinin zamanlamasını ve indirme kayıtlarını içerir. Last.fm anahtarlarınızı veya uygulama klasörü yolunuzu içermez. Geri yüklemeden sonra dosyalar mevcut klasörünüzde kalır. Eksik indirmeleri yeni klasörlerini seçerek yeniden bulabilirsiniz.",
     ),
     "Backup_Failed": MessageLookupByLibrary.simpleMessage(
       "Veriler yedeklenemedi",
@@ -250,7 +250,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Türe göre filtrele",
     ),
     "Find_Downloaded_Files": MessageLookupByLibrary.simpleMessage(
-      "İndirilen dosyalar bulunsun mu?",
+      "İndirilen dosyaları bulmak ister misiniz?",
     ),
     "Found_Downloaded_Files_Message": m3,
     "From_3_To_10_Minutes": MessageLookupByLibrary.simpleMessage("3-10 dk"),
@@ -312,10 +312,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Keşmir de Yapıldı",
     ),
     "Migrate_From_Gyawun": MessageLookupByLibrary.simpleMessage(
-      "Gyawun\'dan geçir",
+      "Gyawun\'dan içe aktar",
     ),
     "Migrate_From_Gyawun_Desc": MessageLookupByLibrary.simpleMessage(
-      "Bir Gyawun yedek dosyasından favorileri, çalma listelerini, geçmişi, ayarları ve indirme kayıtlarını içe aktarın",
+      "Bir Gyawun yedeğinden favorileri, çalma listelerini, geçmişi, ayarları ve indirme kayıtlarını içe aktarın",
     ),
     "Mini_Player": MessageLookupByLibrary.simpleMessage("Mini oynatıcı"),
     "Missing_Downloaded_Files_Message": m6,
@@ -328,7 +328,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "More_Options": MessageLookupByLibrary.simpleMessage("Diğer seçenekler"),
     "Move_From_Gyawun": MessageLookupByLibrary.simpleMessage(
-      "Gyawun\'dan taşı",
+      "Gyawun\'dan geçiş",
     ),
     "Name": MessageLookupByLibrary.simpleMessage("İsim"),
     "Next": MessageLookupByLibrary.simpleMessage("Sonraki"),
@@ -341,7 +341,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "No_Matches_In": m8,
     "No_Matches_With_Filters": m9,
     "No_Matching_Downloads": MessageLookupByLibrary.simpleMessage(
-      "Eşleşen indirilen dosya bulunamadı.",
+      "Eşleşen indirilmiş dosya bulunamadı.",
     ),
     "No_Offline_Songs": MessageLookupByLibrary.simpleMessage(
       "Çevrimdışı şarkı yok",
@@ -442,10 +442,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Restore": MessageLookupByLibrary.simpleMessage("Geri Yükle"),
     "Restore_Backup_Subtitle": MessageLookupByLibrary.simpleMessage(
-      "Music Jester veya Gyawun yedek dosyasını geri yükle",
+      "Music Jester veya Gyawun yedeğini geri yükle",
     ),
     "Restore_Confirm_Title": MessageLookupByLibrary.simpleMessage(
-      "Bu yedeği geri yüklensin mi?",
+      "Bu yedek geri yüklensin mi?",
     ),
     "Restore_Failed": MessageLookupByLibrary.simpleMessage(
       "Veriler geri yüklenemedi",

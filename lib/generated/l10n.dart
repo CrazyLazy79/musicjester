@@ -2018,10 +2018,10 @@ class S {
     );
   }
 
-  /// `The backup has:`
+  /// `This backup contains:`
   String get Backup_Contains {
     return Intl.message(
-      'The backup has:',
+      'This backup contains:',
       name: 'Backup_Contains',
       desc: '',
       args: [],
@@ -2108,20 +2108,20 @@ class S {
     );
   }
 
-  /// `Backups include favourites, playlists, history, search settings, lyrics offsets and download records. They do not include your Last.fm keys or your app folder path. After a restore, files stay in your current folder. Missing downloads can be found again by choosing their new folder.`
+  /// `Backups include favourites, playlists, history, search settings, lyrics timing and download records. They do not include your Last.fm keys or your app folder path. After a restore, files stay in your current folder. You can find missing downloads again by choosing their new folder.`
   String get Backup_Description {
     return Intl.message(
-      'Backups include favourites, playlists, history, search settings, lyrics offsets and download records. They do not include your Last.fm keys or your app folder path. After a restore, files stay in your current folder. Missing downloads can be found again by choosing their new folder.',
+      'Backups include favourites, playlists, history, search settings, lyrics timing and download records. They do not include your Last.fm keys or your app folder path. After a restore, files stay in your current folder. You can find missing downloads again by choosing their new folder.',
       name: 'Backup_Description',
       desc: '',
       args: [],
     );
   }
 
-  /// `Move from Gyawun`
+  /// `From Gyawun`
   String get Move_From_Gyawun {
     return Intl.message(
-      'Move from Gyawun',
+      'From Gyawun',
       name: 'Move_From_Gyawun',
       desc: '',
       args: [],
@@ -2138,20 +2138,20 @@ class S {
     );
   }
 
-  /// `Import favourites, playlists, history, settings and download records from a Gyawun backup file`
+  /// `Import favourites, playlists, history, settings and downloads from a Gyawun backup`
   String get Migrate_From_Gyawun_Desc {
     return Intl.message(
-      'Import favourites, playlists, history, settings and download records from a Gyawun backup file',
+      'Import favourites, playlists, history, settings and downloads from a Gyawun backup',
       name: 'Migrate_From_Gyawun_Desc',
       desc: '',
       args: [],
     );
   }
 
-  /// `Restore a Music Jester or Gyawun backup file`
+  /// `Restore a Music Jester or Gyawun backup`
   String get Restore_Backup_Subtitle {
     return Intl.message(
-      'Restore a Music Jester or Gyawun backup file',
+      'Restore a Music Jester or Gyawun backup',
       name: 'Restore_Backup_Subtitle',
       desc: '',
       args: [],

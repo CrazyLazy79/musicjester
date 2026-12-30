@@ -69,6 +69,7 @@ class MediaPlayer extends ChangeNotifier {
   Timer? _statsTimer;
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   bool _disposed = false;
+  late final Future<void> _initialized;
 
   MediaPlayer() {
     if (Platform.isAndroid) {
@@ -111,8 +112,12 @@ class MediaPlayer extends ChangeNotifier {
       (_) => unawaited(_retryAfterReconnect()),
       onError: (_) {},
     );
-    _init();
+    _initialized = _init();
   }
+
+  /// Completes when startup loading and saved queue restore are done.
+  @visibleForTesting
+  Future<void> get initialized => _initialized;
 
   StreamSubscription<T> _listen<T>(
     Stream<T> stream,
@@ -407,6 +412,7 @@ class MediaPlayer extends ChangeNotifier {
     if (latest == null) return;
     _pendingSavedPlaybacks.clear();
     final restored = await _loadSavedPlayback(latest, play: false);
+    if (_disposed) return;
     _showPlaybackMessage(
       restored
           ? 'Restored saved queue.'

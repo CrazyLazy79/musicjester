@@ -35,7 +35,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m5(count) => "Carpeta local actualizada. ${count} canciones.";
 
   static String m6(count) =>
-      "${count} pistas descargadas no están en su carpeta anterior. Elige la carpeta donde están ahora los archivos o salta este paso y descárgalas de nuevo más tarde.";
+      "${count} pistas descargadas no están en su carpeta anterior. Elige la carpeta donde están ahora los archivos o salta este paso y descárgalas más tarde.";
 
   static String m7(count) => "Archivos locales faltantes (${count})";
 
@@ -109,10 +109,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Copia de seguridad y restauración",
     ),
     "Backup_Contains": MessageLookupByLibrary.simpleMessage(
-      "La copia contiene:",
+      "Esta copia contiene:",
     ),
     "Backup_Description": MessageLookupByLibrary.simpleMessage(
-      "Las copias incluyen favoritos, listas, historial, ajustes de búsqueda, desplazamiento de letras y registros de descargas. No incluyen tus claves de Last.fm ni la ruta de tu carpeta de la aplicación. Después de restaurar, los archivos permanecen en tu carpeta actual. Las descargas faltantes se pueden encontrar de nuevo eligiendo su nueva carpeta.",
+      "Las copias de seguridad incluyen favoritos, listas, historial, ajustes de búsqueda, sincronización de letras y registros de descargas. No incluyen tus claves de Last.fm ni la ruta de tu carpeta de la aplicación. Después de restaurar, los archivos permanecen en tu carpeta actual. Puedes volver a encontrar las descargas que faltan si eliges su nueva carpeta.",
     ),
     "Backup_Failed": MessageLookupByLibrary.simpleMessage(
       "No se pudieron guardar los datos",
@@ -303,7 +303,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Link_Files": MessageLookupByLibrary.simpleMessage("Vincular archivos"),
     "Link_Matching_Files": MessageLookupByLibrary.simpleMessage(
-      "¿Vincular archivos coincidentes?",
+      "¿Vincular los archivos correspondientes?",
     ),
     "Local_Files": MessageLookupByLibrary.simpleMessage("Archivos locales"),
     "Local_Folder_Refreshed": m5,
@@ -321,7 +321,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Migrar desde Gyawun",
     ),
     "Migrate_From_Gyawun_Desc": MessageLookupByLibrary.simpleMessage(
-      "Importa favoritos, listas, historial, ajustes y registros de descargas de un archivo de copia de Gyawun",
+      "Importa favoritos, listas, historial, ajustes y registros de descargas de una copia de Gyawun",
     ),
     "Mini_Player": MessageLookupByLibrary.simpleMessage("Mini reproductor"),
     "Missing_Downloaded_Files_Message": m6,
@@ -333,9 +333,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Se quitaron las canciones faltantes de la lista.",
     ),
     "More_Options": MessageLookupByLibrary.simpleMessage("Más opciones"),
-    "Move_From_Gyawun": MessageLookupByLibrary.simpleMessage(
-      "Mover desde Gyawun",
-    ),
+    "Move_From_Gyawun": MessageLookupByLibrary.simpleMessage("Desde Gyawun"),
     "Name": MessageLookupByLibrary.simpleMessage("Nombre"),
     "Next": MessageLookupByLibrary.simpleMessage("Siguiente"),
     "Next_Up": MessageLookupByLibrary.simpleMessage("Siguiente"),
@@ -349,7 +347,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "No_Matches_In": m8,
     "No_Matches_With_Filters": m9,
     "No_Matching_Downloads": MessageLookupByLibrary.simpleMessage(
-      "No se encontraron archivos descargados que coincidan.",
+      "No se encontró ningún archivo descargado que coincida.",
     ),
     "No_Offline_Songs": MessageLookupByLibrary.simpleMessage(
       "No hay canciones sin conexión",
@@ -452,7 +450,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Restore": MessageLookupByLibrary.simpleMessage("Restaurar"),
     "Restore_Backup_Subtitle": MessageLookupByLibrary.simpleMessage(
-      "Restaurar un archivo de copia de Music Jester o Gyawun",
+      "Restaurar una copia de Music Jester o Gyawun",
     ),
     "Restore_Confirm_Title": MessageLookupByLibrary.simpleMessage(
       "¿Restaurar esta copia de seguridad?",

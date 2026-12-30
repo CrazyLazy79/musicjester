@@ -33,7 +33,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m5(count) => "مقامی فولڈر تازہ ہوا۔ ${count} گانے۔";
 
   static String m6(count) =>
-      "${count} ڈاؤن لوڈ شدہ ٹریکس اپنے پرانے فولڈر میں نہیں ہیں۔ وہ فولڈر منتخب کریں جہاں فائلیں اب ہیں، یا یہ مرحلہ چھوڑ دیں اور بعد میں دوبارہ ڈاؤن لوڈ کریں۔";
+      "${count} ڈاؤن لوڈ شدہ ٹریکس اپنے پرانے فولڈر میں نہیں ہیں۔ فائلیں اب جس فولڈر میں ہیں وہ منتخب کریں، یا یہ مرحلہ چھوڑ دیں اور بعد میں دوبارہ ڈاؤن لوڈ کریں۔";
 
   static String m7(count) => "غائب مقامی فائلیں (${count})";
 
@@ -106,10 +106,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "بیک اپ اور بحالی",
     ),
     "Backup_Contains": MessageLookupByLibrary.simpleMessage(
-      "بیک اپ میں یہ شامل ہیں:",
+      "اس بیک اپ میں یہ شامل ہیں:",
     ),
     "Backup_Description": MessageLookupByLibrary.simpleMessage(
-      "بیک اپ میں پسندیدہ، پلے لسٹس، تاریخ، تلاش کی ترتیبات، بول کے آفسیٹ اور ڈاؤن لوڈ ریکارڈ شامل ہیں۔ ان میں آپ کی Last.fm کیز یا آپ کے ایپ فولڈر کا راستہ شامل نہیں ہے۔ بحالی کے بعد، فائلیں آپ کے موجودہ فولڈر میں رہتی ہیں۔ گمشدہ ڈاؤن لوڈز ان کا نیا فولڈر منتخب کر کے دوبارہ تلاش کیے جا سکتے ہیں۔",
+      "بیک اپ میں پسندیدہ، پلے لسٹس، تاریخ، تلاش کی ترتیبات، بول کی ہم آہنگی کا وقت اور ڈاؤن لوڈ ریکارڈ شامل ہیں۔ ان میں آپ کی Last.fm کیز یا آپ کے ایپ فولڈر کا راستہ شامل نہیں ہے۔ بحالی کے بعد، فائلیں آپ کے موجودہ فولڈر میں رہتی ہیں۔ آپ گمشدہ ڈاؤن لوڈز کو ان کا نیا فولڈر منتخب کر کے دوبارہ تلاش کر سکتے ہیں۔",
     ),
     "Backup_Failed": MessageLookupByLibrary.simpleMessage(
       "ڈیٹا کا بیک اپ نہیں ہو سکا",
@@ -311,10 +311,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "کشمیر میں بنایا گیا",
     ),
     "Migrate_From_Gyawun": MessageLookupByLibrary.simpleMessage(
-      "Gyawun سے منتقلی کریں",
+      "Gyawun سے ڈیٹا لائیں",
     ),
     "Migrate_From_Gyawun_Desc": MessageLookupByLibrary.simpleMessage(
-      "Gyawun بیک اپ فائل سے پسندیدہ، پلے لسٹس، تاریخ، ترتیبات اور ڈاؤن لوڈ ریکارڈ درآمد کریں",
+      "Gyawun بیک اپ سے پسندیدہ، پلے لسٹس، تاریخ، ترتیبات اور ڈاؤن لوڈ ریکارڈ درآمد کریں",
     ),
     "Mini_Player": MessageLookupByLibrary.simpleMessage("منی پلیئر"),
     "Missing_Downloaded_Files_Message": m6,
@@ -326,9 +326,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "پلے لسٹ سے غائب گانے ہٹا دیے گئے۔",
     ),
     "More_Options": MessageLookupByLibrary.simpleMessage("مزید اختیارات"),
-    "Move_From_Gyawun": MessageLookupByLibrary.simpleMessage(
-      "Gyawun سے منتقل کریں",
-    ),
+    "Move_From_Gyawun": MessageLookupByLibrary.simpleMessage("Gyawun سے"),
     "Name": MessageLookupByLibrary.simpleMessage("نام"),
     "Next": MessageLookupByLibrary.simpleMessage("اگلا"),
     "Next_Up": MessageLookupByLibrary.simpleMessage("اگلا"),
@@ -443,7 +441,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Restore": MessageLookupByLibrary.simpleMessage("بحال کریں"),
     "Restore_Backup_Subtitle": MessageLookupByLibrary.simpleMessage(
-      "Music Jester یا Gyawun بیک اپ فائل بحال کریں",
+      "Music Jester یا Gyawun کا بیک اپ بحال کریں",
     ),
     "Restore_Confirm_Title": MessageLookupByLibrary.simpleMessage(
       "اس بیک اپ کو بحال کریں؟",

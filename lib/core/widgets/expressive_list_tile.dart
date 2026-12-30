@@ -4,6 +4,7 @@ import 'package:gyawun/core/widgets/expressive_list_group.dart';
 class ExpressiveListTile extends StatelessWidget {
   final Widget title;
   final Widget? subtitle;
+  final int subtitleMaxLines;
   final Widget? leading;
   final Widget? trailing;
   final VoidCallback? onTap;
@@ -17,6 +18,7 @@ class ExpressiveListTile extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.subtitleMaxLines = 1,
     this.leading,
     this.trailing,
     this.onTap,
@@ -115,7 +117,7 @@ class ExpressiveListTile extends StatelessWidget {
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
-                          maxLines: 1,
+                          maxLines: subtitleMaxLines,
                           overflow: TextOverflow.ellipsis,
                           child: subtitle!,
                         ),
