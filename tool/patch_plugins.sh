@@ -1,14 +1,47 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-source "$(dirname "$0")/find_pub_cache.sh"
+cd "$(dirname "$0")/.."
 
-python3 - "$PUB" <<'PY'
-import glob
+python3 - <<'PY'
+import json
+import os
 import pathlib
-import sys
+import urllib.parse
 
-pub = pathlib.Path(sys.argv[1])
+package_config = pathlib.Path(".dart_tool/package_config.json")
+
+
+def package_dir(name):
+    if not package_config.exists():
+        raise SystemExit(
+            "patch target missing: .dart_tool/package_config.json "
+            "(run flutter pub get first)"
+        )
+    data = json.loads(package_config.read_text())
+    for package in data.get("packages", []):
+        if package.get("name") != name:
+            continue
+        root = package.get("rootUri", "")
+        parsed = urllib.parse.urlparse(root)
+        if parsed.scheme == "file":
+            raw = urllib.parse.unquote(parsed.path)
+            if os.name == "nt" and len(raw) > 2 and raw[0] == "/" and raw[2] == ":":
+                raw = raw[1:]
+            path = pathlib.Path(raw)
+        else:
+            path = (package_config.parent / urllib.parse.unquote(root)).resolve()
+        if path.exists():
+            return path
+        raise SystemExit(f"patch target missing: {path}")
+    raise SystemExit(f"package not found in package_config.json: {name}")
+
+
+def package_target(name, relative):
+    path = package_dir(name) / relative
+    if not path.exists():
+        raise SystemExit(f"patch target missing: {path}")
+    return path
 
 
 def patch(path, pairs, add_kotlin_plugin=False):
@@ -41,7 +74,7 @@ def patch(path, pairs, add_kotlin_plugin=False):
 
 
 patch(
-    pub / "hosted/pub.dev/file_picker-11.0.3/android/build.gradle",
+    package_target("file_picker", "android/build.gradle"),
     [
         ("kotlin_version = '1.8.22'", "kotlin_version = '2.2.20'"),
         ("com.android.tools.build:gradle:8.5.1", "com.android.tools.build:gradle:9.1.1"),
@@ -57,7 +90,7 @@ patch(
 )
 
 patch(
-    pub / "hosted/pub.dev/audio_session-0.2.4/android/build.gradle.kts",
+    package_target("audio_session", "android/build.gradle.kts"),
     [
         ('val agpVersion = "9.0.1"', 'val agpVersion = "9.1.1"'),
         (
@@ -68,7 +101,7 @@ patch(
 )
 
 patch(
-    pub / "hosted/pub.dev/audiotags-1.4.5/android/build.gradle",
+    package_target("audiotags", "android/build.gradle"),
     [
         ("ext.kotlin_version = '1.6.10'", "ext.kotlin_version = '2.2.20'"),
         ("com.android.tools.build:gradle:7.1.2", "com.android.tools.build:gradle:9.1.1"),
@@ -80,52 +113,41 @@ patch(
     ],
 )
 
-def glob_targets(pattern):
-    paths = sorted(glob.glob(str(pub / pattern)))
-    if not paths:
-        raise SystemExit(f"patch target missing: {pub / pattern}")
-    return paths
-
-
-for path in glob_targets("git/receive_sharing_intent-*/android/build.gradle"):
-    patch(
-        path,
-        [
-            ("ext.kotlin_version = '1.9.22'", "ext.kotlin_version = '2.2.20'"),
-            ("com.android.tools.build:gradle:7.3.1", "com.android.tools.build:gradle:9.1.1"),
-            ("compileSdk 34", "compileSdk 36"),
-            ("minSdkVersion 19", "minSdkVersion 24"),
-            (
-                "    kotlinOptions {\n        jvmTarget = '1.8' // Or JavaVersion.VERSION_1_8\n    }",
-                "    compileOptions {\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }\n    kotlinOptions {\n        jvmTarget = '17'\n    }",
-            ),
-        ],
-    )
+patch(
+    package_target("receive_sharing_intent", "android/build.gradle"),
+    [
+        ("ext.kotlin_version = '1.9.22'", "ext.kotlin_version = '2.2.20'"),
+        ("com.android.tools.build:gradle:7.3.1", "com.android.tools.build:gradle:9.1.1"),
+        ("compileSdk 34", "compileSdk 36"),
+        ("minSdkVersion 19", "minSdkVersion 24"),
+        (
+            "    kotlinOptions {\n        jvmTarget = '1.8' // Or JavaVersion.VERSION_1_8\n    }",
+            "    compileOptions {\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }\n    kotlinOptions {\n        jvmTarget = '17'\n    }",
+        ),
+    ],
+)
 
 patch(
-    pub / "hosted/pub.dev/dynamic_color-1.9.0/android/build.gradle.kts",
+    package_target("dynamic_color", "android/build.gradle.kts"),
     [("com.android.tools.build:gradle:8.13.1", "com.android.tools.build:gradle:9.1.1")],
     add_kotlin_plugin=True,
 )
 
 # The local YouTube stream server can take longer than 5 seconds to resolve
 # the first request. Give mpv more time before it gives up.
-for path in glob_targets(
-    "hosted/pub.dev/media_kit-*/lib/src/player/native/player/real.dart"
-):
-    patch(path, [("'network-timeout': '5'", "'network-timeout': '30'")])
+patch(
+    package_target("media_kit", "lib/src/player/native/player/real.dart"),
+    [("'network-timeout': '5'", "'network-timeout': '30'")],
+)
 
 # just_audio_media_kit adds each queue item and moves it with an index that is
 # one past the end. mpv rejects every move and fills the log with errors. Add
 # all new items first, then move them only when inserting before the end.
-for path in glob_targets(
-    "hosted/pub.dev/just_audio_media_kit-*/lib/mediakit_player.dart"
-):
-    patch(
-        path,
-        [
-            (
-                """    // _logger.fine('concatenatingInsertAll(${request.toMap()})');
+patch(
+    package_target("just_audio_media_kit", "lib/mediakit_player.dart"),
+    [
+        (
+            """    // _logger.fine('concatenatingInsertAll(${request.toMap()})');
     for (final source in request.children) {
       await _player.add(_convertAudioSourceIntoMediaKit(source));
 
@@ -139,7 +161,7 @@ for path in glob_targets(
     }
 
     return ConcatenatingInsertAllResponse();""",
-                """    // _logger.fine('concatenatingInsertAll(${request.toMap()})');
+            """    // _logger.fine('concatenatingInsertAll(${request.toMap()})');
     final startLength = _player.state.playlist.medias.length;
     for (final source in request.children) {
       await _player.add(_convertAudioSourceIntoMediaKit(source));
@@ -153,7 +175,7 @@ for path in glob_targets(
     }
 
     return ConcatenatingInsertAllResponse();""",
-            )
-        ],
-    )
+        )
+    ],
+)
 PY

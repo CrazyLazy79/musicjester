@@ -23,6 +23,7 @@ class _FakeYTMusic extends YTMusic {
   );
 
   int searchCalls = 0;
+  String? lastQuery;
 
   @override
   Future<Map<String, dynamic>> browse({
@@ -48,6 +49,7 @@ class _FakeYTMusic extends YTMusic {
     Map<String, dynamic>? endpoint,
   }) async {
     searchCalls++;
+    lastQuery = query;
     expect(filter, 'songs');
     return {
       'sections': [
@@ -158,6 +160,7 @@ void main() {
     expect(state.sections.first['contents'], hasLength(2));
     expect(state.sections.last['title'], 'Home mix');
     expect(ytmusic.searchCalls, 1);
+    expect(ytmusic.lastQuery, 'Top songs in India');
   });
 
   test('AMOLED black keeps preset card colors', () {

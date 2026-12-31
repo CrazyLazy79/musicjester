@@ -145,14 +145,22 @@ class RemoteMusicService extends ChangeNotifier {
     if (h == 'localhost' || h.endsWith('.localhost') || h.endsWith('.local')) {
       return true;
     }
-    if (h == '::1' ||
-        h.startsWith('fe80:') ||
-        h.startsWith('fc') ||
-        h.startsWith('fd')) {
-      return true;
+    if (h.contains(':')) {
+      if (h == '::1') return true;
+      // Only IPv6 unique local (fc00::/7) and link-local (fe80::/10).
+      final address = InternetAddress.tryParse(h.split('%').first);
+      if (address == null || address.type != InternetAddressType.IPv6) {
+        return false;
+      }
+      final bytes = address.rawAddress;
+      if (bytes.length != 16) return false;
+      final first = bytes[0];
+      final second = bytes[1];
+      if ((first & 0xfe) == 0xfc) return true;
+      return first == 0xfe && (second & 0xc0) == 0x80;
     }
     // A single label name such as "navidrome" is usually a LAN machine.
-    if (!h.contains('.') && !h.contains(':')) return true;
+    if (!h.contains('.')) return true;
     final parts = h.split('.');
     if (parts.length != 4) return false;
     final numbers = <int>[];
@@ -166,6 +174,60 @@ class RemoteMusicService extends ChangeNotifier {
     if (numbers[0] == 172 && numbers[1] >= 16 && numbers[1] <= 31) return true;
     if (numbers[0] == 169 && numbers[1] == 254) return true;
     return false;
+  }
+
+  /// Adds the current login to cover URLs from a saved queue song.
+  /// Saved songs carry no login values and no stream URL.
+  Map<String, dynamic> hydrateRemoteSong(Map<String, dynamic> song) {
+    final copy = Map<String, dynamic>.from(song);
+    copy.remove('streamUrl');
+    if (!isLoggedIn) return copy;
+    final thumbnails = copy['thumbnails'];
+    if (thumbnails is! List) return copy;
+    copy['thumbnails'] = thumbnails.map((thumbnail) {
+      if (thumbnail is! Map) return thumbnail;
+      final item = Map<String, dynamic>.from(thumbnail);
+      final rawUrl = item['url'];
+      if (rawUrl is String && rawUrl.isNotEmpty) {
+        item['url'] = _remoteImageUrlWithAuth(rawUrl);
+      }
+      return item;
+    }).toList();
+    return copy;
+  }
+
+  /// Adds the current login to a cover URL when it points to this server.
+  /// Saved queue cover URLs lost their login values before they were saved.
+  String _remoteImageUrlWithAuth(String rawUrl) {
+    final uri = Uri.tryParse(rawUrl);
+    final serverUrl = _serverUrl;
+    if (uri == null || serverUrl == null) return rawUrl;
+    final server = Uri.tryParse(serverUrl);
+    if (server == null ||
+        uri.scheme != server.scheme ||
+        uri.host != server.host ||
+        uri.port != server.port) {
+      return rawUrl;
+    }
+    switch (_kind!) {
+      case RemoteServerKind.subsonic:
+        if (!uri.path.endsWith('/getCoverArt.view')) return rawUrl;
+        final params = <String, String>{
+          for (final entry in uri.queryParameters.entries)
+            if (!const {'u', 't', 's'}.contains(entry.key))
+              entry.key: entry.value,
+          ..._subsonicAuthParams(),
+        };
+        return _subsonicUri(serverUrl, 'getCoverArt.view', params).toString();
+      case RemoteServerKind.jellyfin:
+        if (!uri.path.contains('/Images/')) return rawUrl;
+        final params = <String, String>{
+          for (final entry in uri.queryParameters.entries)
+            if (entry.key != 'api_key') entry.key: entry.value,
+          'api_key': _token ?? '',
+        };
+        return uri.replace(queryParameters: params).toString();
+    }
   }
 
   /// Reads the saved login. Returns true when an old plain-text token was
@@ -685,6 +747,8 @@ class RemoteMusicService extends ChangeNotifier {
   }
 
   /// Turns a server track into a song map for the player.
+  /// The map has no stream URL. The player builds the stream URL from the
+  /// remote ID at play time, so a saved queue holds no login values.
   Map<String, dynamic> trackToSong(RemoteTrack track) {
     final details = <String>[
       if (track.artist.isNotEmpty) track.artist,
@@ -695,7 +759,6 @@ class RemoteMusicService extends ChangeNotifier {
       'videoId': 'remote:${_kind?.name ?? 'server'}:${track.id}',
       'remote': true,
       'remoteId': track.id,
-      'streamUrl': streamUrlForTrack(track.id),
       'title': track.title,
       if (track.artist.isNotEmpty) 'artist': track.artist,
       if (track.albumName.isNotEmpty) 'albumName': track.albumName,
@@ -1050,5 +1113,4 @@ class RemoteMusicService extends ChangeNotifier {
       );
     }
   }
-
 }

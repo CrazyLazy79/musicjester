@@ -28,15 +28,9 @@ Map<String, dynamic> release(
     if (deb != null)
       {'name': deb, 'browser_download_url': 'https://example.com/$deb'},
     if (flatpak != null)
-      {
-        'name': flatpak,
-        'browser_download_url': 'https://example.com/$flatpak',
-      },
+      {'name': flatpak, 'browser_download_url': 'https://example.com/$flatpak'},
     if (windows != null)
-      {
-        'name': windows,
-        'browser_download_url': 'https://example.com/$windows',
-      },
+      {'name': windows, 'browser_download_url': 'https://example.com/$windows'},
     if (windowsSetup != null)
       {
         'name': windowsSetup,
@@ -76,17 +70,35 @@ Future<BuildContext> pumpTestApp(WidgetTester tester) async {
 void main() {
   group('compareAppVersions', () {
     test('compares base versions', () {
-      expect(UpdateService.compareAppVersions('2.0.19-jester1', '2.0.18-jester9'), greaterThan(0));
-      expect(UpdateService.compareAppVersions('2.0.18-jester5', '2.0.18-jester5'), 0);
+      expect(
+        UpdateService.compareAppVersions('2.0.19-jester1', '2.0.18-jester9'),
+        greaterThan(0),
+      );
+      expect(
+        UpdateService.compareAppVersions('2.0.18-jester5', '2.0.18-jester5'),
+        0,
+      );
     });
 
     test('compares jester numbers as numbers', () {
-      expect(UpdateService.compareAppVersions('2.0.18-jester10', '2.0.18-jester5'), greaterThan(0));
-      expect(UpdateService.compareAppVersions('v2.0.18-jester4', '2.0.18-jester5'), lessThan(0));
+      expect(
+        UpdateService.compareAppVersions('2.0.18-jester10', '2.0.18-jester5'),
+        greaterThan(0),
+      );
+      expect(
+        UpdateService.compareAppVersions('v2.0.18-jester4', '2.0.18-jester5'),
+        lessThan(0),
+      );
     });
 
     test('build suffix does not change order', () {
-      expect(UpdateService.compareAppVersions('2.0.18-jester5+2224', '2.0.18-jester5+2223'), 0);
+      expect(
+        UpdateService.compareAppVersions(
+          '2.0.18-jester5+2224',
+          '2.0.18-jester5+2223',
+        ),
+        0,
+      );
     });
   });
 
@@ -94,7 +106,11 @@ void main() {
     test('returns newer release with platform file link', () {
       final body = jsonEncode([
         release('v2.0.18-jester4'),
-        release('v2.0.18-jester5', apk: 'music-jester.apk', deb: 'music-jester.deb'),
+        release(
+          'v2.0.18-jester5',
+          apk: 'music-jester.apk',
+          deb: 'music-jester.deb',
+        ),
       ]);
       final android = UpdateService.parseUpdateRelease(
         body,
@@ -341,7 +357,8 @@ void main() {
       name: 'Music Jester 2.0.18-jester11',
       body: 'Release notes',
       publishedAt: '2026-12-31T00:00:00Z',
-      downloadUrl: 'https://example.com/music-jester-v2.0.18-jester11-windows-x64-setup.exe',
+      downloadUrl:
+          'https://example.com/music-jester-v2.0.18-jester11-windows-x64-setup.exe',
     );
     await tester.pumpWidget(
       MaterialApp(
@@ -364,7 +381,10 @@ void main() {
 
     expect(find.text('Update Available'), findsOneWidget);
     expect(find.text('Version 2.0.18-jester11'), findsOneWidget);
-    expect(find.textContaining('Release notes', findRichText: true), findsOneWidget);
+    expect(
+      find.textContaining('Release notes', findRichText: true),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();
@@ -443,4 +463,77 @@ void main() {
     );
     await check;
   });
+
+  testWidgets(
+    'manualCheck keeps the page when the loading dialog closes early',
+    (tester) async {
+      final service = UpdateService(
+        client: MockClient((_) async {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          return http.Response(
+            jsonEncode([
+              release(
+                'v2.0.18-jester11',
+                apk: 'music-jester-v2.0.18-jester11-arm64-v8a.apk',
+              ),
+            ]),
+            200,
+          );
+        }),
+        currentVersion: () async => '2.0.18-jester10',
+        android: true,
+        linux: false,
+      );
+      late BuildContext pageContext;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => Scaffold(
+                        body: Builder(
+                          builder: (innerContext) {
+                            pageContext = innerContext;
+                            return TextButton(
+                              onPressed: () =>
+                                  service.manualCheck(innerContext),
+                              child: const Text('Check updates'),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Open about'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open about'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Check updates'));
+      await tester.pump();
+      expect(find.text('Checking for updates…'), findsOneWidget);
+
+      // The system back button closes the loading dialog before the check ends.
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.text('Checking for updates…'), findsNothing);
+      expect(find.text('Check updates'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.pumpAndSettle();
+      expect(find.text('Check updates'), findsOneWidget);
+      expect(pageContext.mounted, true);
+      expect(find.text('Update Available'), findsOneWidget);
+      await tester.tap(find.text('Later'));
+      await tester.pumpAndSettle();
+      expect(pageContext.mounted, true);
+    },
+  );
 }

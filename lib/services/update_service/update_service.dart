@@ -72,8 +72,9 @@ class UpdateService {
     return leftTag.number.compareTo(rightTag.number);
   }
 
-  static ({List<int> numbers, ({String name, int number})? tag})?
-  _parseVersion(String value) {
+  static ({List<int> numbers, ({String name, int number})? tag})? _parseVersion(
+    String value,
+  ) {
     final match = RegExp(
       r'^v?(\d+)\.(\d+)\.(\d+)(?:-([A-Za-z]+)(\d+))?(?:\+.*)?$',
     ).firstMatch(value.trim());
@@ -86,7 +87,10 @@ class UpdateService {
       ],
       tag: match.group(4) == null
           ? null
-          : (name: match.group(4)!.toLowerCase(), number: int.parse(match.group(5)!)),
+          : (
+              name: match.group(4)!.toLowerCase(),
+              number: int.parse(match.group(5)!),
+            ),
     );
   }
 
@@ -108,8 +112,7 @@ class UpdateService {
       if (entry is! Map || entry['draft'] == true) continue;
       final tag = entry['tag_name']?.toString() ?? '';
       if (_parseVersion(tag) == null) continue;
-      if (latestVersion == null ||
-          compareAppVersions(tag, latestVersion) > 0) {
+      if (latestVersion == null || compareAppVersions(tag, latestVersion) > 0) {
         latest = entry;
         latestVersion = tag;
       }
@@ -204,15 +207,26 @@ class UpdateService {
 
   /// Check started from Settings > About.
   Future<void> manualCheck(BuildContext context) async {
-    showDialog<void>(
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final loadingRoute = DialogRoute<void>(
       context: context,
       barrierDismissible: false,
+      barrierColor: Colors.black54,
+      useSafeArea: true,
       builder: (_) => const UpdateCheckingDialog(),
     );
+    navigator.push(loadingRoute);
+    // Close only this loading dialog. A back press can close it early.
+    void closeLoading() {
+      if (loadingRoute.isActive && loadingRoute.isCurrent) {
+        navigator.pop();
+      }
+    }
+
     try {
       final update = await checkForUpdate();
+      closeLoading();
       if (!context.mounted) return;
-      Navigator.of(context, rootNavigator: true).pop();
       if (update != null) {
         await showDialog<void>(
           context: context,
@@ -224,8 +238,8 @@ class UpdateService {
         );
       }
     } catch (_) {
+      closeLoading();
       if (!context.mounted) return;
-      Navigator.of(context, rootNavigator: true).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Could not check for updates. Check your connection.'),
@@ -233,5 +247,4 @@ class UpdateService {
       );
     }
   }
-
 }

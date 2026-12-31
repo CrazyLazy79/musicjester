@@ -41,6 +41,7 @@ import 'services/radio_service.dart';
 import 'services/remote_music_service.dart';
 import 'services/settings_manager.dart';
 import 'services/yt_audio_stream.dart';
+import 'services/ytmusic_config.dart';
 import 'utils/router.dart';
 
 void main() async {
@@ -162,7 +163,7 @@ void main() async {
   GetIt.I.registerSingleton<LastFmService>(await LastFmService.create());
 
   final ytConfig = await getYtConfig(settingsManager);
-  YTMusic ytMusic = YTMusic(config: ytConfig!);
+  YTMusic ytMusic = YTMusic(config: ytConfig);
   GetIt.I.registerSingleton<YTMusic>(ytMusic);
 
   final GlobalKey<NavigatorState> panelKey = GlobalKey<NavigatorState>();
@@ -279,32 +280,46 @@ Future<void> initialiseHive() async {
   await Hive.initFlutter(applicationDataDirectoryPath);
 }
 
-Future<YTConfig?>? getYtConfig(SettingsManager settingsManager) async {
+Future<YTConfig> getYtConfig(SettingsManager settingsManager) async {
+  final language = settingsManager.language['value'] ?? 'en';
+  final location = settingsManager.location['value'] ?? 'US';
   final visitorId = settingsManager.visitorId;
   final apiKey = settingsManager.apiKey;
   final clientName = settingsManager.clientName;
   final clientVersion = settingsManager.clientVersion;
-  if (visitorId == null ||
-      apiKey == null ||
-      clientName == null ||
-      clientVersion == null) {
-    final config = await YTClient.getConfig();
-    settingsManager.visitorId = visitorId ?? config?.visitorData;
-    settingsManager.apiKey = apiKey ?? config?.apiKey;
-    settingsManager.clientName = clientName ?? config?.clientName;
-    settingsManager.clientVersion = clientVersion ?? config?.clientVersion;
-    return config?.copyWith(
-      language: settingsManager.language['value'],
-      location: settingsManager.location['value'],
-    );
-  } else {
-    return YTConfig(
-      visitorData: visitorId,
-      language: settingsManager.language['value']!,
-      location: settingsManager.location['value']!,
-      apiKey: apiKey,
-      clientName: clientName,
-      clientVersion: clientVersion,
-    );
+  String? nonEmpty(String? first, String? second) =>
+      first != null && first.isNotEmpty ? first : second;
+  YTConfig? config;
+  final hasStored = [
+    visitorId,
+    apiKey,
+    clientName,
+    clientVersion,
+  ].every((value) => value != null && value.isNotEmpty);
+  if (!hasStored) {
+    try {
+      config = await YTClient.getConfig();
+    } catch (_) {
+      config = null;
+    }
+    if (config != null) {
+      settingsManager.visitorId = nonEmpty(visitorId, config.visitorData);
+      settingsManager.apiKey = nonEmpty(apiKey, config.apiKey);
+      settingsManager.clientName = nonEmpty(clientName, config.clientName);
+      settingsManager.clientVersion = nonEmpty(
+        clientVersion,
+        config.clientVersion,
+      );
+    }
   }
+  // A first start without network has no client values yet. The app still
+  // opens, and Home loads the values when the network returns.
+  return buildYTConfig(
+    language: language,
+    location: location,
+    visitorData: nonEmpty(visitorId, config?.visitorData),
+    apiKey: nonEmpty(apiKey, config?.apiKey),
+    clientName: nonEmpty(clientName, config?.clientName),
+    clientVersion: nonEmpty(clientVersion, config?.clientVersion),
+  );
 }

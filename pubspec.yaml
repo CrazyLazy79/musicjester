@@ -1,7 +1,7 @@
 name: gyawun
 description: "Music Jester, a fork of Gyawun Music."
 publish_to: 'none'
-version: 2.0.18-jester10+2229
+version: 2.0.18-jester11+2230
 
 environment:
   sdk: '>=3.10.0 <4.0.0'

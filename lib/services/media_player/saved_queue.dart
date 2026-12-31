@@ -39,7 +39,7 @@ mixin _MediaPlayerSavedQueue on _MediaPlayerBase {
     }
     _lastSavedAt = now;
     final saved = SavedPlayback(
-      songs: songs,
+      songs: songs.map(songForStorage).toList(),
       index: index,
       positionMs: positionMs ?? _player.position.inMilliseconds,
     );

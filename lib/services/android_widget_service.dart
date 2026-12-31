@@ -12,6 +12,31 @@ class AndroidWidgetService {
     if (!Platform.isAndroid || _attached) return;
     _attached = true;
 
+    _channel.setMethodCallHandler((call) async {
+      if (call.method != 'control') return null;
+      final audioPlayer = player.player;
+      try {
+        switch (call.arguments) {
+          case 'toggle':
+            if (audioPlayer.playing) {
+              await audioPlayer.pause();
+            } else {
+              await audioPlayer.play();
+            }
+            break;
+          case 'previous':
+            await audioPlayer.seekToPrevious();
+            break;
+          case 'next':
+            if (audioPlayer.hasNext) await audioPlayer.seekToNext();
+            break;
+        }
+      } catch (_) {
+        // The player may be closing when a widget tap arrives.
+      }
+      return null;
+    });
+
     void sync() {
       final song = player.currentSongNotifier.value;
       final playing = player.buttonState.value == ButtonState.playing;

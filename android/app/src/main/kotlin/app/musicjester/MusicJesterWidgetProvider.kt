@@ -6,14 +6,21 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.media.AudioManager
-import android.view.KeyEvent
 import android.widget.RemoteViews
+import io.flutter.plugin.common.MethodChannel
 
 private fun openAppIntent(context: Context): Intent =
     Intent(context, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }
+
+private fun openApp(context: Context) {
+    try {
+        context.startActivity(openAppIntent(context))
+    } catch (_: Exception) {
+        // Android can block activity starts from the background.
+    }
+}
 
 private fun buildViews(context: Context): RemoteViews {
     val views = RemoteViews(context.packageName, R.layout.widget_music_jester)
@@ -21,9 +28,9 @@ private fun buildViews(context: Context): RemoteViews {
         MusicJesterWidgetProvider.WIDGET_PREFS,
         Context.MODE_PRIVATE
     )
-    // After the app process ends, old song text is stale and media keys have
-    // no session. Show the default text and use the app-open fallback.
-    val connected = MainActivity.isReady
+    // After the app process ends, old song text is stale and there is no
+    // live channel for the controls. Show the default text and open the app.
+    val connected = MainActivity.isReady && MainActivity.engine != null
     val title = if (connected) {
         prefs.getString(MusicJesterWidgetProvider.PREF_TITLE, null)
     } else null
@@ -57,7 +64,7 @@ private fun buildViews(context: Context): RemoteViews {
     // Without a live engine, open the app directly. This works even when
     // Android blocks an activity start from a broadcast receiver.
     val controlIntent = { requestCode: Int, action: String ->
-        if (connected) mediaButtonIntent(context, requestCode, action)
+        if (connected) widgetControlIntent(context, requestCode, action)
         else openPendingIntent
     }
     views.setOnClickPendingIntent(
@@ -75,7 +82,7 @@ private fun buildViews(context: Context): RemoteViews {
     return views
 }
 
-private fun mediaButtonIntent(
+private fun widgetControlIntent(
     context: Context,
     requestCode: Int,
     action: String
@@ -104,27 +111,29 @@ class MusicJesterWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        val keyCode = when (intent.action) {
-            ACTION_TOGGLE -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
-            ACTION_PREVIOUS -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
-            ACTION_NEXT -> KeyEvent.KEYCODE_MEDIA_NEXT
-            else -> null
-        } ?: return
-
-        if (!MainActivity.isReady) {
-            resetAndUpdate(context)
-            context.startActivity(openAppIntent(context))
-            return
+        val command = when (intent.action) {
+            ACTION_TOGGLE -> "toggle"
+            ACTION_PREVIOUS -> "previous"
+            ACTION_NEXT -> "next"
+            else -> return
         }
 
-        val audioManager =
-            context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        audioManager.dispatchMediaKeyEvent(
-            KeyEvent(KeyEvent.ACTION_DOWN, keyCode)
-        )
-        audioManager.dispatchMediaKeyEvent(
-            KeyEvent(KeyEvent.ACTION_UP, keyCode)
-        )
+        val liveEngine = MainActivity.engine
+        if (!MainActivity.isReady || liveEngine == null) {
+            resetAndUpdate(context)
+            openApp(context)
+            return
+        }
+        // Send the control to this app's player only. No global media keys.
+        try {
+            MethodChannel(
+                liveEngine.dartExecutor.binaryMessenger,
+                WIDGET_CHANNEL
+            ).invokeMethod("control", command)
+        } catch (_: Exception) {
+            resetAndUpdate(context)
+            openApp(context)
+        }
     }
 
     companion object {

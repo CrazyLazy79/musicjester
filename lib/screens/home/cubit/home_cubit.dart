@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloc/bloc.dart';
 import 'package:gyawun/services/settings_manager.dart';
+import 'package:gyawun/services/ytmusic_config.dart';
 import 'package:meta/meta.dart';
 import 'package:yt_music/ytmusic.dart';
 
@@ -11,6 +12,7 @@ class HomeCubit extends Cubit<HomeState> {
   final YTMusic _ytMusic;
   final SettingsManager? _settings;
   String? _feedKey;
+  int _loadId = 0;
 
   HomeCubit(this._ytMusic, {SettingsManager? settings})
     : _settings = settings,
@@ -51,7 +53,7 @@ class HomeCubit extends Cubit<HomeState> {
     if (countryName.isEmpty) return null;
     try {
       final result = await _ytMusic.search(
-        'Popular $countryName music',
+        'Top songs in $countryName',
         filter: 'songs',
         limit: 10,
       );
@@ -81,11 +83,32 @@ class HomeCubit extends Cubit<HomeState> {
     }
   }
 
+  Future<void> _refreshConfigIfMissing() async {
+    if (hasCompleteYTMusicConfig(_ytMusic.config)) return;
+    final settings = _settings;
+    final language = settings?.language['value'] ?? _ytMusic.config.language;
+    final location = settings?.location['value'] ?? _ytMusic.config.location;
+    final config = await refreshMissingYTMusicConfig(
+      _ytMusic,
+      language: language,
+      location: location,
+    );
+    if (config == null) return;
+    settings?.visitorId = config.visitorData;
+    settings?.apiKey = config.apiKey;
+    settings?.clientName = config.clientName;
+    settings?.clientVersion = config.clientVersion;
+  }
+
   Future<void> _load({bool showLoading = false}) async {
+    final loadId = ++_loadId;
     if (showLoading) emit(const HomeLoading());
     try {
+      await _refreshConfigIfMissing();
+      if (isClosed || loadId != _loadId) return;
       final feed = await _ytMusic.browse();
       final sections = await _sectionsForFeed(feed['sections']);
+      if (isClosed || loadId != _loadId) return;
       if (sections == null) {
         emit(const HomeError());
         return;
@@ -99,6 +122,7 @@ class HomeCubit extends Cubit<HomeState> {
         ),
       );
     } catch (_) {
+      if (isClosed || loadId != _loadId) return;
       emit(const HomeError());
     }
   }
@@ -111,11 +135,13 @@ class HomeCubit extends Cubit<HomeState> {
     final current = state;
     if (current is! HomeSuccess) return;
     if (current.loadingMore || current.continuation == null) return;
+    final loadId = _loadId;
     emit(current.copyWith(loadingMore: true));
     try {
       final feed = await _ytMusic.browseContinuation(
         additionalParams: current.continuation!,
       );
+      if (isClosed || loadId != _loadId) return;
       emit(
         HomeSuccess(
           chips: current.chips,
@@ -125,6 +151,7 @@ class HomeCubit extends Cubit<HomeState> {
         ),
       );
     } catch (_) {
+      if (isClosed || loadId != _loadId) return;
       emit(current.copyWith(loadingMore: false));
     }
   }

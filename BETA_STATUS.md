@@ -1,12 +1,18 @@
 # Music Jester beta status
 
 Updated: 31 December 2026
-Latest build: `v2.0.18-jester10`
+Latest build: `v2.0.18-jester11`
 
 Music Jester is in beta. Some features may not work or may change. Keep a backup of your data.
 
 ## Fixed
 
+- **Security and privacy (in `v2.0.18-jester11`):** saved queues no longer keep server stream URLs or login values for Subsonic and Jellyfin. The player builds the stream URL from the remote ID at play time and adds the cover login when it loads the queue. Old saved queues are cleaned on load, and the old login bytes are removed from the saved queue file. Free online music tracks keep their public stream URL and still play and restore. Android backup is off, and backup rules exclude all app data. Backups leave out the YouTube visitor ID and API key.
+- **Offline first start (in `v2.0.18-jester11`):** the app opens without network on a first start. Home shows its normal error and loads the YouTube client values when the network returns. Tests pass. Needs a real phone test.
+- **Server address check (in `v2.0.18-jester11`):** plain `http://` is accepted only for real local IPv6 ranges (`fc00::/7`, `fe80::/10`) and private IPv4 or local names. Names such as `fcbank.com` are no longer treated as local. Tests pass.
+- **Home and update checks (in `v2.0.18-jester11`):** a late Home response or continuation no longer replaces a newer Home load. The update loading dialog closes only itself, so a back press cannot close the Settings page. Tests pass.
+- **Home widget and releases (in `v2.0.18-jester11`):** widget buttons send controls to the Music Jester player over an app-only channel, not global media keys. The widget and boot receivers are not exported. The release job now waits for the quality check. The Windows build checks the audiotags DLL archive hash, and the plugin patch script finds installed plugin versions. Needs a real phone test for the widget. The Windows installer is still unsigned (see Pending).
+- **Country search (in `v2.0.18-jester11`):** the country section now searches `Top songs in <country>`. A live check on 31 December 2026 returned 30 song results for United States, India and Nigeria.
 - **MPV queue errors (Linux):** big queues no longer fill the log with `playlist-move` errors. The app adds all queue songs first, then moves them only when needed. Tested with a 126-song queue: 0 errors.
 - **Update check:** Settings > About > Check for updates compares the app version with the latest GitHub release. It shows the right file for your platform (`.apk` for Android, `.deb` or `.flatpak` for Linux, `.exe` installer for Windows, with the portable `.zip` as a fallback for releases that have no installer).
 - **Check for problems:** Settings > About > Check for problems tests four things: network, stream server, storage and settings write. Each line shows PASS or FAIL. The Copy button copies the results to share in a bug report.
@@ -50,8 +56,8 @@ Music Jester is in beta. Some features may not work or may change. Keep a backup
 - **Android Auto offline search on a real phone and car:** connect a real phone to a car screen or the Android Auto desktop head unit. Turn off the phone network, search in Android Auto, and check that downloaded songs show and play.
 - **Real phone screenshots:** `fastlane/.../phoneScreenshots/` is empty until Music Jester screenshots come from a real phone. A short note in that folder explains this.
 - **Jamendo API key:** the source is in `main`, but each user needs a free Jamendo client ID. A real search with a key is not tested yet.
-- **Windows check:** the `v2.0.18-jester10` Windows installer and ZIP come from CI. Test them on a real Windows PC. Check the installer shortcuts, the uninstall entry, media keys, mini mode and that the app starts.
-- **Phone check of the new build:** `v2.0.18-jester10` needs a test on a real phone to confirm faster song start, Share logs, offline downloads, saved lyrics, Android Auto and saved queue restore. The APK is package `app.musicjester`, version `2.0.18-jester10` (`2229`), arm64.
+- **Windows check:** the `v2.0.18-jester11` Windows installer and ZIP come from CI. Test them on a real Windows PC. Check the installer shortcuts, the uninstall entry, media keys, mini mode and that the app starts.
+- **Phone check of the new build:** `v2.0.18-jester11` needs a test on a real phone to confirm faster song start, Share logs, offline downloads, saved lyrics, Android Auto, saved queue restore, remote server playback after the login change, and the Home widget buttons. The APK is package `app.musicjester`, version `2.0.18-jester11` (`2230`), arm64.
 - **Windows installer signing:** the installer is unsigned, so SmartScreen may show a warning. Signing is not set up yet. The optional CI step and signing options are in [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md`. SignPath Foundation is free for open-source projects and is the first option to try.
 
 ## How to send feedback

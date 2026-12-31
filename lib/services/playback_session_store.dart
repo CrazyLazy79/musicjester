@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:hive_flutter/hive_flutter.dart';
 
 import 'app_logger.dart';
@@ -12,16 +14,31 @@ class PlaybackSessionStore {
     try {
       final box = _box ??= await Hive.openBox('PLAYBACK_STATE');
       final sessions = <SavedPlayback>[];
+      var needsCleanup = box.containsKey('session');
       final rawSessions = box.get('sessions');
       if (rawSessions is List) {
         for (final raw in rawSessions) {
           final saved = SavedPlayback.fromMap(raw);
-          if (saved != null) sessions.add(saved);
+          if (saved == null) continue;
+          sessions.add(saved);
+          if (raw is Map && jsonEncode(saved.toMap()) != jsonEncode(raw)) {
+            needsCleanup = true;
+          }
         }
       }
       if (sessions.isEmpty) {
-        final old = SavedPlayback.fromMap(box.get('session'));
+        final rawOld = box.get('session');
+        final old = SavedPlayback.fromMap(rawOld);
         if (old != null) sessions.add(old);
+      }
+      if (needsCleanup) {
+        // Remove old logins and stream URLs from the box and its file.
+        await box.delete('session');
+        await box.put(
+          'sessions',
+          sessions.map((session) => session.toMap()).toList(),
+        );
+        await box.compact();
       }
       return sessions;
     } catch (e, s) {

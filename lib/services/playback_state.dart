@@ -31,7 +31,7 @@ class SavedPlayback {
   }
 
   Map<String, dynamic> toMap() => {
-    'songs': songs,
+    'songs': songs.map(songForStorage).toList(),
     'index': index,
     'positionMs': positionMs,
   };
@@ -48,7 +48,7 @@ class SavedPlayback {
       final title = song['title'];
       if (videoId is! String || videoId.isEmpty) return null;
       if (title is! String || title.isEmpty) return null;
-      songs.add(song);
+      songs.add(songForStorage(song));
     }
     final rawIndex = raw['index'];
     final index = rawIndex is num ? rawIndex.toInt() : 0;
@@ -80,6 +80,47 @@ int restoredQueueIndex(List<int> originalIndices, int savedIndex) {
 bool canSavePlaybackQueue(Iterable<Map<String, dynamic>> songs) =>
     songs.isNotEmpty &&
     songs.every((song) => songSourceOf(song).savesPlaybackQueue);
+
+const Set<String> _remoteSecretQueryKeys = {
+  'u',
+  't',
+  's',
+  'api_key',
+  'apiKey',
+  'X-Emby-Token',
+};
+
+/// Removes login values from a remote URL query string.
+String stripRemoteAuthFromUrl(String url) {
+  final uri = Uri.tryParse(url);
+  if (uri == null || !uri.hasQuery) return url;
+  final query = Map<String, String>.from(uri.queryParameters);
+  final before = query.length;
+  query.removeWhere((key, _) => _remoteSecretQueryKeys.contains(key));
+  if (query.length == before) return url;
+  return uri.replace(queryParameters: query).toString();
+}
+
+/// Removes server logins and stream URLs before a song is saved to disk.
+/// The player rebuilds the stream URL and cover login when it loads the song.
+Map<String, dynamic> songForStorage(Map<String, dynamic> song) {
+  final copy = Map<String, dynamic>.from(song);
+  if (songSourceOf(copy) != SongSource.remote) return copy;
+  copy.remove('streamUrl');
+  final thumbnails = copy['thumbnails'];
+  if (thumbnails is List) {
+    copy['thumbnails'] = thumbnails.map((thumbnail) {
+      if (thumbnail is! Map) return thumbnail;
+      final item = Map<String, dynamic>.from(thumbnail);
+      final url = item['url'];
+      if (url is String && url.isNotEmpty) {
+        item['url'] = stripRemoteAuthFromUrl(url);
+      }
+      return item;
+    }).toList();
+  }
+  return copy;
+}
 
 /// History is not added when a saved queue is restored on app launch.
 bool shouldAddPlaybackHistory(

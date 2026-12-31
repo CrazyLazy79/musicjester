@@ -3,12 +3,14 @@ enum SongSource {
   youtube,
   radio,
   local,
-  remote;
+  remote,
+  online;
 
   bool get isYoutube => this == SongSource.youtube;
   bool get isRadio => this == SongSource.radio;
   bool get isLocal => this == SongSource.local;
   bool get isRemote => this == SongSource.remote;
+  bool get isOnline => this == SongSource.online;
 
   /// Can be added to favourites.
   bool get supportsFavourites => isYoutube;
@@ -47,6 +49,8 @@ SongSource songSourceOf(Map? song) {
   if (song == null) return SongSource.youtube;
   if (song['radio'] == true) return SongSource.radio;
   if (song['local'] == true) return SongSource.local;
+  final online = song['online'];
+  if (online is String && online.isNotEmpty) return SongSource.online;
   if (song['remote'] == true) return SongSource.remote;
   return SongSource.youtube;
 }

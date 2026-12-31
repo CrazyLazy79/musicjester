@@ -128,6 +128,8 @@ class SettingsManager extends ChangeNotifier {
     'LASTFM_SESSION_KEY',
     'LASTFM_USERNAME',
     'JAMENDO_CLIENT_ID',
+    'YT_VISITOR_ID',
+    'YT_API_KEY',
   };
 
   Map<String, dynamic> get settingsForBackup {

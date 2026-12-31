@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gyawun/services/playback_state.dart';
 import 'package:gyawun/services/remote_music_service.dart';
 import 'package:gyawun/services/secret_box.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -265,6 +266,19 @@ void main() {
       'https://music.example.com',
     );
   });
+
+  test(
+    'accepts only local IPv6 ranges, not names that start with fc or fd',
+    () {
+      expect(RemoteMusicService.isLocalServerHost('fcbank.com'), false);
+      expect(RemoteMusicService.isLocalServerHost('fd.example.com'), false);
+      expect(RemoteMusicService.isLocalServerHost('fc00::1'), true);
+      expect(RemoteMusicService.isLocalServerHost('fd12:3456:789a::1'), true);
+      expect(RemoteMusicService.isLocalServerHost('fe80::1'), true);
+      expect(RemoteMusicService.isLocalServerHost('::1'), true);
+      expect(RemoteMusicService.isLocalServerHost('2001:db8::1'), false);
+    },
+  );
 
   test('Android network config allows the same cleartext as the app', () {
     final config = File(
@@ -604,12 +618,28 @@ void main() {
       expect(song['thumbnails'], [
         {'url': album.coverUrl},
       ]);
-      final streamUri = Uri.parse(song['streamUrl'] as String);
+      expect(song.containsKey('streamUrl'), false);
+      final streamUri = Uri.parse(service.streamUrlForTrack('s-1'));
       expect(streamUri.path, '/rest/stream.view');
       expect(streamUri.queryParameters['id'], 's-1');
       expect(streamUri.queryParameters['u'], 'lester');
       expect(streamUri.queryParameters['t'], isNotEmpty);
       expect(streamUri.queryParameters.containsKey('f'), false);
+
+      final stored = songForStorage(song);
+      final storedCover = Uri.parse(
+        ((stored['thumbnails'] as List).first as Map)['url'] as String,
+      );
+      expect(storedCover.queryParameters.containsKey('u'), false);
+      expect(storedCover.queryParameters.containsKey('t'), false);
+      expect(storedCover.queryParameters.containsKey('s'), false);
+      final hydrated = service.hydrateRemoteSong(stored);
+      final hydratedCover = Uri.parse(
+        ((hydrated['thumbnails'] as List).first as Map)['url'] as String,
+      );
+      expect(hydratedCover.queryParameters['u'], 'lester');
+      expect(hydratedCover.queryParameters['t'], isNotEmpty);
+      expect(hydrated.containsKey('streamUrl'), false);
     });
 
     test('omits cover and subtitle parts it does not have', () async {
@@ -863,10 +893,22 @@ void main() {
       expect(song['videoId'], 'remote:jellyfin:trk-1');
       expect(song['remote'], true);
       expect(song['subtitle'], 'The Tests • Blue Album');
-      final streamUri = Uri.parse(song['streamUrl'] as String);
+      expect(song.containsKey('streamUrl'), false);
+      final streamUri = Uri.parse(service.streamUrlForTrack('trk-1'));
       expect(streamUri.path, '/Audio/trk-1/stream');
       expect(streamUri.queryParameters['static'], 'true');
       expect(streamUri.queryParameters['api_key'], 'tok-abc');
+
+      final stored = songForStorage(song);
+      final storedCover = Uri.parse(
+        ((stored['thumbnails'] as List).first as Map)['url'] as String,
+      );
+      expect(storedCover.queryParameters.containsKey('api_key'), false);
+      final hydrated = service.hydrateRemoteSong(stored);
+      final hydratedCover = Uri.parse(
+        ((hydrated['thumbnails'] as List).first as Map)['url'] as String,
+      );
+      expect(hydratedCover.queryParameters['api_key'], 'tok-abc');
     });
 
     test('searches albums on a Jellyfin server', () async {

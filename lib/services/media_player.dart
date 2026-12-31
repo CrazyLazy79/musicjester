@@ -20,6 +20,7 @@ import 'crossfade.dart';
 import 'network_status.dart';
 import 'playback_recovery.dart';
 import 'playback_session_store.dart';
+import 'remote_music_service.dart';
 import 'playback_state.dart';
 import 'scrobble_tracker.dart';
 import 'settings_manager.dart';

@@ -10,20 +10,34 @@ class MainActivity : AudioServiceActivity() {
         /// True while this app process has a live Flutter engine.
         @Volatile
         var isReady = false
+
+        /// The live engine that holds the widget channel.
+        @Volatile
+        var engine: FlutterEngine? = null
+
+        private var observedEngine: FlutterEngine? = null
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        flutterEngine.addEngineLifecycleListener(
-            object : FlutterEngine.EngineLifecycleListener {
-                override fun onPreEngineRestart() {}
+        engine = flutterEngine
+        if (observedEngine !== flutterEngine) {
+            observedEngine = flutterEngine
+            flutterEngine.addEngineLifecycleListener(
+                object : FlutterEngine.EngineLifecycleListener {
+                    override fun onPreEngineRestart() {}
 
-                override fun onEngineWillDestroy() {
-                    isReady = false
-                    MusicJesterWidgetProvider.resetAndUpdate(this@MainActivity)
+                    override fun onEngineWillDestroy() {
+                        if (observedEngine === flutterEngine) observedEngine = null
+                        if (engine === flutterEngine) {
+                            engine = null
+                            isReady = false
+                            MusicJesterWidgetProvider.resetAndUpdate(this@MainActivity)
+                        }
+                    }
                 }
-            }
-        )
+            )
+        }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             MusicJesterWidgetProvider.WIDGET_CHANNEL

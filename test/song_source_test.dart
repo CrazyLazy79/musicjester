@@ -10,6 +10,10 @@ void main() {
       expect(songSourceOf({'radio': true}), SongSource.radio);
       expect(songSourceOf({'local': true}), SongSource.local);
       expect(songSourceOf({'remote': true}), SongSource.remote);
+      expect(
+        songSourceOf({'remote': true, 'online': 'audius'}),
+        SongSource.online,
+      );
     });
 
     test('treats a false or missing flag as YouTube', () {
@@ -52,21 +56,30 @@ void main() {
       expect(source.supportsScrobbling, false);
     });
 
-    test('local and remote songs save queues but hide library actions', () {
-      for (final source in [SongSource.local, SongSource.remote]) {
-        expect(source.supportsFavourites, false);
-        expect(source.supportsDownload, false);
-        expect(source.supportsVlc, false);
-        expect(source.supportsShare, false);
-        expect(source.supportsPlayerOptions, false);
-        expect(source.countsPlayStats, false);
-        expect(source.savesPlaybackQueue, true);
-        expect(source.savesHistory, false);
-        expect(source.supportsAutofetch, false);
-        expect(source.supportsScrobbling, true);
-      }
-      expect(SongSource.local.isLocal, true);
-      expect(SongSource.remote.isRemote, true);
-    });
+    test(
+      'local, remote and online songs save queues but hide library actions',
+      () {
+        for (final source in [
+          SongSource.local,
+          SongSource.remote,
+          SongSource.online,
+        ]) {
+          expect(source.supportsFavourites, false);
+          expect(source.supportsDownload, false);
+          expect(source.supportsVlc, false);
+          expect(source.supportsShare, false);
+          expect(source.supportsPlayerOptions, false);
+          expect(source.countsPlayStats, false);
+          expect(source.savesPlaybackQueue, true);
+          expect(source.savesHistory, false);
+          expect(source.supportsAutofetch, false);
+          expect(source.supportsScrobbling, true);
+        }
+        expect(SongSource.local.isLocal, true);
+        expect(SongSource.remote.isRemote, true);
+        expect(SongSource.online.isOnline, true);
+        expect(SongSource.online.isRemote, false);
+      },
+    );
   });
 }

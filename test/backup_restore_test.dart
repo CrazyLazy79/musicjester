@@ -398,6 +398,8 @@ void main() {
     settings.setLastFmApiKeys(apiKey: 'key', apiSecret: 'secret');
     settings.setLastFmSession(sessionKey: 'session', username: 'user');
     settings.jamendoClientId = 'jamendo';
+    settings.visitorId = 'visitor-secret';
+    settings.apiKey = 'api-key-secret';
     settings.setSearchSources({'local'});
 
     final backup = settings.settingsForBackup;
@@ -406,6 +408,8 @@ void main() {
     expect(backup.containsKey('LASTFM_SESSION_KEY'), false);
     expect(backup.containsKey('LASTFM_USERNAME'), false);
     expect(backup.containsKey('JAMENDO_CLIENT_ID'), false);
+    expect(backup.containsKey('YT_VISITOR_ID'), false);
+    expect(backup.containsKey('YT_API_KEY'), false);
     expect(backup.containsKey('APP_FOLDER'), false);
     expect(backup['SEARCH_SOURCES'], ['local']);
   });

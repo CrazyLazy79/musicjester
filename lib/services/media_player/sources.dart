@@ -36,10 +36,10 @@ mixin _MediaPlayerSources on _MediaPlayerBase {
       );
       return AudioSource.file(filePath, tag: tag);
     }
-    if (source == SongSource.remote) {
+    if (source == SongSource.online) {
       final streamUrl = song['streamUrl']?.toString() ?? '';
       if (streamUrl.isEmpty) {
-        throw Exception('Server track has no stream URL.');
+        throw Exception('Free music track has no stream URL.');
       }
       if (await NetworkStatus.isOffline()) {
         throw const OfflinePlaybackException();
@@ -53,12 +53,46 @@ mixin _MediaPlayerSources on _MediaPlayerBase {
           ? thumbnails.first['url'].toString()
           : '';
       final tag = MediaItem(
-        id: song['videoId'] ?? 'remote',
+        id: song['videoId'] ?? 'online',
         title: song['title'] ?? 'Unknown title',
         artist: song['artist']?.toString(),
         album: song['albumName']?.toString(),
         artUri: artUrl.isNotEmpty ? Uri.parse(artUrl) : null,
         extras: song,
+      );
+      return AudioSource.uri(Uri.parse(streamUrl), tag: tag);
+    }
+    if (source == SongSource.remote) {
+      final remoteId = song['remoteId']?.toString() ?? '';
+      if (remoteId.isEmpty) {
+        throw Exception('Server track has no server ID.');
+      }
+      final remote = GetIt.I.isRegistered<RemoteMusicService>()
+          ? GetIt.I<RemoteMusicService>()
+          : null;
+      final streamUrl = remote?.streamUrlForTrack(remoteId) ?? '';
+      if (streamUrl.isEmpty) {
+        throw Exception('Connect to your music server to play this track.');
+      }
+      if (await NetworkStatus.isOffline()) {
+        throw const OfflinePlaybackException();
+      }
+      final hydrated = remote!.hydrateRemoteSong(song);
+      final thumbnails = hydrated['thumbnails'];
+      final artUrl =
+          thumbnails is List &&
+              thumbnails.isNotEmpty &&
+              thumbnails.first is Map &&
+              thumbnails.first['url'] != null
+          ? thumbnails.first['url'].toString()
+          : '';
+      final tag = MediaItem(
+        id: hydrated['videoId'] ?? 'remote',
+        title: hydrated['title'] ?? 'Unknown title',
+        artist: hydrated['artist']?.toString(),
+        album: hydrated['albumName']?.toString(),
+        artUri: artUrl.isNotEmpty ? Uri.parse(artUrl) : null,
+        extras: hydrated,
       );
       return AudioSource.uri(Uri.parse(streamUrl), tag: tag);
     }
