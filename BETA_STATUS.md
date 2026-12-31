@@ -41,7 +41,7 @@ Music Jester is in beta. Some features may not work or may change. Keep a backup
 - **Jamendo (Free Music, in `v2.0.18-jester9`):** new free music source. Each user adds a free Jamendo client ID in the Free Music page. The key stays out of backups. A real search with a key is not tested yet.
 - **Linux smoke test in CI:** Quality Check now builds the Linux release and starts it under a virtual display. It fails if the app stops or the stream server does not start.
 - **Flathub preparation:** `tool/prepare_flathub.py` writes `dist/flathub/` with a manifest that uses the git tag and commit, plus the extra files Flathub needs.
-- **Update path checked:** the `v2.0.18-jester7` Flatpak showed the "Update Available" dialog for `v2.0.18-jester8` when it started. The dialog listed all jester8 files with hashes. Tests confirm that `jester10` picks the next release file for each platform, and that an old build picks the `.apk`, `.deb`, `.flatpak` or Windows `.exe`/`.zip` for its platform.
+- **Update path checked:** the `v2.0.18-jester7` Flatpak showed the "Update Available" dialog for `v2.0.18-jester8` when it started. The dialog listed all jester8 files with hashes. Tests confirm that release parsing accepts the next release after `jester10` and picks each platform file: `.apk`, `.deb`, `.flatpak`, Windows `.exe` installer and `.zip` fallback.
 
 ## Pending
 

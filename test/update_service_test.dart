@@ -45,6 +45,34 @@ Map<String, dynamic> release(
   ],
 };
 
+UpdateService fakeService(
+  String body, {
+  int status = 200,
+  String currentVersion = '2.0.18-jester10',
+}) => UpdateService(
+  client: MockClient((_) async => http.Response(body, status)),
+  currentVersion: () async => currentVersion,
+  android: true,
+  linux: false,
+);
+
+Future<BuildContext> pumpTestApp(WidgetTester tester) async {
+  late BuildContext captured;
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) {
+            captured = context;
+            return const SizedBox();
+          },
+        ),
+      ),
+    ),
+  );
+  return captured;
+}
+
 void main() {
   group('compareAppVersions', () {
     test('compares base versions', () {
@@ -341,5 +369,78 @@ void main() {
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();
     expect(find.text('Update Available'), findsNothing);
+  });
+
+  testWidgets('autoCheck shows the update dialog for a newer release', (
+    tester,
+  ) async {
+    final service = fakeService(
+      jsonEncode([
+        release(
+          'v2.0.18-jester11',
+          apk: 'music-jester-v2.0.18-jester11-arm64-v8a.apk',
+        ),
+      ]),
+    );
+    final context = await pumpTestApp(tester);
+    final check = service.autoCheck(context);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Update Available'), findsOneWidget);
+    expect(find.text('Version 2.0.18-jester11'), findsOneWidget);
+
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    await check;
+  });
+
+  testWidgets('manualCheck shows loading then the update dialog', (
+    tester,
+  ) async {
+    final service = UpdateService(
+      client: MockClient((_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        return http.Response(
+          jsonEncode([
+            release(
+              'v2.0.18-jester11',
+              apk: 'music-jester-v2.0.18-jester11-arm64-v8a.apk',
+            ),
+          ]),
+          200,
+        );
+      }),
+      currentVersion: () async => '2.0.18-jester10',
+      android: true,
+      linux: false,
+    );
+    final context = await pumpTestApp(tester);
+    final check = service.manualCheck(context);
+    await tester.pump();
+
+    expect(find.text('Checking for updates…'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.pumpAndSettle();
+    expect(find.text('Update Available'), findsOneWidget);
+
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    await check;
+  });
+
+  testWidgets('manualCheck shows a connection message on error', (
+    tester,
+  ) async {
+    final service = fakeService('Forbidden', status: 403);
+    final context = await pumpTestApp(tester);
+    final check = service.manualCheck(context);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not check for updates. Check your connection.'),
+      findsOneWidget,
+    );
+    await check;
   });
 }

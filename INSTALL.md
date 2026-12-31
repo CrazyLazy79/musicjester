@@ -21,7 +21,7 @@ VLC is installed as a dependency. To listen in VLC, open a song menu or the
 full player page and select **Play in VLC**. The app's own player also works.
 
 Debian package SHA-256:
-`2ac8ea1d1ecee2d7287dc7e512be400338151a58bf873594a7a2d0376d353e08`
+`f1c688df17c8514fbb80291816608270cfc71907bf50cb2f894f0994ec12cfc7`
 
 To remove it:
 
@@ -44,19 +44,19 @@ flatpak run app.musicjester.MusicJester
 - "Play in VLC" is hidden in the Flatpak build, because the sandbox has no VLC.
 
 Flatpak SHA-256:
-`7a460a356e250bf7e5f5af5e03196f691d8fff91eea70399b58f688c80320e87`
+`c497afa88c2d52413b01cf1bfdd63567beec5ff4e9410813c2617860263261db`
 
 ## Windows (64-bit)
 
 **Installer (recommended):** [Download the Windows installer](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-v2.0.18-jester10-windows-x64-setup.exe) and run it. It installs Music Jester for your user, adds a Start Menu shortcut and an entry in **Apps & features** for removal. The installer is unsigned, so Windows SmartScreen may show a warning. Signing is not set up yet. See [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md` for the planned signing steps.
 
 Windows installer SHA-256:
-`f64a163ca855cec6c42af9b6fb09e7bd74e911495abe29499b8f44e8e387dd7c`
+`a2dc68be01e39180bc31a2d4f18c60a060a420ff280dd7e3562dadc4444e6523`
 
 **Portable ZIP:** [Download the Windows ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-v2.0.18-jester10-windows-x64.zip). Unzip the whole folder and run `music-jester.exe` inside it. The files are not signed, so Windows SmartScreen may show a warning.
 
 Windows ZIP SHA-256:
-`54d159fb2ea04f21e206cb92b90c4b9d154a354a2a7252bd936d76c60deb568a`
+`1cc58e1d04dcec4b8d43b68639f4f88bea7c695cad2c28fd1e84411912e15df1`
 
 ## Android (arm64)
 
@@ -75,7 +75,7 @@ adb install music-jester-v2.0.18-jester10-arm64-v8a.apk
 - It can be installed next to Gyawun Music.
 
 APK SHA-256:
-`257fab27bfa8162991d053edda223484e537e50f65d2f8b7625925d0925ab696`
+`4f8525b964c6159fe5fd72b9308ec7d5dc5a7f5642c164c202581642f4c6a777`
 
 Signing certificate SHA-256:
 `451ba00ffbd6479ee8a96d3a1d69b09077e49987b9d41af19b0b200d4e35e76b`
