@@ -4,6 +4,8 @@ part of 'ytmusic_cubit.dart';
 class YTMusicState {
   final Map<String, String> location;
   final Map<String, String> language;
+  final bool autoDetectCountry;
+  final bool countryMusicFirst;
   final bool autofetchSongs;
 
   final AudioQuality streamingQuality;
@@ -16,6 +18,8 @@ class YTMusicState {
   const YTMusicState({
     required this.location,
     required this.language,
+    required this.autoDetectCountry,
+    required this.countryMusicFirst,
     required this.autofetchSongs,
     required this.streamingQuality,
     required this.downloadQuality,
@@ -27,6 +31,8 @@ class YTMusicState {
   YTMusicState copyWith({
     Map<String, String>? location,
     Map<String, String>? language,
+    bool? autoDetectCountry,
+    bool? countryMusicFirst,
     bool? autofetchSongs,
     dynamic streamingQuality,
     dynamic downloadQuality,
@@ -37,6 +43,8 @@ class YTMusicState {
     return YTMusicState(
       location: location ?? this.location,
       language: language ?? this.language,
+      autoDetectCountry: autoDetectCountry ?? this.autoDetectCountry,
+      countryMusicFirst: countryMusicFirst ?? this.countryMusicFirst,
       autofetchSongs: autofetchSongs ?? this.autofetchSongs,
       streamingQuality: streamingQuality ?? this.streamingQuality,
       downloadQuality: downloadQuality ?? this.downloadQuality,

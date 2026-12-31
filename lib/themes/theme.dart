@@ -4,12 +4,7 @@ import 'package:flutter/services.dart';
 import 'typography.dart';
 
 class AppTheme {
-  static ThemeData light({Color? primary}) {
-    final colorScheme = ColorScheme.fromSeed(
-            seedColor: primary ?? const Color(0xFF1DB954),
-            brightness: Brightness.light,
-          );
-
+  static ThemeData light(ColorScheme colorScheme) {
     return ThemeData.light(useMaterial3: true).copyWith(
       scaffoldBackgroundColor: colorScheme.surface,
       textTheme: appTextTheme(ThemeData.light().textTheme),
@@ -37,15 +32,9 @@ class AppTheme {
     );
   }
 
-  static ThemeData dark({Color? primary, bool isPureBlack = false}) {
-    final colorScheme = ColorScheme.fromSeed(
-            seedColor: primary ?? const Color(0xFF1DB954),
-            brightness: Brightness.dark,
-          );
+  static ThemeData dark(ColorScheme colorScheme, {bool isPureBlack = false}) {
     return ThemeData.dark(useMaterial3: true).copyWith(
-      scaffoldBackgroundColor: isPureBlack
-          ? Colors.black
-          : const Color(0xFF121212),
+      scaffoldBackgroundColor: colorScheme.surface,
       textTheme: appTextTheme(ThemeData.dark().textTheme),
       colorScheme: colorScheme,
       visualDensity: VisualDensity.adaptivePlatformDensity,

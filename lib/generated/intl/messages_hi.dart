@@ -22,59 +22,67 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m0(count) => "खराब डाउनलोड (${count})";
 
-  static String m1(count) => "${count} डाउनलोड किए गए ट्रैक फिर से लिंक हुए।";
+  static String m1(country) => "${country} (स्वचालित)";
 
-  static String m2(count) => "डुप्लिकेट गाने (${count})";
+  static String m2(count) => "${count} डाउनलोड किए गए ट्रैक फिर से लिंक हुए।";
 
-  static String m3(count) =>
+  static String m3(count) => "डुप्लिकेट गाने (${count})";
+
+  static String m4(count) =>
       "उस फ़ोल्डर में ${count} डाउनलोड किए गए ट्रैक मिले।";
 
-  static String m4(count) => "${count} समस्याएँ मिलीं।";
+  static String m5(count) => "${count} समस्याएँ मिलीं।";
 
-  static String m5(count) => "स्थानीय फ़ोल्डर ताज़ा हुआ। ${count} गाने।";
+  static String m6(count) => "स्थानीय फ़ोल्डर ताज़ा हुआ। ${count} गाने।";
 
-  static String m6(count) =>
+  static String m7(count) =>
       "${count} डाउनलोड किए गए ट्रैक अपने पुराने फ़ोल्डर में नहीं हैं। फ़ाइलें अब जिस फ़ोल्डर में हैं उसे चुनें, या यह चरण छोड़ें और बाद में उन्हें फिर से डाउनलोड करें।";
 
-  static String m7(count) => "गुम स्थानीय फ़ाइलें (${count})";
+  static String m8(count) => "गुम स्थानीय फ़ाइलें (${count})";
 
-  static String m8(source) => "${source} में कोई मेल नहीं।";
+  static String m9(country) => "${country} का संगीत";
 
-  static String m9(source) => "इन फ़िल्टरों के साथ ${source} में कोई मेल नहीं।";
+  static String m10(country) => "होम पर ${country} का संगीत पहले दिखाएँ";
 
-  static String m10(count) => "गुम गानों वाली प्लेलिस्ट (${count})";
+  static String m11(source) => "${source} में कोई मेल नहीं।";
 
-  static String m11(count) => "कतार में (${count})";
+  static String m12(source) =>
+      "इन फ़िल्टरों के साथ ${source} में कोई मेल नहीं।";
 
-  static String m12(count) => "${count} खराब डाउनलोड हटाएँ?";
+  static String m13(count) => "गुम गानों वाली प्लेलिस्ट (${count})";
 
-  static String m13(count) => "${count} डुप्लिकेट डाउनलोड हटाएँ?";
+  static String m14(count) => "कतार में (${count})";
 
-  static String m14(count, playlist) =>
+  static String m15(count) => "${count} खराब डाउनलोड हटाएँ?";
+
+  static String m16(count) => "${count} डुप्लिकेट डाउनलोड हटाएँ?";
+
+  static String m17(count, playlist) =>
       "\"${playlist}\" से ${count} गुम गाने हटाएँ?";
 
-  static String m15(playlist) => "\"${playlist}\" से 1 गुम गाना हटाएँ?";
+  static String m18(playlist) => "\"${playlist}\" से 1 गुम गाना हटाएँ?";
 
-  static String m16(count) => "${count} खराब डाउनलोड हटाए गए।";
+  static String m19(count) => "${count} खराब डाउनलोड हटाए गए।";
 
-  static String m17(count) => "${count} डुप्लिकेट डाउनलोड हटाए गए।";
+  static String m20(count) => "${count} डुप्लिकेट डाउनलोड हटाए गए।";
 
-  static String m18(count) => "${count} विफल डाउनलोड फिर शुरू करें";
+  static String m21(count) => "${count} विफल डाउनलोड फिर शुरू करें";
 
-  static String m19(count) => "${count} विफल डाउनलोड फिर शुरू हो रहे हैं।";
+  static String m22(count) => "${count} विफल डाउनलोड फिर शुरू हो रहे हैं।";
 
-  static String m20(count) => "${count} सेकंड";
+  static String m23(count) => "${count} सेकंड";
 
-  static String m21(count) => "${count} ट्रैक";
+  static String m24(count) => "${count} ट्रैक";
 
-  static String m22(source) => "खोज के लिए ${source} चालू करें।";
+  static String m25(source) => "खोज के लिए ${source} चालू करें।";
 
-  static String m23(count) =>
+  static String m26(count) =>
       "${Intl.plural(count, zero: 'कोई गाने नहीं', one: '1 गाना', other: '${count} गाने')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "About": MessageLookupByLibrary.simpleMessage("के बारे में"),
+    "Accent_Color": MessageLookupByLibrary.simpleMessage("एक्सेंट रंग"),
     "Add_To_Favourites": MessageLookupByLibrary.simpleMessage(
       "पसंदीदा में जोड़ें",
     ),
@@ -89,8 +97,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "Albums": MessageLookupByLibrary.simpleMessage("एल्बम"),
     "All_Sources": MessageLookupByLibrary.simpleMessage("सभी स्रोत"),
     "All_Types": MessageLookupByLibrary.simpleMessage("सभी प्रकार"),
+    "Amoled_Black": MessageLookupByLibrary.simpleMessage("AMOLED काला"),
     "Any_Length": MessageLookupByLibrary.simpleMessage("कोई भी अवधि"),
     "App_Folder": MessageLookupByLibrary.simpleMessage("ऐप फ़ोल्डर"),
+    "App_Theme": MessageLookupByLibrary.simpleMessage("ऐप थीम"),
+    "Appearance_Theme": MessageLookupByLibrary.simpleMessage("थीम"),
     "Appearence": MessageLookupByLibrary.simpleMessage("दिखावट"),
     "Artists": MessageLookupByLibrary.simpleMessage("कलाकार"),
     "Audio_And_Playback": MessageLookupByLibrary.simpleMessage(
@@ -132,10 +143,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "Check_For_Update": MessageLookupByLibrary.simpleMessage(
       "अपडेट के लिए जाँचें",
     ),
+    "Choose_App_Theme": MessageLookupByLibrary.simpleMessage("ऐप थीम चुनें"),
+    "Choose_Country": MessageLookupByLibrary.simpleMessage("देश चुनें"),
     "Choose_Folder": MessageLookupByLibrary.simpleMessage("फ़ोल्डर चुनें"),
     "Choose_Local_Folder_First": MessageLookupByLibrary.simpleMessage(
       "पहले स्थानीय संगीत फ़ोल्डर चुनें।",
     ),
+    "Choose_Theme": MessageLookupByLibrary.simpleMessage("थीम चुनें"),
     "Clear_Recent_Searches": MessageLookupByLibrary.simpleMessage(
       "हाल की खोजें साफ़ करें",
     ),
@@ -160,6 +174,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "यह मरम्मत पूरी नहीं हो सकी।",
     ),
     "Country": MessageLookupByLibrary.simpleMessage("देश"),
+    "Country_Automatic": m1,
     "Create": MessageLookupByLibrary.simpleMessage("बनाएं"),
     "Create_Playlist": MessageLookupByLibrary.simpleMessage("प्लेलिस्ट बनाएं"),
     "Crossfade": MessageLookupByLibrary.simpleMessage("क्रॉसफ़ेड"),
@@ -196,6 +211,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "Deleting_Songs": MessageLookupByLibrary.simpleMessage(
       "गाने हटाए जा रहे हैं...",
     ),
+    "Detect_Country_Automatically": MessageLookupByLibrary.simpleMessage(
+      "मेरा देश अपने आप पहचानें",
+    ),
+    "Detect_Country_Subtitle": MessageLookupByLibrary.simpleMessage(
+      "सामग्री देश के लिए इस डिवाइस का क्षेत्र उपयोग करें",
+    ),
     "Developer": MessageLookupByLibrary.simpleMessage("डेवलपर"),
     "Donate": MessageLookupByLibrary.simpleMessage("दान करें"),
     "Donate_Message": MessageLookupByLibrary.simpleMessage(
@@ -210,10 +231,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "डाउनलोड शुरू हुआ...",
     ),
     "Downloaded": MessageLookupByLibrary.simpleMessage("डाउनलोड किया गया"),
-    "Downloaded_Tracks_Linked_Again": m1,
+    "Downloaded_Tracks_Linked_Again": m2,
     "Downloading": MessageLookupByLibrary.simpleMessage("डाउनलोड हो रहा है"),
     "Downloads": MessageLookupByLibrary.simpleMessage("डाउनलोड"),
-    "Duplicate_Songs_Section": m2,
+    "Duplicate_Songs_Section": m3,
     "Dynamic_Colors": MessageLookupByLibrary.simpleMessage("डायनामिक रंग"),
     "Edit": MessageLookupByLibrary.simpleMessage("संपादित करें"),
     "Edit_Playlist": MessageLookupByLibrary.simpleMessage(
@@ -250,7 +271,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "Find_Downloaded_Files": MessageLookupByLibrary.simpleMessage(
       "डाउनलोड की गई फ़ाइलें खोजें?",
     ),
-    "Found_Downloaded_Files_Message": m3,
+    "Found_Downloaded_Files_Message": m4,
     "From_3_To_10_Minutes": MessageLookupByLibrary.simpleMessage("3-10 मिनट"),
     "Gapless_Playback": MessageLookupByLibrary.simpleMessage(
       "बिना अंतराल प्लेबैक",
@@ -280,7 +301,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "प्लेलिस्ट आयात करें",
     ),
     "In_Progress": MessageLookupByLibrary.simpleMessage("जारी है"),
-    "Issues_Found": m4,
+    "Issues_Found": m5,
     "Issues_Found_One": MessageLookupByLibrary.simpleMessage("1 समस्या मिली।"),
     "Jhelum_Corp": MessageLookupByLibrary.simpleMessage("झेलम कॉर्प"),
     "Language": MessageLookupByLibrary.simpleMessage("भाषा"),
@@ -298,7 +319,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "मेल खाती फ़ाइलें लिंक करें?",
     ),
     "Local_Files": MessageLookupByLibrary.simpleMessage("स्थानीय फ़ाइलें"),
-    "Local_Folder_Refreshed": m5,
+    "Local_Folder_Refreshed": m6,
     "Loudness_And_Equalizer": MessageLookupByLibrary.simpleMessage(
       "लाउडनेस और इक्वलाइज़र",
     ),
@@ -314,8 +335,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Gyawun बैकअप से पसंदीदा, प्लेलिस्ट, इतिहास, सेटिंग्स और डाउनलोड रिकॉर्ड आयात करें",
     ),
     "Mini_Player": MessageLookupByLibrary.simpleMessage("मिनी प्लेयर"),
-    "Missing_Downloaded_Files_Message": m6,
-    "Missing_Local_Files_Section": m7,
+    "Missing_Downloaded_Files_Message": m7,
+    "Missing_Local_Files_Section": m8,
     "Missing_Local_Removed": MessageLookupByLibrary.simpleMessage(
       "गुम स्थानीय गाना हटा दिया गया।",
     ),
@@ -324,6 +345,14 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "More_Options": MessageLookupByLibrary.simpleMessage("अधिक विकल्प"),
     "Move_From_Gyawun": MessageLookupByLibrary.simpleMessage("Gyawun से"),
+    "Music_From_Country": m9,
+    "Music_From_Country_First": m10,
+    "Music_From_Country_First_Generic": MessageLookupByLibrary.simpleMessage(
+      "होम पर अपने देश का संगीत पहले दिखाएँ",
+    ),
+    "Music_From_My_Country_First": MessageLookupByLibrary.simpleMessage(
+      "मेरे देश का संगीत पहले",
+    ),
     "Name": MessageLookupByLibrary.simpleMessage("नाम"),
     "Next": MessageLookupByLibrary.simpleMessage("अगला"),
     "Next_Up": MessageLookupByLibrary.simpleMessage("अगला"),
@@ -332,8 +361,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "No_Internet_Connection": MessageLookupByLibrary.simpleMessage(
       "इंटरनेट कनेक्शन नहीं है",
     ),
-    "No_Matches_In": m8,
-    "No_Matches_With_Filters": m9,
+    "No_Matches_In": m11,
+    "No_Matches_With_Filters": m12,
     "No_Matching_Downloads": MessageLookupByLibrary.simpleMessage(
       "कोई मेल खाती डाउनलोड की गई फ़ाइल नहीं मिली।",
     ),
@@ -375,11 +404,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "प्लेलिस्ट उपलब्ध नहीं है",
     ),
     "Playlists": MessageLookupByLibrary.simpleMessage("प्लेलिस्ट"),
-    "Playlists_Missing_Songs_Section": m10,
+    "Playlists_Missing_Songs_Section": m13,
     "Previous": MessageLookupByLibrary.simpleMessage("पिछला"),
     "Progress": MessageLookupByLibrary.simpleMessage("प्रगति"),
     "Queued": MessageLookupByLibrary.simpleMessage("कतार में"),
-    "Queued_Count": m11,
+    "Queued_Count": m14,
     "Recent_Searches": MessageLookupByLibrary.simpleMessage("हाल की खोजें"),
     "Remote_Servers": MessageLookupByLibrary.simpleMessage("रिमोट सर्वर"),
     "Remove": MessageLookupByLibrary.simpleMessage("हटाएं"),
@@ -392,12 +421,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "Remove_Broken_Downloads": MessageLookupByLibrary.simpleMessage(
       "खराब डाउनलोड हटाएँ",
     ),
-    "Remove_Broken_Downloads_Confirm": m12,
+    "Remove_Broken_Downloads_Confirm": m15,
     "Remove_Copy": MessageLookupByLibrary.simpleMessage("कॉपी हटाएँ"),
     "Remove_Duplicate_Download_Confirm": MessageLookupByLibrary.simpleMessage(
       "1 डुप्लिकेट डाउनलोड हटाएँ?",
     ),
-    "Remove_Duplicate_Downloads_Confirm": m13,
+    "Remove_Duplicate_Downloads_Confirm": m16,
     "Remove_From_Favourites": MessageLookupByLibrary.simpleMessage(
       "पसंदीदा से हटाएं",
     ),
@@ -411,13 +440,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "क्या आप वाकई इसे हटाना चाहते हैं?",
     ),
     "Remove_Missing": MessageLookupByLibrary.simpleMessage("गुम गाने हटाएँ"),
-    "Remove_Missing_From_Playlist": m14,
+    "Remove_Missing_From_Playlist": m17,
     "Remove_Missing_Local_Confirm": MessageLookupByLibrary.simpleMessage(
       "इस गुम स्थानीय गाने को कैश से हटाएँ?",
     ),
-    "Remove_Missing_One_From_Playlist": m15,
-    "Removed_Broken_Downloads": m16,
-    "Removed_Duplicate_Downloads": m17,
+    "Remove_Missing_One_From_Playlist": m18,
+    "Removed_Broken_Downloads": m19,
+    "Removed_Duplicate_Downloads": m20,
     "Removed_One_Broken_Download": MessageLookupByLibrary.simpleMessage(
       "1 खराब डाउनलोड हटाया गया।",
     ),
@@ -457,11 +486,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "डाउनलोड फिर शुरू करें",
     ),
     "Retry": MessageLookupByLibrary.simpleMessage("फिर कोशिश करें"),
-    "Retry_Failed_Downloads": m18,
+    "Retry_Failed_Downloads": m21,
     "Retry_One_Failed_Download": MessageLookupByLibrary.simpleMessage(
       "1 विफल डाउनलोड फिर शुरू करें",
     ),
-    "Retrying_Failed_Downloads": m19,
+    "Retrying_Failed_Downloads": m22,
     "Retrying_One_Failed_Download": MessageLookupByLibrary.simpleMessage(
       "1 विफल डाउनलोड फिर शुरू हो रहा है।",
     ),
@@ -482,7 +511,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "खोज इतिहास हटाया गया",
     ),
     "Search_Settings": MessageLookupByLibrary.simpleMessage("खोज सेटिंग्स"),
-    "Seconds_Count": m20,
+    "Seconds_Count": m23,
+    "Select_Accent_Color": MessageLookupByLibrary.simpleMessage(
+      "एक्सेंट रंग चुनें",
+    ),
     "Select_Backup": MessageLookupByLibrary.simpleMessage("बैकअप चुनें"),
     "Select_Playlist_Icon": MessageLookupByLibrary.simpleMessage(
       "प्लेलिस्ट आइकन चुनें",
@@ -515,9 +547,19 @@ class MessageLookup extends MessageLookupByLibrary {
       "को-फ़ी पर मुझे समर्थन दें",
     ),
     "Telegram": MessageLookupByLibrary.simpleMessage("टेलीग्राम"),
+    "Theme_Dark_Mode": MessageLookupByLibrary.simpleMessage("डार्क मोड"),
+    "Theme_Jester_Green": MessageLookupByLibrary.simpleMessage("जेस्टर ग्रीन"),
+    "Theme_Light_Mode": MessageLookupByLibrary.simpleMessage("लाइट मोड"),
+    "Theme_Midnight_Blue": MessageLookupByLibrary.simpleMessage("मिडनाइट ब्लू"),
     "Theme_Mode": MessageLookupByLibrary.simpleMessage("थीम मोड"),
+    "Theme_Rose_Pink": MessageLookupByLibrary.simpleMessage("रोज़ पिंक"),
+    "Theme_Royal_Violet": MessageLookupByLibrary.simpleMessage("रॉयल वायलेट"),
+    "Theme_Sunset_Orange": MessageLookupByLibrary.simpleMessage("सनसेट ऑरेंज"),
+    "Theme_System_Default": MessageLookupByLibrary.simpleMessage(
+      "सिस्टम डिफ़ॉल्ट",
+    ),
     "Top_Results": MessageLookupByLibrary.simpleMessage("शीर्ष परिणाम"),
-    "Track_Count": m21,
+    "Track_Count": m24,
     "Track_Count_One": MessageLookupByLibrary.simpleMessage("1 ट्रैक"),
     "Translate_Lyrics": MessageLookupByLibrary.simpleMessage(
       "गीतों का अनुवाद करें",
@@ -525,7 +567,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "Turn_On_Source": MessageLookupByLibrary.simpleMessage(
       "खोजने के लिए एक स्रोत चालू करें।",
     ),
-    "Turn_On_Source_Name": m22,
+    "Turn_On_Source_Name": m25,
     "Under_3_Minutes": MessageLookupByLibrary.simpleMessage("3 मिनट से कम"),
     "Unknown_Title": MessageLookupByLibrary.simpleMessage("अज्ञात शीर्षक"),
     "Update_Local_Song_List": MessageLookupByLibrary.simpleMessage(
@@ -540,6 +582,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "Window_Effect": MessageLookupByLibrary.simpleMessage("विंडो प्रभाव"),
     "YTMusic": MessageLookupByLibrary.simpleMessage("YT संगीत"),
     "Yes": MessageLookupByLibrary.simpleMessage("हाँ"),
-    "nSongs": m23,
+    "nSongs": m26,
   };
 }

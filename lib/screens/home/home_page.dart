@@ -8,6 +8,7 @@ import 'package:gyawun/core/utils/service_locator.dart';
 import 'package:gyawun/screens/home/cubit/home_cubit.dart';
 import 'package:gyawun/core/widgets/section_item.dart';
 import 'package:gyawun/screens/home/widgets/chips_row.dart';
+import 'package:gyawun/services/settings_manager.dart';
 import 'package:m3e_collection/m3e_collection.dart';
 
 import '../../generated/l10n.dart';
@@ -19,7 +20,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => HomeCubit(sl())..fetch(),
+      create: (_) => HomeCubit(sl(), settings: sl<SettingsManager>())..fetch(),
       child: _HomePage(),
     );
   }
@@ -77,7 +78,9 @@ class _HomePageState extends State<_HomePage> {
                           maxLines: 1,
                           autofocus: false,
                           textInputAction: TextInputAction.search,
-                          fillColor: Theme.of(context).colorScheme.surfaceContainer,
+                          fillColor: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainer,
                           contentPadding: const EdgeInsets.symmetric(
                             vertical: 2,
                             horizontal: 8,
@@ -134,6 +137,19 @@ class _HomePageState extends State<_HomePage> {
                           Column(
                             children: [
                               ...state.sections.map((section) {
+                                final country = section is Map
+                                    ? section['countrySection']
+                                    : null;
+                                if (country is String) {
+                                  return SectionItem(
+                                    section: {
+                                      ...section,
+                                      'title': S
+                                          .of(context)
+                                          .Music_From_Country(country),
+                                    },
+                                  );
+                                }
                                 return SectionItem(section: section);
                               }),
                               if (!state.loadingMore &&

@@ -2,7 +2,6 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
-import 'package:gyawun/core/extensions/string_extensions.dart';
 import 'package:gyawun/core/utils/expressive_sheet.dart';
 import 'package:gyawun/core/widgets/expressive_app_bar.dart';
 import 'package:gyawun/core/widgets/expressive_list_group.dart';
@@ -10,6 +9,7 @@ import 'package:gyawun/core/widgets/expressive_list_tile.dart';
 import 'package:gyawun/core/widgets/expressive_switch_list_tile.dart';
 import 'package:gyawun/screens/settings/widgets/color_icon.dart';
 import 'package:gyawun/services/settings_manager.dart';
+import 'package:gyawun/themes/theme_presets.dart';
 
 import '../../../generated/l10n.dart';
 import 'cubit/appearance_cubit.dart';
@@ -37,6 +37,7 @@ class AppearancePage extends StatelessWidget {
               child: BlocBuilder<AppearanceCubit, AppearanceState>(
                 builder: (context, state) {
                   final s = state as AppearanceLoaded;
+                  final l10n = S.of(context);
 
                   return ListView(
                     padding: const EdgeInsets.symmetric(
@@ -45,11 +46,11 @@ class AppearancePage extends StatelessWidget {
                     ),
                     children: [
                       ExpressiveListGroup(
-                        title: 'Theme',
+                        title: l10n.Appearance_Theme,
                         children: [
                           ExpressiveListTile(
-                            title: Text(S.of(context).Theme_Mode),
-                            subtitle: Text(s.themeMode.name.capitalize()),
+                            title: Text(l10n.Theme_Mode),
+                            subtitle: Text(_themeModeLabel(l10n, s.themeMode)),
                             leading: SettingsColorIcon(
                               icon: FluentIcons.dark_theme_24_filled,
                             ),
@@ -57,20 +58,20 @@ class AppearancePage extends StatelessWidget {
                               final selected =
                                   await ExpressiveSheet.showSelection(
                                     context,
-                                    title: "Choose Theme",
+                                    title: l10n.Choose_Theme,
                                     options: [
                                       ExpressiveSheetOption(
-                                        label: "System Default",
+                                        label: l10n.Theme_System_Default,
                                         icon: FluentIcons.system_24_filled,
                                         value: ThemeMode.system,
                                       ),
                                       ExpressiveSheetOption(
-                                        label: "Light Mode",
+                                        label: l10n.Theme_Light_Mode,
                                         icon: FluentIcons.lightbulb_24_filled,
                                         value: ThemeMode.light,
                                       ),
                                       ExpressiveSheetOption(
-                                        label: "Dark Mode",
+                                        label: l10n.Theme_Dark_Mode,
                                         icon: FluentIcons.dark_theme_24_filled,
                                         value: ThemeMode.dark,
                                       ),
@@ -85,7 +86,43 @@ class AppearancePage extends StatelessWidget {
                             },
                           ),
                           ExpressiveListTile(
-                            title: Text('Accent Color'),
+                            title: Text(l10n.App_Theme),
+                            subtitle: Text(_presetLabel(l10n, s.themePreset)),
+                            leading: SettingsColorIcon(
+                              icon: FluentIcons.paint_bucket_24_filled,
+                            ),
+                            trailing: CircleAvatar(
+                              radius: 16,
+                              backgroundColor: s.themePreset.seedColor,
+                            ),
+                            onTap: () async {
+                              final selected =
+                                  await ExpressiveSheet.showSelection<
+                                    AppThemePreset
+                                  >(
+                                    context,
+                                    title: l10n.Choose_App_Theme,
+                                    options: AppThemePreset.values
+                                        .map(
+                                          (preset) => ExpressiveSheetOption(
+                                            label: _presetLabel(l10n, preset),
+                                            icon: FluentIcons.color_24_filled,
+                                            value: preset,
+                                            selected: preset == s.themePreset,
+                                          ),
+                                        )
+                                        .toList(),
+                                  );
+                              if (selected == null) return;
+                              if (context.mounted) {
+                                context.read<AppearanceCubit>().setThemePreset(
+                                  selected,
+                                );
+                              }
+                            },
+                          ),
+                          ExpressiveListTile(
+                            title: Text(l10n.Accent_Color),
                             leading: SettingsColorIcon(
                               icon: FluentIcons.color_24_filled,
                             ),
@@ -111,7 +148,7 @@ class AppearancePage extends StatelessWidget {
                               final selected =
                                   await ExpressiveSheet.showColorSelection(
                                     context,
-                                    title: 'Select Accent Color',
+                                    title: l10n.Select_Accent_Color,
                                   );
                               if (selected != null) {
                                 GetIt.I<SettingsManager>().accentColor =
@@ -120,7 +157,7 @@ class AppearancePage extends StatelessWidget {
                             },
                           ),
                           ExpressiveSwitchListTile(
-                            title: Text('Amoled Black'),
+                            title: Text(l10n.Amoled_Black),
                             leading: const SettingsColorIcon(
                               icon: FluentIcons.drop_24_filled,
                             ),
@@ -156,5 +193,31 @@ class AppearancePage extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+String _presetLabel(S l10n, AppThemePreset preset) {
+  switch (preset) {
+    case AppThemePreset.jester:
+      return l10n.Theme_Jester_Green;
+    case AppThemePreset.midnight:
+      return l10n.Theme_Midnight_Blue;
+    case AppThemePreset.sunset:
+      return l10n.Theme_Sunset_Orange;
+    case AppThemePreset.violet:
+      return l10n.Theme_Royal_Violet;
+    case AppThemePreset.rose:
+      return l10n.Theme_Rose_Pink;
+  }
+}
+
+String _themeModeLabel(S l10n, ThemeMode mode) {
+  switch (mode) {
+    case ThemeMode.system:
+      return l10n.Theme_System_Default;
+    case ThemeMode.light:
+      return l10n.Theme_Light_Mode;
+    case ThemeMode.dark:
+      return l10n.Theme_Dark_Mode;
   }
 }

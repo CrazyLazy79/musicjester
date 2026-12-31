@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appwidget_previous">Chanson précédente</string>
+    <string name="appwidget_play_pause">Lire ou mettre en pause</string>
+    <string name="appwidget_next">Chanson suivante</string>
+    <string name="widget_open">Appuyez pour ouvrir</string>
+    <string name="add_widget">Ajouter un widget</string>
+    <string name="app_widget_description">Commandes de lecture de Music Jester</string>
+</resources>

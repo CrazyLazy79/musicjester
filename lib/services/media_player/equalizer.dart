@@ -1,10 +1,7 @@
 part of '../media_player.dart';
 
-mixin _MediaPlayerEqualizer on ChangeNotifier {
-  final _loudnessEnhancer = AndroidLoudnessEnhancer();
-  AndroidEqualizer? _equalizer;
-  AndroidEqualizerParameters? _equalizerParams;
-
+mixin _MediaPlayerEqualizer on _MediaPlayerBase {
+  @override
   Future<void> _loadLoudnessEnhancer() async {
     await _loudnessEnhancer.setEnabled(
       GetIt.I<SettingsManager>().loudnessEnabled,
@@ -25,6 +22,7 @@ mixin _MediaPlayerEqualizer on ChangeNotifier {
     return GetIt.I<SettingsManager>().equalizerParameters;
   }
 
+  @override
   Future<void> _loadEqualizer() async {
     if (!Platform.isAndroid || _equalizer == null) return;
     await _equalizer!.setEnabled(GetIt.I<SettingsManager>().equalizerEnabled);

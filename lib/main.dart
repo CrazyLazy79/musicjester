@@ -22,6 +22,7 @@ import 'package:yt_music/ytmusic.dart';
 import 'generated/l10n.dart';
 import 'screens/shell/widgets/desktop_mini_player.dart';
 import 'services/android_auto_handler.dart';
+import 'services/android_widget_service.dart';
 import 'services/app_logger.dart';
 import 'services/bottom_message.dart';
 import 'services/download_manager.dart';
@@ -190,6 +191,7 @@ void main() async {
 
   MediaPlayer mediaPlayer = MediaPlayer();
   GetIt.I.registerSingleton<MediaPlayer>(mediaPlayer);
+  AndroidWidgetService.attach(mediaPlayer);
   if (Platform.isLinux || Platform.isWindows) {
     DesktopWindowService.instance.init(player: mediaPlayer);
   }
@@ -216,6 +218,7 @@ class Gyawun extends StatelessWidget {
       (SettingsManager s) => (
         language: s.language['value']!,
         themeMode: s.themeMode,
+        themePreset: s.themePreset,
         dynamicColors: s.dynamicColors,
         accentColor: s.accentColor,
         amoledBlack: s.amoledBlack,
@@ -223,27 +226,15 @@ class Gyawun extends StatelessWidget {
     );
     return DynamicColorBuilder(
       builder: (lightScheme, darkScheme) {
-        final primaryColor =
-            (settings.dynamicColors && darkScheme != null
-                ? darkScheme.primary
-                : settings.accentColor) ??
-            const Color(0xFF1DB954);
+        final preset = settings.themePreset;
+        final primaryColor = (settings.dynamicColors && darkScheme != null
+            ? darkScheme.primary
+            : settings.accentColor ?? preset.seedColor);
         final isPureBlack = settings.amoledBlack;
         final lightScheme = ColorScheme.fromSeed(seedColor: primaryColor);
-        final appDarkScheme = ColorScheme.fromSeed(
-          seedColor: primaryColor,
-          brightness: Brightness.dark,
-        ).copyWith(
-          surface: isPureBlack ? Colors.black : const Color(0xFF121212),
-          onSurface: Colors.white,
-          onSurfaceVariant: const Color(0xFFB3B3B3),
-          surfaceContainerLowest: isPureBlack
-              ? Colors.black
-              : const Color(0xFF0A0A0A),
-          surfaceContainerLow: const Color(0xFF121212),
-          surfaceContainer: const Color(0xFF1E1E1E),
-          surfaceContainerHigh: const Color(0xFF282828),
-          surfaceContainerHighest: const Color(0xFF333333),
+        final appDarkScheme = preset.darkScheme(
+          primary: primaryColor,
+          pureBlack: isPureBlack,
         );
         return Shortcuts(
           shortcuts: <LogicalKeySet, Intent>{
@@ -254,9 +245,7 @@ class Gyawun extends StatelessWidget {
             scaffoldMessengerKey: appMessengerKey,
             routerConfig: router,
             builder: (context, child) {
-              return MiniPlayerHost(
-                child: child ?? const SizedBox.shrink(),
-              );
+              return MiniPlayerHost(child: child ?? const SizedBox.shrink());
             },
             locale: Locale(settings.language),
             localizationsDelegates: const [
@@ -269,13 +258,10 @@ class Gyawun extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             themeMode: settings.themeMode,
             theme: lightScheme.toM3EThemeData(
-              base: AppTheme.light(primary: primaryColor),
+              base: AppTheme.light(lightScheme),
             ),
             darkTheme: appDarkScheme.toM3EThemeData(
-              base: AppTheme.dark(
-                primary: primaryColor,
-                isPureBlack: isPureBlack,
-              ),
+              base: AppTheme.dark(appDarkScheme, isPureBlack: isPureBlack),
             ),
           ),
         );
@@ -307,7 +293,10 @@ Future<YTConfig?>? getYtConfig(SettingsManager settingsManager) async {
     settingsManager.apiKey = apiKey ?? config?.apiKey;
     settingsManager.clientName = clientName ?? config?.clientName;
     settingsManager.clientVersion = clientVersion ?? config?.clientVersion;
-    return config;
+    return config?.copyWith(
+      language: settingsManager.language['value'],
+      location: settingsManager.location['value'],
+    );
   } else {
     return YTConfig(
       visitorData: visitorId,

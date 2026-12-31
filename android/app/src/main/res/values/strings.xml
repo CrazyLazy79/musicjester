@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Music Jester</string>
-    <string name="appwidget_text">Play</string>
+    <string name="appwidget_previous">Previous song</string>
+    <string name="appwidget_play_pause">Play or pause</string>
+    <string name="appwidget_next">Next song</string>
+    <string name="widget_open">Tap to open</string>
     <string name="add_widget">Add widget</string>
-    <string name="app_widget_description">Music Jester</string>
+    <string name="app_widget_description">Music Jester playback controls</string>
 </resources>

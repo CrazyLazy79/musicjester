@@ -1,0 +1,160 @@
+part of '../media_player.dart';
+
+mixin _MediaPlayerSources on _MediaPlayerBase {
+  @override
+  Future<AudioSource> _getAudioSource(Map<String, dynamic> song) async {
+    final source = songSourceOf(song);
+    if (source == SongSource.radio) {
+      final streamUrl = song['streamUrl']?.toString() ?? '';
+      if (streamUrl.isEmpty) {
+        throw Exception('Radio station has no stream URL.');
+      }
+      if (await NetworkStatus.isOffline()) {
+        throw const OfflinePlaybackException();
+      }
+      final tag = MediaItem(
+        id: song['videoId'] ?? 'radio',
+        title: song['title'] ?? 'Radio',
+        artist: song['subtitle'],
+        extras: song,
+      );
+      return AudioSource.uri(Uri.parse(streamUrl), tag: tag);
+    }
+    if (source == SongSource.local) {
+      final filePath = song['filePath']?.toString() ?? '';
+      if (filePath.isEmpty || !await File(filePath).exists()) {
+        throw Exception('Local file not found.');
+      }
+      final artPath = song['localArtPath']?.toString() ?? '';
+      final tag = MediaItem(
+        id: song['videoId'] ?? filePath,
+        title: song['title'] ?? 'Unknown title',
+        artist: song['artist']?.toString(),
+        album: song['albumName']?.toString(),
+        artUri: artPath.isNotEmpty ? Uri.file(artPath) : null,
+        extras: song,
+      );
+      return AudioSource.file(filePath, tag: tag);
+    }
+    if (source == SongSource.remote) {
+      final streamUrl = song['streamUrl']?.toString() ?? '';
+      if (streamUrl.isEmpty) {
+        throw Exception('Server track has no stream URL.');
+      }
+      if (await NetworkStatus.isOffline()) {
+        throw const OfflinePlaybackException();
+      }
+      final thumbnails = song['thumbnails'];
+      final artUrl =
+          thumbnails is List &&
+              thumbnails.isNotEmpty &&
+              thumbnails.first is Map &&
+              thumbnails.first['url'] != null
+          ? thumbnails.first['url'].toString()
+          : '';
+      final tag = MediaItem(
+        id: song['videoId'] ?? 'remote',
+        title: song['title'] ?? 'Unknown title',
+        artist: song['artist']?.toString(),
+        album: song['albumName']?.toString(),
+        artUri: artUrl.isNotEmpty ? Uri.parse(artUrl) : null,
+        extras: song,
+      );
+      return AudioSource.uri(Uri.parse(streamUrl), tag: tag);
+    }
+    final thumbnails = song['thumbnails'];
+    String? artUrl;
+    if (thumbnails is List && thumbnails.isNotEmpty) {
+      final first = thumbnails.first;
+      if (first is Map && first['url'] != null) {
+        artUrl = first['url'].toString().replaceAll('w60-h60', 'w225-h225');
+      }
+    }
+    final artists = song['artists'];
+    MediaItem tag = MediaItem(
+      id: song['videoId'],
+      title: song['title'] ?? 'Title',
+      album: song['album']?['name'],
+      artUri: artUrl != null ? Uri.tryParse(artUrl) : null,
+      artist: artists is List
+          ? artists
+                .map((artist) => artist is Map ? artist['name'] : artist)
+                .where((name) => name != null)
+                .join(',')
+          : null,
+      extras: song,
+    );
+
+    final downloadSong = GetIt.I<DownloadManager>().getDownload(
+      song['videoId'],
+    );
+    final downloadedPath = downloadSong?['path']?.toString();
+    final bool isDownloaded =
+        downloadSong != null &&
+        downloadSong['status'] == 'DOWNLOADED' &&
+        downloadedPath != null &&
+        (await File(downloadedPath).exists());
+    final playDownloadsFirst = GetIt.I<SettingsManager>().playDownloadsFirst;
+    if (isDownloaded && playDownloadsFirst) {
+      return AudioSource.file(downloadedPath, tag: tag);
+    }
+    final offline = await NetworkStatus.isOffline();
+    if (shouldUseDownloadedCopy(
+      isDownloaded: isDownloaded,
+      playDownloadsFirst: false,
+      offline: offline,
+    )) {
+      return AudioSource.file(downloadedPath!, tag: tag);
+    }
+    if (offline) {
+      throw const OfflinePlaybackException();
+    }
+    final quality = GetIt.I<SettingsManager>().streamingQuality.name
+        .toLowerCase();
+    final serverUrl = audioStreamServerUrl;
+    if (serverUrl != null) {
+      return AudioSource.uri(
+        Uri.parse(
+          '$serverUrl?id=${Uri.encodeComponent(song['videoId'])}'
+          '&quality=$quality',
+        ),
+        tag: tag,
+      );
+    }
+    return YouTubeAudioSource(
+      videoId: song['videoId'],
+      quality: quality,
+      tag: tag,
+    );
+  }
+
+  @override
+  Future<List<AudioSource>> _getAudioSources(List songs) async {
+    return await Future.wait(
+      songs.map((song) async {
+        final mapSong = Map<String, dynamic>.from(song);
+        return await _getAudioSource(mapSong);
+      }),
+    );
+  }
+
+  @override
+  Future<List> _getPlaylistSongs({
+    required Map<String, dynamic> mediaItem,
+    required Object? session,
+    bool isNext = false,
+  }) async {
+    if (mediaItem['songs'] != null) {
+      // Get Custom or Downloaded Playlist songs
+      return mediaItem['songs'];
+    } else {
+      // Get Online Playlist songs
+      return await _fetchAndQueueSongs(
+        playlistId: mediaItem['playlistId'],
+        isNext: isNext,
+        maxContinuations: mediaItem['type'] == 'ARTIST' ? 0 : 50,
+        session: session,
+      );
+    }
+  }
+}

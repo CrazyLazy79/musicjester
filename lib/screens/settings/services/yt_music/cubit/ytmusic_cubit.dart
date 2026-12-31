@@ -4,7 +4,9 @@ import 'package:get_it/get_it.dart';
 import 'package:yt_music/client.dart';
 import 'package:yt_music/ytmusic.dart';
 
+import 'package:gyawun/services/country_data.dart';
 import 'package:gyawun/services/settings_manager.dart';
+import 'package:gyawun/services/ytmusic_config.dart';
 
 part 'ytmusic_state.dart';
 
@@ -22,6 +24,8 @@ class YTMusicCubit extends Cubit<YTMusicState> {
         YTMusicState(
           location: GetIt.I<SettingsManager>().location,
           language: GetIt.I<SettingsManager>().language,
+          autoDetectCountry: GetIt.I<SettingsManager>().autoDetectCountry,
+          countryMusicFirst: GetIt.I<SettingsManager>().countryMusicFirst,
           autofetchSongs: GetIt.I<SettingsManager>().autofetchSongs,
           streamingQuality: GetIt.I<SettingsManager>().streamingQuality,
           downloadQuality: GetIt.I<SettingsManager>().downloadQuality,
@@ -44,6 +48,8 @@ class YTMusicCubit extends Cubit<YTMusicState> {
       state.copyWith(
         location: _settingsManager.location,
         language: _settingsManager.language,
+        autoDetectCountry: _settingsManager.autoDetectCountry,
+        countryMusicFirst: _settingsManager.countryMusicFirst,
         autofetchSongs: _settingsManager.autofetchSongs,
         streamingQuality: _settingsManager.streamingQuality,
         downloadQuality: _settingsManager.downloadQuality,
@@ -55,10 +61,25 @@ class YTMusicCubit extends Cubit<YTMusicState> {
   }
 
   void setLocation(Map<String, String> location) {
+    // Update YTMusic first so listeners that reload Home see the new country.
+    updateYTMusicConfig(_ytmusic, location: location['value']);
     _settingsManager.location = location;
   }
 
+  void setAutoDetectCountry(bool value) {
+    final detected = value ? detectCountryFromDevice() : null;
+    if (detected != null) {
+      updateYTMusicConfig(_ytmusic, location: detected['value']);
+    }
+    _settingsManager.autoDetectCountry = value;
+  }
+
+  void setCountryMusicFirst(bool value) {
+    _settingsManager.countryMusicFirst = value;
+  }
+
   void setLanguage(Map<String, String> language) {
+    updateYTMusicConfig(_ytmusic, language: language['value']);
     _settingsManager.language = language;
   }
 
@@ -82,18 +103,20 @@ class YTMusicCubit extends Cubit<YTMusicState> {
     _settingsManager.personalisedContent = value;
     final config = await YTClient.getConfig();
     if (config != null) {
+      updateYTMusicConfig(_ytmusic, visitorData: config.visitorData);
       _settingsManager.visitorId = config.visitorData;
     }
   }
 
   Future<void> setVisitorId(String id) async {
+    updateYTMusicConfig(_ytmusic, visitorData: id);
     _settingsManager.visitorId = id;
-    _ytmusic.updateConfig(visitorData: id);
   }
 
   Future<void> resetVisitorId() async {
     final config = await YTClient.getConfig();
     if (config != null) {
+      updateYTMusicConfig(_ytmusic, visitorData: config.visitorData);
       _settingsManager.visitorId = config.visitorData;
     }
   }

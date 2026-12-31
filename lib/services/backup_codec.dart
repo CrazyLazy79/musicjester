@@ -240,7 +240,10 @@ bool _validSettings(Map<String, dynamic> settings) {
   }
 
   if (wrong('THEME_MODE', (v) => v is num)) return false;
+  if (wrong('THEME_PRESET', (v) => v is String)) return false;
   if (wrong('LANGUAGE', (v) => v is String)) return false;
+  if (wrong('AUTO_DETECT_COUNTRY', (v) => v is bool)) return false;
+  if (wrong('COUNTRY_MUSIC_FIRST', (v) => v is bool)) return false;
   if (wrong('LOCATION', (v) => v is String)) return false;
   if (wrong('SEARCH_SOURCES', (v) => v is List)) return false;
   if (wrong('LYRICS_OFFSETS', (v) => v is Map)) return false;

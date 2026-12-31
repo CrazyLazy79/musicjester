@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appwidget_previous">Önceki şarkı</string>
+    <string name="appwidget_play_pause">Oynat veya duraklat</string>
+    <string name="appwidget_next">Sonraki şarkı</string>
+    <string name="widget_open">Açmak için dokunun</string>
+    <string name="add_widget">Widget ekle</string>
+    <string name="app_widget_description">Music Jester oynatma kontrolleri</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appwidget_previous">پچھلا گانا</string>
+    <string name="appwidget_play_pause">چلائیں یا روکیں</string>
+    <string name="appwidget_next">اگلا گانا</string>
+    <string name="widget_open">کھولنے کے لیے ٹیپ کریں</string>
+    <string name="add_widget">ویجیٹ شامل کریں</string>
+    <string name="app_widget_description">Music Jester پلے بیک کنٹرولز</string>
+</resources>

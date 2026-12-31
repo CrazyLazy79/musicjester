@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:gyawun/services/country_data.dart';
 import 'package:gyawun/services/crossfade.dart';
 import 'package:gyawun/services/file_storage.dart';
 import 'package:gyawun/services/lyrics_timing.dart';
+import 'package:gyawun/themes/theme_presets.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 class SettingsManager extends ChangeNotifier {
@@ -13,7 +15,10 @@ class SettingsManager extends ChangeNotifier {
     ThemeMode.light,
     ThemeMode.dark,
   ];
+  AppThemePreset _themePreset = AppThemePreset.jester;
   late Map<String, String> _location;
+  bool _autoDetectCountry = true;
+  bool _countryMusicFirst = true;
   late Map<String, String> _language;
   bool _autofetchSongs = true;
   final List<AudioQuality> _audioQualities = [
@@ -54,8 +59,11 @@ class SettingsManager extends ChangeNotifier {
 
   ThemeMode get themeMode => _themeMode;
   List<ThemeMode> get themeModes => _themeModes;
+  AppThemePreset get themePreset => _themePreset;
   Map<String, String> get location => _location;
-  List<Map<String, String>> get locations => _countries;
+  List<Map<String, String>> get locations => countries;
+  bool get autoDetectCountry => _autoDetectCountry;
+  bool get countryMusicFirst => _countryMusicFirst;
   Map<String, String> get language => _language;
   bool get autofetchSongs => _autofetchSongs;
   List<Map<String, String>> get languages => _languages;
@@ -141,6 +149,7 @@ class SettingsManager extends ChangeNotifier {
 
   void _init() {
     _themeMode = _themeModes[_box.get('THEME_MODE', defaultValue: 2)];
+    _themePreset = AppThemePreset.fromName(_box.get('THEME_PRESET'));
     _language = _languages.firstWhere(
       (language) =>
           language['value'] == _box.get('LANGUAGE', defaultValue: 'en-IN'),
@@ -152,9 +161,30 @@ class SettingsManager extends ChangeNotifier {
     _amoledBlack = _box.get('AMOLED_BLACK', defaultValue: true);
     _dynamicColors = _box.get('DYNAMIC_COLORS', defaultValue: false);
 
-    _location = _countries.firstWhere(
-      (country) => country['value'] == _box.get('LOCATION', defaultValue: 'IN'),
+    final savedLocationValue = _box.get('LOCATION');
+    final savedLocation = savedLocationValue is String
+        ? savedLocationValue
+        : null;
+    final hasAutoDetect = _box.containsKey('AUTO_DETECT_COUNTRY');
+    _autoDetectCountry = hasAutoDetect
+        ? _box.get('AUTO_DETECT_COUNTRY', defaultValue: false)
+        : savedLocation == null;
+    if (!hasAutoDetect) {
+      _box.put('AUTO_DETECT_COUNTRY', _autoDetectCountry);
+    }
+    _countryMusicFirst = _box.get('COUNTRY_MUSIC_FIRST', defaultValue: true);
+    final storedLocation = countries.firstWhere(
+      (country) => country['value'] == (savedLocation ?? 'IN'),
+      orElse: () => countries.firstWhere((country) => country['value'] == 'IN'),
     );
+    final detectedLocation = _autoDetectCountry
+        ? detectCountryFromDevice()
+        : null;
+    _location = detectedLocation ?? storedLocation;
+    if (detectedLocation != null &&
+        detectedLocation['value'] != storedLocation['value']) {
+      _box.put('LOCATION', detectedLocation['value']);
+    }
 
     _streamingQuality =
         _audioQualities[_box.get('STREAMING_QUALITY', defaultValue: 0)];
@@ -211,6 +241,16 @@ class SettingsManager extends ChangeNotifier {
     _box.put('THEME_MODE', _themeModes.indexOf(mode));
     _themeMode = mode;
 
+    notifyListeners();
+  }
+
+  set themePreset(AppThemePreset preset) {
+    _box.put('THEME_PRESET', preset.name);
+    _themePreset = preset;
+    if (_accentColor != null) {
+      _box.put('ACCENT_COLOR', null);
+      _accentColor = null;
+    }
     notifyListeners();
   }
 
@@ -301,7 +341,28 @@ class SettingsManager extends ChangeNotifier {
 
   set location(Map<String, String> value) {
     _box.put('LOCATION', value['value']);
+    _box.put('AUTO_DETECT_COUNTRY', false);
     _location = value;
+    _autoDetectCountry = false;
+    notifyListeners();
+  }
+
+  set autoDetectCountry(bool value) {
+    _box.put('AUTO_DETECT_COUNTRY', value);
+    _autoDetectCountry = value;
+    if (value) {
+      final detected = detectCountryFromDevice();
+      if (detected != null) {
+        _box.put('LOCATION', detected['value']);
+        _location = detected;
+      }
+    }
+    notifyListeners();
+  }
+
+  set countryMusicFirst(bool value) {
+    _box.put('COUNTRY_MUSIC_FIRST', value);
+    _countryMusicFirst = value;
     notifyListeners();
   }
 
@@ -436,6 +497,10 @@ class SettingsManager extends ChangeNotifier {
     for (final entry in value.entries) {
       await _box.put(entry.key, entry.value);
     }
+    if (value.containsKey('LOCATION') &&
+        !value.containsKey('AUTO_DETECT_COUNTRY')) {
+      await _box.put('AUTO_DETECT_COUNTRY', false);
+    }
     _init();
     notifyListeners();
   }
@@ -468,119 +533,6 @@ bool getDarkness(int themeMode) {
 }
 
 enum AudioQuality { high, low }
-
-List<Map<String, String>> _countries = [
-  {"name": "Algeria", "value": "DZ"},
-  {"name": "Argentina", "value": "AR"},
-  {"name": "Australia", "value": "AU"},
-  {"name": "Austria", "value": "AT"},
-  {"name": "Azerbaijan", "value": "AZ"},
-  {"name": "Bahrain", "value": "BH"},
-  {"name": "Bangladesh", "value": "BD"},
-  {"name": "Belarus", "value": "BY"},
-  {"name": "Belgium", "value": "BE"},
-  {"name": "Bolivia", "value": "BO"},
-  {"name": "Bosnia and Herzegovina", "value": "BA"},
-  {"name": "Brazil", "value": "BR"},
-  {"name": "Bulgaria", "value": "BG"},
-  {"name": "Cambodia", "value": "KH"},
-  {"name": "Canada", "value": "CA"},
-  {"name": "Chile", "value": "CL"},
-  {"name": "Colombia", "value": "CO"},
-  {"name": "Costa Rica", "value": "CR"},
-  {"name": "Croatia", "value": "HR"},
-  {"name": "Cyprus", "value": "CY"},
-  {"name": "Czechia", "value": "CZ"},
-  {"name": "Denmark", "value": "DK"},
-  {"name": "Dominican Republic", "value": "DO"},
-  {"name": "Ecuador", "value": "EC"},
-  {"name": "Egypt", "value": "EG"},
-  {"name": "El Salvador", "value": "SV"},
-  {"name": "Estonia", "value": "EE"},
-  {"name": "Finland", "value": "FI"},
-  {"name": "France", "value": "FR"},
-  {"name": "Georgia", "value": "GE"},
-  {"name": "Germany", "value": "DE"},
-  {"name": "Ghana", "value": "GH"},
-  {"name": "Greece", "value": "GR"},
-  {"name": "Guatemala", "value": "GT"},
-  {"name": "Honduras", "value": "HN"},
-  {"name": "Hong Kong", "value": "HK"},
-  {"name": "Hungary", "value": "HU"},
-  {"name": "Iceland", "value": "IS"},
-  {"name": "India", "value": "IN"},
-  {"name": "Indonesia", "value": "ID"},
-  {"name": "Iraq", "value": "IQ"},
-  {"name": "Ireland", "value": "IE"},
-  {"name": "Israel", "value": "IL"},
-  {"name": "Italy", "value": "IT"},
-  {"name": "Jamaica", "value": "JM"},
-  {"name": "Japan", "value": "JP"},
-  {"name": "Jordan", "value": "JO"},
-  {"name": "Kazakhstan", "value": "KZ"},
-  {"name": "Kenya", "value": "KE"},
-  {"name": "Kuwait", "value": "KW"},
-  {"name": "Laos", "value": "LA"},
-  {"name": "Latvia", "value": "LV"},
-  {"name": "Lebanon", "value": "LB"},
-  {"name": "Libya", "value": "LY"},
-  {"name": "Liechtenstein", "value": "LI"},
-  {"name": "Lithuania", "value": "LT"},
-  {"name": "Luxembourg", "value": "LU"},
-  {"name": "Malaysia", "value": "MY"},
-  {"name": "Malta", "value": "MT"},
-  {"name": "Mexico", "value": "MX"},
-  {"name": "Moldova", "value": "MD"},
-  {"name": "Montenegro", "value": "ME"},
-  {"name": "Morocco", "value": "MA"},
-  {"name": "Nepal", "value": "NP"},
-  {"name": "Netherlands", "value": "NL"},
-  {"name": "New Zealand", "value": "NZ"},
-  {"name": "Nicaragua", "value": "NI"},
-  {"name": "Nigeria", "value": "NG"},
-  {"name": "North Macedonia", "value": "MK"},
-  {"name": "Norway", "value": "NO"},
-  {"name": "Oman", "value": "OM"},
-  {"name": "Pakistan", "value": "PK"},
-  {"name": "Panama", "value": "PA"},
-  {"name": "Papua New Guinea", "value": "PG"},
-  {"name": "Paraguay", "value": "PY"},
-  {"name": "Peru", "value": "PE"},
-  {"name": "Philippines", "value": "PH"},
-  {"name": "Poland", "value": "PL"},
-  {"name": "Portugal", "value": "PT"},
-  {"name": "Puerto Rico", "value": "PR"},
-  {"name": "Qatar", "value": "QA"},
-  {"name": "Romania", "value": "RO"},
-  {"name": "Russia", "value": "RU"},
-  {"name": "Saudi Arabia", "value": "SA"},
-  {"name": "Senegal", "value": "SN"},
-  {"name": "Serbia", "value": "RS"},
-  {"name": "Singapore", "value": "SG"},
-  {"name": "Slovakia", "value": "SK"},
-  {"name": "Slovenia", "value": "SI"},
-  {"name": "South Africa", "value": "ZA"},
-  {"name": "South Korea", "value": "KR"},
-  {"name": "Spain", "value": "ES"},
-  {"name": "Sri Lanka", "value": "LK"},
-  {"name": "Sweden", "value": "SE"},
-  {"name": "Switzerland", "value": "CH"},
-  {"name": "Taiwan", "value": "TW"},
-  {"name": "Tanzania", "value": "TZ"},
-  {"name": "Thailand", "value": "TH"},
-  {"name": "Tunisia", "value": "TN"},
-  {"name": "Turkey", "value": "TR"},
-  {"name": "Uganda", "value": "UG"},
-  {"name": "Ukraine", "value": "UA"},
-  {"name": "United Arab Emirates", "value": "AE"},
-  {"name": "United Kingdom", "value": "GB"},
-  {"name": "United States", "value": "US"},
-  {"name": "Uruguay", "value": "UY"},
-  {"name": "Venezuela", "value": "VE"},
-  {"name": "Vietnam", "value": "VN"},
-  {"name": "Yemen", "value": "YE"},
-  {"name": "Zimbabwe", "value": "ZW"},
-];
 
 List<Map<String, String>> _languages = [
   {"name": "Afrikaans", "value": "af"},

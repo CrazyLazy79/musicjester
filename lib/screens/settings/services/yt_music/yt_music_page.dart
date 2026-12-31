@@ -26,7 +26,7 @@ class YTMusicPage extends StatelessWidget {
     {
       final selected = await ExpressiveSheet.showSelection(
         context,
-        title: "Choose Country",
+        title: S.of(context).Choose_Country,
         options: context
             .read<YTMusicCubit>()
             .locations
@@ -34,7 +34,7 @@ class YTMusicPage extends StatelessWidget {
               (l) => ExpressiveSheetOption(
                 value: l,
                 label: l['name']!.trim(),
-                selected: l == location,
+                selected: l['value'] == location['value'],
               ),
             )
             .toList(),
@@ -144,6 +144,7 @@ class YTMusicPage extends StatelessWidget {
               child: BlocBuilder<YTMusicCubit, YTMusicState>(
                 builder: (context, state) {
                   final cubit = context.read<YTMusicCubit>();
+                  final l10n = S.of(context);
 
                   return ListView(
                     padding: const EdgeInsets.symmetric(
@@ -155,17 +156,47 @@ class YTMusicPage extends StatelessWidget {
                         title: "General",
                         children: [
                           ExpressiveListTile(
-                            title: Text(S.of(context).Country),
+                            title: Text(l10n.Country),
                             leading: SettingsColorIcon(
                               icon: FluentIcons.location_24_filled,
                             ),
                             subtitle: state.location['name'] != null
-                                ? Text(state.location['name']!)
+                                ? Text(
+                                    state.autoDetectCountry
+                                        ? l10n.Country_Automatic(
+                                            state.location['name']!,
+                                          )
+                                        : state.location['name']!,
+                                  )
                                 : null,
                             onTap: () => _setLocation(context, state.location),
                           ),
+                          ExpressiveSwitchListTile(
+                            title: Text(l10n.Music_From_My_Country_First),
+                            subtitle: Text(
+                              state.location['name'] != null
+                                  ? l10n.Music_From_Country_First(
+                                      state.location['name']!,
+                                    )
+                                  : l10n.Music_From_Country_First_Generic,
+                            ),
+                            leading: SettingsColorIcon(
+                              icon: FluentIcons.music_note_2_24_filled,
+                            ),
+                            value: state.countryMusicFirst,
+                            onChanged: cubit.setCountryMusicFirst,
+                          ),
+                          ExpressiveSwitchListTile(
+                            title: Text(l10n.Detect_Country_Automatically),
+                            subtitle: Text(l10n.Detect_Country_Subtitle),
+                            leading: SettingsColorIcon(
+                              icon: FluentIcons.location_24_filled,
+                            ),
+                            value: state.autoDetectCountry,
+                            onChanged: cubit.setAutoDetectCountry,
+                          ),
                           ExpressiveListTile(
-                            title: Text(S.of(context).Language),
+                            title: Text(l10n.Language),
                             leading: SettingsColorIcon(
                               icon: FluentIcons.local_language_24_filled,
                             ),

@@ -7,12 +7,14 @@ sealed class AppearanceState {
 
 class AppearanceLoaded extends AppearanceState {
   final ThemeMode themeMode;
+  final AppThemePreset themePreset;
   final Color? accentColor;
   final bool amoledBlack;
   final bool dynamicColors;
 
   const AppearanceLoaded({
     required this.themeMode,
+    required this.themePreset,
     required this.accentColor,
     required this.amoledBlack,
     required this.dynamicColors,

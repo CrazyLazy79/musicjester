@@ -2167,6 +2167,226 @@ class S {
       args: [],
     );
   }
+
+  /// `Theme`
+  String get Appearance_Theme {
+    return Intl.message('Theme', name: 'Appearance_Theme', desc: '', args: []);
+  }
+
+  /// `App Theme`
+  String get App_Theme {
+    return Intl.message('App Theme', name: 'App_Theme', desc: '', args: []);
+  }
+
+  /// `Choose App Theme`
+  String get Choose_App_Theme {
+    return Intl.message(
+      'Choose App Theme',
+      name: 'Choose_App_Theme',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Jester Green`
+  String get Theme_Jester_Green {
+    return Intl.message(
+      'Jester Green',
+      name: 'Theme_Jester_Green',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Midnight Blue`
+  String get Theme_Midnight_Blue {
+    return Intl.message(
+      'Midnight Blue',
+      name: 'Theme_Midnight_Blue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sunset Orange`
+  String get Theme_Sunset_Orange {
+    return Intl.message(
+      'Sunset Orange',
+      name: 'Theme_Sunset_Orange',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Royal Violet`
+  String get Theme_Royal_Violet {
+    return Intl.message(
+      'Royal Violet',
+      name: 'Theme_Royal_Violet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rose Pink`
+  String get Theme_Rose_Pink {
+    return Intl.message(
+      'Rose Pink',
+      name: 'Theme_Rose_Pink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Accent Color`
+  String get Accent_Color {
+    return Intl.message(
+      'Accent Color',
+      name: 'Accent_Color',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select Accent Color`
+  String get Select_Accent_Color {
+    return Intl.message(
+      'Select Accent Color',
+      name: 'Select_Accent_Color',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Amoled Black`
+  String get Amoled_Black {
+    return Intl.message(
+      'Amoled Black',
+      name: 'Amoled_Black',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose Theme`
+  String get Choose_Theme {
+    return Intl.message(
+      'Choose Theme',
+      name: 'Choose_Theme',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System Default`
+  String get Theme_System_Default {
+    return Intl.message(
+      'System Default',
+      name: 'Theme_System_Default',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Light Mode`
+  String get Theme_Light_Mode {
+    return Intl.message(
+      'Light Mode',
+      name: 'Theme_Light_Mode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Dark Mode`
+  String get Theme_Dark_Mode {
+    return Intl.message(
+      'Dark Mode',
+      name: 'Theme_Dark_Mode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{country} (automatic)`
+  String Country_Automatic(Object country) {
+    return Intl.message(
+      '$country (automatic)',
+      name: 'Country_Automatic',
+      desc: '',
+      args: [country],
+    );
+  }
+
+  /// `Choose Country`
+  String get Choose_Country {
+    return Intl.message(
+      'Choose Country',
+      name: 'Choose_Country',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Music from my country first`
+  String get Music_From_My_Country_First {
+    return Intl.message(
+      'Music from my country first',
+      name: 'Music_From_My_Country_First',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show music from {country} first on Home`
+  String Music_From_Country_First(Object country) {
+    return Intl.message(
+      'Show music from $country first on Home',
+      name: 'Music_From_Country_First',
+      desc: '',
+      args: [country],
+    );
+  }
+
+  /// `Show music from your country first on Home`
+  String get Music_From_Country_First_Generic {
+    return Intl.message(
+      'Show music from your country first on Home',
+      name: 'Music_From_Country_First_Generic',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Detect my country automatically`
+  String get Detect_Country_Automatically {
+    return Intl.message(
+      'Detect my country automatically',
+      name: 'Detect_Country_Automatically',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use this device's region for the content country`
+  String get Detect_Country_Subtitle {
+    return Intl.message(
+      'Use this device\'s region for the content country',
+      name: 'Detect_Country_Subtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Music from {country}`
+  String Music_From_Country(Object country) {
+    return Intl.message(
+      'Music from $country',
+      name: 'Music_From_Country',
+      desc: '',
+      args: [country],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appwidget_previous">Brano precedente</string>
+    <string name="appwidget_play_pause">Riproduci o metti in pausa</string>
+    <string name="appwidget_next">Brano successivo</string>
+    <string name="widget_open">Tocca per aprire</string>
+    <string name="add_widget">Aggiungi widget</string>
+    <string name="app_widget_description">Controlli di riproduzione di Music Jester</string>
+</resources>
