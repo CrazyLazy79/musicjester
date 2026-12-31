@@ -40,7 +40,7 @@ class _AppShellState extends State<AppShell> {
       });
     }
 
-    UpdateService.autoCheck(context);
+    UpdateService.instance.autoCheck(context);
     if (!Platform.isAndroid && !Platform.isIOS) {
       HardwareKeyboard.instance.addHandler(_onDesktopKey);
     }

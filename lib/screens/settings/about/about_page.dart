@@ -30,7 +30,7 @@ class _AboutPageState extends State<AboutPage> {
   @override
   void initState() {
     super.initState();
-    _availableUpdate = UpdateService.cachedUpdate;
+    _availableUpdate = UpdateService.instance.cachedUpdate;
     _loadVersion();
   }
 
@@ -277,10 +277,10 @@ class _AboutPageState extends State<AboutPage> {
                           );
                           return;
                         }
-                        await UpdateService.manualCheck(context);
+                        await UpdateService.instance.manualCheck(context);
                         if (mounted) {
                           setState(() {
-                            _availableUpdate = UpdateService.cachedUpdate;
+                            _availableUpdate = UpdateService.instance.cachedUpdate;
                           });
                         }
                       },

@@ -1,7 +1,49 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gyawun/services/update_service/models/update_info.dart';
 import 'package:gyawun/services/update_service/update_service.dart';
+import 'package:gyawun/services/update_service/widgets/update_dialog.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+Map<String, dynamic> release(
+  String tag, {
+  String? apk,
+  String? deb,
+  String? flatpak,
+  String? windows,
+  String? windowsSetup,
+}) => {
+  'tag_name': tag,
+  'name': 'Music Jester $tag',
+  'body': 'Release notes',
+  'published_at': '2026-12-30T00:00:00Z',
+  'html_url': 'https://github.com/CrazyLazy79/musicjester/releases/tag/$tag',
+  'draft': false,
+  'assets': [
+    if (apk != null)
+      {'name': apk, 'browser_download_url': 'https://example.com/$apk'},
+    if (deb != null)
+      {'name': deb, 'browser_download_url': 'https://example.com/$deb'},
+    if (flatpak != null)
+      {
+        'name': flatpak,
+        'browser_download_url': 'https://example.com/$flatpak',
+      },
+    if (windows != null)
+      {
+        'name': windows,
+        'browser_download_url': 'https://example.com/$windows',
+      },
+    if (windowsSetup != null)
+      {
+        'name': windowsSetup,
+        'browser_download_url': 'https://example.com/$windowsSetup',
+      },
+  ],
+};
 
 void main() {
   group('compareAppVersions', () {
@@ -21,43 +63,6 @@ void main() {
   });
 
   group('parseUpdateRelease', () {
-    Map<String, dynamic> release(
-      String tag, {
-      String? apk,
-      String? deb,
-      String? flatpak,
-      String? windows,
-      String? windowsSetup,
-    }) => {
-          'tag_name': tag,
-          'name': 'Music Jester $tag',
-          'body': 'Release notes',
-          'published_at': '2026-12-30T00:00:00Z',
-          'html_url': 'https://github.com/CrazyLazy79/musicjester/releases/tag/$tag',
-          'draft': false,
-          'assets': [
-            if (apk != null)
-              {'name': apk, 'browser_download_url': 'https://example.com/$apk'},
-            if (deb != null)
-              {'name': deb, 'browser_download_url': 'https://example.com/$deb'},
-            if (flatpak != null)
-              {
-                'name': flatpak,
-                'browser_download_url': 'https://example.com/$flatpak',
-              },
-            if (windows != null)
-              {
-                'name': windows,
-                'browser_download_url': 'https://example.com/$windows',
-              },
-            if (windowsSetup != null)
-              {
-                'name': windowsSetup,
-                'browser_download_url': 'https://example.com/$windowsSetup',
-              },
-          ],
-        };
-
     test('returns newer release with platform file link', () {
       final body = jsonEncode([
         release('v2.0.18-jester4'),
@@ -204,6 +209,23 @@ void main() {
       );
     });
 
+    test('offers jester11 to jester10 users', () {
+      final body = jsonEncode([
+        release(
+          'v2.0.18-jester11',
+          apk: 'music-jester-v2.0.18-jester11-arm64-v8a.apk',
+        ),
+      ]);
+      final update = UpdateService.parseUpdateRelease(
+        body,
+        currentVersion: '2.0.18-jester10',
+        android: true,
+        linux: false,
+      );
+      expect(update!.version, '2.0.18-jester11');
+      expect(update.downloadUrl, endsWith('arm64-v8a.apk'));
+    });
+
     test('returns null when current version is latest', () {
       final body = jsonEncode([release('v2.0.18-jester5')]);
       final result = UpdateService.parseUpdateRelease(
@@ -214,5 +236,110 @@ void main() {
       );
       expect(result, isNull);
     });
+  });
+
+  group('checkForUpdate', () {
+    test('fetches the GitHub response and caches a newer release', () async {
+      final client = MockClient((request) async {
+        expect(request.url.toString(), 'https://example.com/releases');
+        expect(request.headers['Accept'], 'application/vnd.github+json');
+        expect(request.headers['User-Agent'], 'MusicJester');
+        return http.Response(
+          jsonEncode([
+            release(
+              'v2.0.18-jester11',
+              apk: 'music-jester-v2.0.18-jester11-arm64-v8a.apk',
+            ),
+          ]),
+          200,
+        );
+      });
+      final service = UpdateService(
+        client: client,
+        releasesUrl: 'https://example.com/releases',
+        currentVersion: () async => '2.0.18-jester10',
+        android: true,
+        linux: false,
+      );
+
+      final update = await service.checkForUpdate();
+
+      expect(update!.version, '2.0.18-jester11');
+      expect(update.downloadUrl, endsWith('arm64-v8a.apk'));
+      expect(service.cachedUpdate, same(update));
+    });
+
+    test('returns null when the current version is latest', () async {
+      final client = MockClient(
+        (_) async => http.Response(
+          jsonEncode([
+            release(
+              'v2.0.18-jester10',
+              apk: 'music-jester-v2.0.18-jester10-arm64-v8a.apk',
+            ),
+          ]),
+          200,
+        ),
+      );
+      final service = UpdateService(
+        client: client,
+        currentVersion: () async => '2.0.18-jester10',
+        android: true,
+        linux: false,
+      );
+
+      expect(await service.checkForUpdate(), isNull);
+      expect(service.cachedUpdate, isNull);
+    });
+
+    test('throws when GitHub returns an error status', () async {
+      final client = MockClient((_) async => http.Response('Forbidden', 403));
+      final service = UpdateService(
+        client: client,
+        currentVersion: () async => '2.0.18-jester10',
+        android: true,
+        linux: false,
+      );
+
+      await expectLater(service.checkForUpdate(), throwsA(isA<Exception>()));
+    });
+  });
+
+  testWidgets('UpdateDialog shows the new version and closes with Later', (
+    tester,
+  ) async {
+    final info = UpdateInfo(
+      version: '2.0.18-jester11',
+      name: 'Music Jester 2.0.18-jester11',
+      body: 'Release notes',
+      publishedAt: '2026-12-31T00:00:00Z',
+      downloadUrl: 'https://example.com/music-jester-v2.0.18-jester11-windows-x64-setup.exe',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => UpdateDialog(info),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Update Available'), findsOneWidget);
+    expect(find.text('Version 2.0.18-jester11'), findsOneWidget);
+    expect(find.textContaining('Release notes', findRichText: true), findsOneWidget);
+
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    expect(find.text('Update Available'), findsNothing);
   });
 }

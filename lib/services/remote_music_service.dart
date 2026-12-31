@@ -10,95 +10,8 @@ import 'package:http/http.dart' as http;
 
 import 'secret_box.dart';
 
-/// A problem while talking to a Jellyfin or Subsonic music server.
-class RemoteMusicException implements Exception {
-  final String message;
-  const RemoteMusicException(this.message);
-
-  @override
-  String toString() => message;
-}
-
-/// The kind of API the connected server speaks.
-enum RemoteServerKind { subsonic, jellyfin }
-
-/// One album on the connected music server.
-class RemoteAlbum {
-  final String id;
-  final String name;
-  final String artist;
-  final int songCount;
-  final int? year;
-  final String? coverUrl;
-
-  const RemoteAlbum({
-    required this.id,
-    required this.name,
-    this.artist = '',
-    this.songCount = 0,
-    this.year,
-    this.coverUrl,
-  });
-}
-
-/// One track on the connected music server.
-class RemoteTrack {
-  final String id;
-  final String title;
-  final String artist;
-  final String albumName;
-  final String albumId;
-  final String? coverUrl;
-  final Duration? duration;
-
-  const RemoteTrack({
-    required this.id,
-    required this.title,
-    this.artist = '',
-    this.albumName = '',
-    this.albumId = '',
-    this.coverUrl,
-    this.duration,
-  });
-}
-
-/// One artist on the connected music server.
-class RemoteArtist {
-  final String id;
-  final String name;
-  final int albumCount;
-  final String? imageUrl;
-
-  const RemoteArtist({
-    required this.id,
-    required this.name,
-    this.albumCount = 0,
-    this.imageUrl,
-  });
-}
-
-/// One playlist on the connected music server.
-class RemotePlaylist {
-  final String id;
-  final String name;
-  final int songCount;
-  final String? coverUrl;
-
-  const RemotePlaylist({
-    required this.id,
-    required this.name,
-    this.songCount = 0,
-    this.coverUrl,
-  });
-}
-
-/// One page of albums from the connected music server.
-class RemoteAlbumPageResult {
-  final List<RemoteAlbum> albums;
-  final bool hasMore;
-
-  const RemoteAlbumPageResult({required this.albums, required this.hasMore});
-}
+part 'remote_service/remote_models.dart';
+part 'remote_service/remote_helpers.dart';
 
 /// Connects to a Jellyfin or Subsonic-style server (Navidrome, Airsonic, ...).
 ///
@@ -835,12 +748,6 @@ class RemoteMusicService extends ChangeNotifier {
     return tracks;
   }
 
-  static List _asList(dynamic value) {
-    if (value is List) return value;
-    if (value is Map) return [value];
-    return const [];
-  }
-
   List<RemoteArtist> _parseSubsonicArtists(dynamic indexes) {
     final artists = <RemoteArtist>[];
     for (final index in _asList(indexes)) {
@@ -1026,19 +933,6 @@ class RemoteMusicService extends ChangeNotifier {
     return tracks;
   }
 
-  static String _joinArtists(dynamic artists) {
-    if (artists is! List) return '';
-    return artists
-        .map((artist) => artist?.toString().trim() ?? '')
-        .where((name) => name.isNotEmpty)
-        .join(', ');
-  }
-
-  static bool _jellyfinHasImage(Map raw) {
-    final tags = raw['ImageTags'];
-    return tags is Map && tags['Primary'] != null;
-  }
-
   String _jellyfinImageUrl(String id) {
     return Uri.parse(
           '$_serverUrl/Items/${Uri.encodeComponent(id)}/Images/Primary',
@@ -1157,21 +1051,4 @@ class RemoteMusicService extends ChangeNotifier {
     }
   }
 
-  static dynamic _tryDecode(http.Response response) {
-    try {
-      return jsonDecode(utf8.decode(response.bodyBytes));
-    } catch (_) {
-      return null;
-    }
-  }
-
-  static String _md5(String value) =>
-      md5.convert(utf8.encode(value)).toString();
-
-  static String _makeSalt() {
-    const chars =
-        'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-    final random = Random.secure();
-    return List.generate(12, (_) => chars[random.nextInt(chars.length)]).join();
-  }
 }

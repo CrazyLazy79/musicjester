@@ -1,6 +1,6 @@
 # Music Jester beta status
 
-Updated: 30 December 2026
+Updated: 31 December 2026
 Latest build: `v2.0.18-jester10`
 
 Music Jester is in beta. Some features may not work or may change. Keep a backup of your data.
@@ -18,7 +18,7 @@ Music Jester is in beta. Some features may not work or may change. Keep a backup
 - **Store listing files:** the old Gyawun icon and screenshots are removed from `fastlane`. The new descriptions and icon are in place.
 - **Share logs:** Settings > About > Share logs copies the app version, device info (phone model and Android version, Windows edition, or Linux distro), the OS version and the last 200 log lines.
   - Checked on the `v2.0.18-jester8` Debian package on Linux Mint: the copied text shows `Music Jester 2.0.18-jester8`, `Build: 2227`, `Platform: linux`, `Device: Linux Mint 27`, the Linux kernel line and the log lines.
-  - Checked on the `v2.0.18-jester8` Flatpak: the button works and copies the text. The `Device:` line showed `Freedesktop SDK 26.08 (Flatpak runtime)`, not the host Linux name. Fixed in `main` after `jester8`: the Flatpak now reads the host name from `/run/host/os-release`. This needs a test in the next build.
+  - Checked on the `v2.0.18-jester8` Flatpak: the button works and copies the text. The `Device:` line showed `Freedesktop SDK 26.08 (Flatpak runtime)`, not the host Linux name. The fix is in `v2.0.18-jester10`: the Flatpak now reads the host name from `/run/host/os-release`. Needs a check on a real Flatpak install.
   - Not checked on a phone yet (see Pending).
 - **Flatpak (Linux):** app ID `app.musicjester.MusicJester`, a manifest with `libmpv` and the Flutter 3.50.3 SDK, and a fixed `build-flatpak.sh`. The Flatpak reads only Music, Downloads and Pictures (read-only), and it hides "Play in VLC". The bundle builds and starts on Linux.
 - **Check of `v2.0.18-jester8` on Linux:** installed the Debian package and the Flatpak on this Linux Mint PC. Both start and show version `2.0.18-jester8` on the About page. In a song menu, the Flatpak shows no "Play in VLC" item. The Debian package shows "Play in VLC" (VLC is installed).
@@ -41,7 +41,7 @@ Music Jester is in beta. Some features may not work or may change. Keep a backup
 - **Jamendo (Free Music, in `v2.0.18-jester9`):** new free music source. Each user adds a free Jamendo client ID in the Free Music page. The key stays out of backups. A real search with a key is not tested yet.
 - **Linux smoke test in CI:** Quality Check now builds the Linux release and starts it under a virtual display. It fails if the app stops or the stream server does not start.
 - **Flathub preparation:** `tool/prepare_flathub.py` writes `dist/flathub/` with a manifest that uses the git tag and commit, plus the extra files Flathub needs.
-- **Update path checked:** the `v2.0.18-jester7` Flatpak showed the "Update Available" dialog for `v2.0.18-jester8` when it started. The dialog listed all jester8 files with hashes. Tests confirm that an old build picks the `.apk`, `.deb`, `.flatpak` or Windows `.zip` for its platform.
+- **Update path checked:** the `v2.0.18-jester7` Flatpak showed the "Update Available" dialog for `v2.0.18-jester8` when it started. The dialog listed all jester8 files with hashes. Tests confirm that `jester10` picks the next release file for each platform, and that an old build picks the `.apk`, `.deb`, `.flatpak` or Windows `.exe`/`.zip` for its platform.
 
 ## Pending
 
@@ -52,7 +52,6 @@ Music Jester is in beta. Some features may not work or may change. Keep a backup
 - **Jamendo API key:** the source is in `main`, but each user needs a free Jamendo client ID. A real search with a key is not tested yet.
 - **Windows check:** the `v2.0.18-jester10` Windows installer and ZIP come from CI. Test them on a real Windows PC. Check the installer shortcuts, the uninstall entry, media keys, mini mode and that the app starts.
 - **Phone check of the new build:** `v2.0.18-jester10` needs a test on a real phone to confirm faster song start, Share logs, offline downloads, saved lyrics, Android Auto and saved queue restore. The APK is package `app.musicjester`, version `2.0.18-jester10` (`2229`), arm64.
-- **Windows installer check:** download and run `music-jester-v2.0.18-jester10-windows-x64-setup.exe` on a Windows PC. Check the shortcut and the uninstall entry.
 - **Windows installer signing:** the installer is unsigned, so SmartScreen may show a warning. Signing is not set up yet. The optional CI step and signing options are in [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md`. SignPath Foundation is free for open-source projects and is the first option to try.
 
 ## How to send feedback

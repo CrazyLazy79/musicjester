@@ -11,13 +11,45 @@ import 'widgets/update_dialog.dart';
 
 /// Checks GitHub Releases for a newer Music Jester version.
 class UpdateService {
-  static const String releasesUrl =
+  UpdateService({
+    http.Client? client,
+    Future<String> Function()? currentVersion,
+    bool? android,
+    bool? linux,
+    bool? windows,
+    bool? flatpak,
+    this.releasesUrl = defaultReleasesUrl,
+  }) : _client = client,
+       _currentVersion = currentVersion ?? _packageVersion,
+       _android = android,
+       _linux = linux,
+       _windows = windows,
+       _flatpak = flatpak;
+
+  static const String defaultReleasesUrl =
       'https://api.github.com/repos/CrazyLazy79/musicjester/releases?per_page=10';
 
-  /// Latest update found in this app session, if any.
-  static UpdateInfo? cachedUpdate;
+  static const Map<String, String> _headers = {
+    'Accept': 'application/vnd.github+json',
+    'User-Agent': 'MusicJester',
+  };
 
-  static bool _autoChecked = false;
+  /// Shared service used by the app.
+  static final UpdateService instance = UpdateService();
+
+  final http.Client? _client;
+  final Future<String> Function() _currentVersion;
+  final bool? _android;
+  final bool? _linux;
+  final bool? _windows;
+  final bool? _flatpak;
+  final String releasesUrl;
+
+  UpdateInfo? _cachedUpdate;
+  bool _autoChecked = false;
+
+  /// Latest update found in this app session, if any.
+  UpdateInfo? get cachedUpdate => _cachedUpdate;
 
   /// Compares two app version strings like `2.0.18-jester5` or `v2.0.18-jester4`.
   /// Returns a positive number when [a] is newer than [b].
@@ -123,34 +155,38 @@ class UpdateService {
     );
   }
 
-  static Future<UpdateInfo?> checkForUpdate() async {
-    final packageInfo = await PackageInfo.fromPlatform();
-    final response = await http
-        .get(
-          Uri.parse(releasesUrl),
-          headers: const {
-            'Accept': 'application/vnd.github+json',
-            'User-Agent': 'MusicJester',
-          },
-        )
-        .timeout(const Duration(seconds: 12));
+  static Future<String> _packageVersion() async =>
+      (await PackageInfo.fromPlatform()).version;
+
+  Future<http.Response> _fetchReleaseList() {
+    final uri = Uri.parse(releasesUrl);
+    final client = _client;
+    final request = client == null
+        ? http.get(uri, headers: _headers)
+        : client.get(uri, headers: _headers);
+    return request.timeout(const Duration(seconds: 12));
+  }
+
+  Future<UpdateInfo?> checkForUpdate() async {
+    final currentVersion = await _currentVersion();
+    final response = await _fetchReleaseList();
     if (response.statusCode != 200) {
       throw Exception('GitHub returned ${response.statusCode}');
     }
     final update = parseUpdateRelease(
       response.body,
-      currentVersion: packageInfo.version,
-      android: Platform.isAndroid,
-      linux: Platform.isLinux,
-      windows: Platform.isWindows,
-      flatpak: Platform.environment.containsKey('FLATPAK_ID'),
+      currentVersion: currentVersion,
+      android: _android ?? Platform.isAndroid,
+      linux: _linux ?? Platform.isLinux,
+      windows: _windows ?? Platform.isWindows,
+      flatpak: _flatpak ?? Platform.environment.containsKey('FLATPAK_ID'),
     );
-    cachedUpdate = update;
+    _cachedUpdate = update;
     return update;
   }
 
   /// Silent check when the app starts. Shows a dialog when a newer file exists.
-  static Future<void> autoCheck(BuildContext context) async {
+  Future<void> autoCheck(BuildContext context) async {
     if (_autoChecked) return;
     _autoChecked = true;
     try {
@@ -167,7 +203,7 @@ class UpdateService {
   }
 
   /// Check started from Settings > About.
-  static Future<void> manualCheck(BuildContext context) async {
+  Future<void> manualCheck(BuildContext context) async {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -197,4 +233,5 @@ class UpdateService {
       );
     }
   }
+
 }
