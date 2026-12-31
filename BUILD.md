@@ -170,7 +170,13 @@ bash tool/build_windows.sh
 
 ## Windows code signing
 
-Current state: SignPath signing is not set up yet. The Windows installer and `music-jester.exe` are **not signed**. The `windows` job in `.github/workflows/build.yml` has optional SignPath signing steps that wait for this setup. They run only when the secret `SIGNPATH_API_TOKEN` and the repository variable `SIGNPATH_ORGANIZATION_ID` are set. Without them the job skips signing and uploads the unsigned installer as before. Windows SmartScreen can show "Windows protected your PC" because the file has no trusted publisher yet. Signing the installer is the fix.
+Current state: SignPath signing is not set up yet, so the Windows installer and `music-jester.exe` are **not signed**. Windows SmartScreen can show "Windows protected your PC" because the file has no trusted publisher yet.
+
+The repository side is ready for SignPath:
+
+- [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) has the required SignPath Foundation code signing policy, team roles and privacy policy link.
+- `windows/signpath-artifact-configuration.xml` is the artifact configuration for the single installer file. It restricts the PE metadata to product name `Music Jester`, the build version and company name `Music Jester`.
+- The `windows` job checks the SignPath configuration before it builds, passes the version parameter to SignPath, and fails tagged releases when `SIGNPATH_API_TOKEN` or `SIGNPATH_ORGANIZATION_ID` is missing. Non-tag `workflow_dispatch` builds still keep the unsigned installer for testing. The release job also checks that the `windows` job reported a verified signature before it publishes. This stops new unsigned installers from being published as releases. Existing release `v2.0.18-jester11` and the portable ZIP are unsigned. This blocks all release assets, not only the Windows installer, until SignPath is configured.
 
 ### What signing does
 
@@ -190,20 +196,29 @@ Apply at <https://signpath.org/apply.html>. Read the conditions at <https://sign
 - The build must run in a GitHub Actions workflow on GitHub-hosted runners, and the file must be uploaded as a workflow artifact before it is submitted for signing.
 - Sign only your own binaries, built from your own repository.
 
+The SignPath Foundation terms also require a Code signing policy on the project home page and download/release pages, metadata restrictions on the signed binary, and manual approval for every release signing request. The repository files cover the first two points.
+
 How it works after approval:
 
-1. Create a SignPath organization, link the GitHub.com trusted build system, create a project for Music Jester, and add a signing policy (for example `release-signing`) and an artifact configuration for the installer `.exe`.
-2. Add the API token as the repository secret `SIGNPATH_API_TOKEN` (Settings > Secrets and variables > Actions).
-3. Add the repository variables under Settings > Secrets and variables > Actions > Variables:
+1. Apply to SignPath Foundation at <https://signpath.org/apply.html>. Link the repository's [Code signing policy](CODE_SIGNING_POLICY.md) in the application. Approval is manual and must be done by the repository owner.
+2. After approval, in SignPath:
+   - Install the SignPath GitHub App for the repository and link the GitHub.com trusted build system.
+   - Create the project with slug `music-jester`.
+   - Create the signing policy with slug `release-signing` and enable manual approval (one approver is enough).
+   - Create the artifact configuration with slug `windows-installer`. Paste the XML from `windows/signpath-artifact-configuration.xml`. It expects one `.exe` file artifact, matches the installer file name, enforces the PE product name and version metadata, and signs it with SHA-256 Authenticode.
+3. Add the API token as the repository secret `SIGNPATH_API_TOKEN` (Settings > Secrets and variables > Actions > Secrets).
+4. Add the repository variables under Settings > Secrets and variables > Actions > Variables:
    - `SIGNPATH_ORGANIZATION_ID` (required to turn signing on).
    - `SIGNPATH_PROJECT_SLUG` (optional, default `music-jester`).
    - `SIGNPATH_SIGNING_POLICY_SLUG` (optional, default `release-signing`).
-4. Check the optional steps in the `windows` job of `.github/workflows/build.yml`:
-   - `Check SignPath configuration` sets `enabled=true` only when both `SIGNPATH_API_TOKEN` and `SIGNPATH_ORGANIZATION_ID` are present. Otherwise the job logs that signing is off and keeps the unsigned installer.
+   - `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG` (optional, default `windows-installer`).
+5. How the `windows` job works:
+   - `Read app version` reads the version from `pubspec.yaml` and passes it to the installer build and to SignPath as the required `version` parameter.
+   - `Check SignPath configuration` runs before the build and sets `enabled=true` only when both `SIGNPATH_API_TOKEN` and `SIGNPATH_ORGANIZATION_ID` are present. On a tag build, the next step fails before the build if signing is off. On a non-tag test build, signing is skipped and the unsigned installer is kept.
    - `Upload unsigned installer for signing` uploads `dist/*windows-x64-setup.exe` as the workflow artifact `windows-installer-unsigned` with `archive: false`.
-   - `Sign Windows installer` calls `signpath/github-action-submit-signing-request@v3` with `wait-for-completion: true` and writes the result to `dist/signed`. The job uses SignPath's default artifact configuration, so make that configuration match the installer `.exe`. If your configuration expects a ZIP, remove `archive: false` and name the root `<zip-file>`.
-   - `Check signed installer and replace unsigned file` checks the Authenticode status with `Get-AuthenticodeSignature` and fails the job if the signature is not `Valid`. Then it copies the signed installer over the unsigned file in `dist/`, so the release job uploads the signed file and `sha256sum` hashes the signed file.
-5. Test one tagged release: the installer properties and SmartScreen dialog should show the SignPath Foundation publisher. When signing is off, the build still succeeds and the installer stays unsigned.
+   - `Sign Windows installer` calls `signpath/github-action-submit-signing-request@v3.3` (pinned commit) with the project, signing policy and artifact configuration slugs. It waits up to 30 minutes for completion. Approve the manual signing request in SignPath while the job waits, or the job fails when the timeout ends.
+   - `Check signed installer and replace unsigned file` checks the Authenticode status with `Get-AuthenticodeSignature` and fails the job if the signature is not `Valid`. Then it copies the signed installer over the unsigned file in `dist/` and sets the job output `installer_signed=true`. The release job fails if this output is not `true`. The release job uploads the signed file and `sha256sum` hashes the signed file.
+6. Test one tagged release: push a version tag, approve the signing request in SignPath, then check that the installer properties, `Get-AuthenticodeSignature` and the SmartScreen dialog show the SignPath Foundation publisher. The portable ZIP remains unsigned because only the installer is signed.
 
 SignPath documentation: <https://docs.signpath.io/trusted-build-systems/github> and <https://about.signpath.io/documentation/>.
 

@@ -58,7 +58,7 @@ Music Jester is in beta. Some features may not work or may change. Keep a backup
 - **Jamendo API key:** the source is in `main`, but each user needs a free Jamendo client ID. A real search with a key is not tested yet.
 - **Windows check:** the `v2.0.18-jester11` Windows installer and ZIP come from CI. Test them on a real Windows PC. Check the installer shortcuts, the uninstall entry, media keys, mini mode and that the app starts.
 - **Phone check of the new build:** `v2.0.18-jester11` needs a test on a real phone to confirm faster song start, Share logs, offline downloads, saved lyrics, Android Auto, saved queue restore, remote server playback after the login change, and the Home widget buttons. The APK is package `app.musicjester`, version `2.0.18-jester11` (`2230`), arm64.
-- **Windows installer signing:** the installer is unsigned, so SmartScreen may show a warning. Signing is not set up yet. The optional CI step and signing options are in [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md`. SignPath Foundation is free for open-source projects and is the first option to try.
+- **Windows installer signing:** the installer is unsigned, so SmartScreen may show a warning. The repository now has the SignPath code signing policy and installer artifact configuration. External setup is still needed: apply to SignPath Foundation, create the SignPath project and signing policy, and set `SIGNPATH_API_TOKEN` and `SIGNPATH_ORGANIZATION_ID`. Tagged releases now fail if SignPath is not configured, so no new unsigned installer is published. See [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md`.
 
 ## How to send feedback
 

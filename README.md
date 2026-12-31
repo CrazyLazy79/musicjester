@@ -84,13 +84,13 @@ These screenshots come from the Linux build, so Android may look a little differ
 
 See [INSTALL.md](INSTALL.md) for the install steps and SHA-256 hashes for Android, Linux and Windows. The built releases are on the [releases page](https://github.com/CrazyLazy79/musicjester/releases).
 
-Direct downloads for the latest release ([v2.0.18-jester10](https://github.com/CrazyLazy79/musicjester/releases/tag/v2.0.18-jester10)):
-- [Android APK (arm64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-v2.0.18-jester10-arm64-v8a.apk)
-- [Linux Debian package (amd64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester_2.0.18-jester10_amd64.deb)
-- [Linux Flatpak bundle (x86_64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-v2.0.18-jester10-x86_64.flatpak)
-- [Windows 64-bit installer](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-v2.0.18-jester10-windows-x64-setup.exe)
-- [Windows 64-bit portable ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-v2.0.18-jester10-windows-x64.zip)
-- [Source archive](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-source-2.0.18-jester10.tar.gz)
+Direct downloads for the latest release ([v2.0.18-jester11](https://github.com/CrazyLazy79/musicjester/releases/tag/v2.0.18-jester11)):
+- [Android APK (arm64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester11/music-jester-v2.0.18-jester11-arm64-v8a.apk)
+- [Linux Debian package (amd64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester11/music-jester_2.0.18-jester11_amd64.deb)
+- [Linux Flatpak bundle (x86_64)](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester11/music-jester-v2.0.18-jester11-x86_64.flatpak)
+- [Windows 64-bit installer](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester11/music-jester-v2.0.18-jester11-windows-x64-setup.exe)
+- [Windows 64-bit portable ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester11/music-jester-v2.0.18-jester11-windows-x64.zip)
+- [Source archive](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester11/music-jester-source-2.0.18-jester11.tar.gz)
 - [All releases](https://github.com/CrazyLazy79/musicjester/releases)
 
 ## 🛠️ Building from Source
@@ -127,6 +127,12 @@ Music Jester is based on [Gyawun Music](https://github.com/sheikhhaziq/gyawun_mu
 **Disclaimer:** This project and its contents are not affiliated with, funded, authorized, endorsed by, or in any way associated with YouTube, Google LLC, or any of its affiliates and subsidiaries. Any trademark, service mark, trade name, or other intellectual property rights used in this project are owned by the respective owners.
 
 Music Jester is an open-source project created for educational and personal use. Users are responsible for ensuring their usage complies with YouTube's Terms of Service and applicable laws in their jurisdiction.
+
+## 🔏 Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+Tagged releases require a signed Windows installer, signed through SignPath. Existing releases are unsigned while SignPath setup is still pending. See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) for the team roles, privacy policy and signing scope, and [Windows code signing](BUILD.md#windows-code-signing) for the setup status.
 
 ## 📄 License
 

@@ -3,12 +3,14 @@
 > **Beta:** Music Jester is in beta. It is under active development. Some
 > features may not work or may change. Keep a backup of your data.
 
+**Code signing policy:** Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
+
 ## Linux Mint (64-bit)
 
-[Download the Debian package](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester_2.0.18-jester10_amd64.deb) and install it:
+[Download the Debian package](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester11/music-jester_2.0.18-jester11_amd64.deb) and install it:
 
 ```sh
-sudo apt install ./music-jester_2.0.18-jester10_amd64.deb
+sudo apt install ./music-jester_2.0.18-jester11_amd64.deb
 ```
 
 Start it from the application menu or with:
@@ -31,10 +33,10 @@ sudo apt remove music-jester
 
 ## Flatpak (Linux, 64-bit)
 
-[Download the Flatpak bundle](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-v2.0.18-jester10-x86_64.flatpak) and install it:
+[Download the Flatpak bundle](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester11/music-jester-v2.0.18-jester11-x86_64.flatpak) and install it:
 
 ```sh
-flatpak install --user ./music-jester-v2.0.18-jester10-x86_64.flatpak
+flatpak install --user ./music-jester-v2.0.18-jester11-x86_64.flatpak
 flatpak run app.musicjester.MusicJester
 ```
 
@@ -48,26 +50,26 @@ Flatpak SHA-256:
 
 ## Windows (64-bit)
 
-**Installer (recommended):** [Download the Windows installer](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-v2.0.18-jester10-windows-x64-setup.exe) and run it. It installs Music Jester for your user, adds a Start Menu shortcut and an entry in **Apps & features** for removal. The installer is unsigned, so Windows SmartScreen may show a warning. Signing is not set up yet. See [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md` for the planned signing steps.
+**Installer (recommended):** [Download the Windows installer](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester11/music-jester-v2.0.18-jester11-windows-x64-setup.exe) and run it. It installs Music Jester for your user, adds a Start Menu shortcut and an entry in **Apps & features** for removal. The installer is unsigned, so Windows SmartScreen may show a warning. Signing is not set up yet, and tagged releases now fail until SignPath is configured. See [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md` for the signing steps and [Code signing policy](CODE_SIGNING_POLICY.md).
 
 Windows installer SHA-256:
 `f7b83e5083b85cf2f41c88b71bff065bbe4205233d123bfa1e931c0264c8c2d9`
 
-**Portable ZIP:** [Download the Windows ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-v2.0.18-jester10-windows-x64.zip). Unzip the whole folder and run `music-jester.exe` inside it. The files are not signed, so Windows SmartScreen may show a warning.
+**Portable ZIP:** [Download the Windows ZIP](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester11/music-jester-v2.0.18-jester11-windows-x64.zip). Unzip the whole folder and run `music-jester.exe` inside it. The files are not signed, so Windows SmartScreen may show a warning.
 
 Windows ZIP SHA-256:
 `d449e37ae535317ec134e5ba14a6b344dfd2fa33c6f732e28f2b7ebf29e078a7`
 
 ## Android (arm64)
 
-[Download the Android APK](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester10/music-jester-v2.0.18-jester10-arm64-v8a.apk). It is built from source and signed with the Music Jester release key:
+[Download the Android APK](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester11/music-jester-v2.0.18-jester11-arm64-v8a.apk). It is built from source and signed with the Music Jester release key:
 
 ```sh
-adb install music-jester-v2.0.18-jester10-arm64-v8a.apk
+adb install music-jester-v2.0.18-jester11-arm64-v8a.apk
 ```
 
 - Package ID: `app.musicjester`
-- Version: `2.0.18-jester10` (`2229`)
+- Version: `2.0.18-jester11` (`2230`)
 - App label: `Music Jester`
 - Minimum Android: 7.0 (API 24)
 - It has no broad storage permissions.
