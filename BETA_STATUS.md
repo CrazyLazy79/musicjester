@@ -1,12 +1,14 @@
 # Music Jester beta status
 
-Updated: 31 December 2026
-Latest build: `v2.0.18-jester11`
+Updated: 1 January 2027
+Latest build: `v2.0.18-jester12`
 
 Music Jester is in beta. Some features may not work or may change. Keep a backup of your data.
 
 ## Fixed
 
+- **Search and downloads (in `v2.0.18-jester12`):** search has a separate type selector with Artists and Albums, plus tiles for artist and album results. Search uses cached indexes, shows results as each source finishes, and ignores stale results. Downloads stream once to disk, fetch cover art in parallel, limit stream prefetch, batch UI updates and keep downloaded cover art cached. Duplicate checks warn when a song is already in Downloads, Local files or the download queue. Tests pass.
+- **Network, playback and backups (in `v2.0.18-jester12`):** saved servers, radio stations, streams, cover art and restored data reject public plain HTTP URLs. Network status refreshes when the app returns. MPRIS Stop stops the app queue. Queue handling, playback recovery, scrobbling, equalizer switches, backup sharing and secret storage have more checks for races and failures. Tests pass.
 - **Security and privacy (in `v2.0.18-jester11`):** saved queues no longer keep server stream URLs or login values for Subsonic and Jellyfin. The player builds the stream URL from the remote ID at play time and adds the cover login when it loads the queue. Old saved queues are cleaned on load, and the old login bytes are removed from the saved queue file. Free online music tracks keep their public stream URL and still play and restore. Android backup is off, and backup rules exclude all app data. Backups leave out the YouTube visitor ID and API key.
 - **Offline first start (in `v2.0.18-jester11`):** the app opens without network on a first start. Home shows its normal error and loads the YouTube client values when the network returns. Tests pass. Needs a real phone test.
 - **Server address check (in `v2.0.18-jester11`):** plain `http://` is accepted only for real local IPv6 ranges (`fc00::/7`, `fe80::/10`) and private IPv4 or local names. Names such as `fcbank.com` are no longer treated as local. Tests pass.
@@ -26,7 +28,7 @@ Music Jester is in beta. Some features may not work or may change. Keep a backup
   - Checked on the `v2.0.18-jester8` Debian package on Linux Mint: the copied text shows `Music Jester 2.0.18-jester8`, `Build: 2227`, `Platform: linux`, `Device: Linux Mint 27`, the Linux kernel line and the log lines.
   - Checked on the `v2.0.18-jester8` Flatpak: the button works and copies the text. The `Device:` line showed `Freedesktop SDK 26.08 (Flatpak runtime)`, not the host Linux name. The fix is in `v2.0.18-jester10`: the Flatpak now reads the host name from `/run/host/os-release`. Needs a check on a real Flatpak install.
   - Not checked on a phone yet (see Pending).
-- **Flatpak (Linux):** app ID `app.musicjester.MusicJester`, a manifest with `libmpv` and the Flutter 3.50.4 SDK, and a fixed `build-flatpak.sh`. The Flatpak reads only Music, Downloads and Pictures (read-only), and it hides "Play in VLC". The last released bundle builds and starts on Linux; the Flutter 3.50.4 manifest has not been built as a Flatpak in this update.
+- **Flatpak (Linux):** app ID `app.musicjester.MusicJester`, a manifest with `libmpv` and the Flutter 3.50.4 SDK, and a fixed `build-flatpak.sh`. The Flatpak reads only Music, Downloads and Pictures (read-only), and it hides "Play in VLC". The Flutter 3.50.4 manifest now builds a Flatpak bundle, and the app starts under a virtual display.
 - **Check of `v2.0.18-jester8` on Linux:** installed the Debian package and the Flatpak on this Linux Mint PC. Both start and show version `2.0.18-jester8` on the About page. In a song menu, the Flatpak shows no "Play in VLC" item. The Debian package shows "Play in VLC" (VLC is installed).
 - **Windows build:** 64-bit Windows ZIP with `music-jester.exe`, built by CI, checked on a real Windows PC.
 - **Offline downloads and playback (in `v2.0.18-jester10`):** downloaded songs and local files play when the phone has no network. A queue keeps only the songs that can play offline. The app shows a clear message when a song, radio station or queue needs the network. Tests pass. Needs a real phone test (see Pending).
@@ -56,8 +58,8 @@ Music Jester is in beta. Some features may not work or may change. Keep a backup
 - **Android Auto offline search on a real phone and car:** connect a real phone to a car screen or the Android Auto desktop head unit. Turn off the phone network, search in Android Auto, and check that downloaded songs show and play.
 - **Real phone screenshots:** `fastlane/.../phoneScreenshots/` is empty until Music Jester screenshots come from a real phone. A short note in that folder explains this.
 - **Jamendo API key:** the source is in `main`, but each user needs a free Jamendo client ID. A real search with a key is not tested yet.
-- **Windows check:** the `v2.0.18-jester11` Windows installer and ZIP come from CI. Test them on a real Windows PC. Check the installer shortcuts, the uninstall entry, media keys, mini mode and that the app starts.
-- **Phone check of the new build:** `v2.0.18-jester11` needs a test on a real phone to confirm faster song start, Share logs, offline downloads, saved lyrics, Android Auto, saved queue restore, remote server playback after the login change, and the Home widget buttons. The APK is package `app.musicjester`, version `2.0.18-jester11` (`2230`), arm64.
+- **Windows check:** the `v2.0.18-jester12` Windows installer and ZIP come from CI. Test them on a real Windows PC. Check the installer shortcuts, the uninstall entry, media keys, mini mode and that the app starts.
+- **Phone check of the new build:** `v2.0.18-jester12` needs a test on a real phone to confirm search filters, download progress and duplicate warnings, plus faster song start, Share logs, offline downloads, saved lyrics, Android Auto, saved queue restore, remote server playback after the login change, and the Home widget buttons. The APK is package `app.musicjester`, version `2.0.18-jester12` (`2231`), arm64.
 - **Windows installer signing:** the installer is unsigned, so SmartScreen may show a warning. The repository now has the SignPath code signing policy and installer artifact configuration. External setup is still needed: apply to SignPath Foundation, create the SignPath project and signing policy, and set `SIGNPATH_API_TOKEN` and `SIGNPATH_ORGANIZATION_ID`. Tagged releases now fail if SignPath is not configured, so no new unsigned installer is published. See [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md`.
 
 ## How to send feedback
