@@ -222,12 +222,13 @@ class DownloadManager {
   }
 
   void _onBoxChanged() {
+    if (!_box.isOpen) return;
     _downloadCopyIndex = null;
     _downloadedSearchIndex.clear();
     _refreshPending = true;
     _refreshTimer ??= Timer(_refreshDelay, () {
       _refreshTimer = null;
-      if (!_refreshPending) return;
+      if (!_refreshPending || !_box.isOpen) return;
       _refreshPending = false;
       unawaited(_refreshData());
     });
@@ -237,6 +238,7 @@ class DownloadManager {
     _refreshTimer?.cancel();
     _refreshTimer = null;
     _refreshPending = false;
+    if (!_box.isOpen) return;
     await _refreshData();
   }
 
@@ -317,6 +319,7 @@ class DownloadManager {
   }
 
   Future<void> _refreshData() async {
+    if (!_box.isOpen) return;
     _downloadCopyIndex = null;
     _downloadedSearchIndex.clear();
     // 1) LOAD DOWNLOADS FROM HIVE

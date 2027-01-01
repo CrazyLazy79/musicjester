@@ -531,6 +531,16 @@ void main() {
     expect(manager.searchDownloadedSongs('silver'), isEmpty);
   });
 
+  test('a late refresh ignores a closed box', () async {
+    await Hive.box('DOWNLOADS').put('late-refresh', {
+      'videoId': 'late-refresh',
+      'title': 'Late',
+      'status': 'FAILED',
+    });
+    await Hive.close();
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+  });
+
   test('reports an active download and does not start a duplicate', () async {
     final controller = StreamController<List<int>>();
     manager.debugTransferSource = (
