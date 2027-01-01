@@ -1,11 +1,17 @@
 # Code signing policy
 
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+Music Jester does not currently sign its Windows files. The Windows installer
+and portable ZIP are unsigned, and tagged releases publish the unsigned
+installer.
+
+If signing is added later through SignPath Foundation, the free code signing
+is provided by [SignPath.io](https://signpath.io), with a certificate from
+[SignPath Foundation](https://signpath.org).
 
 ## Scope
 
 Only Music Jester Windows installers built by the GitHub Actions workflow in
-this repository are submitted for signing. Third-party components are not
+this repository would be submitted for signing. Third-party components are not
 signed with this certificate.
 
 ## Team roles

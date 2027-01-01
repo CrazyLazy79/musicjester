@@ -61,11 +61,11 @@ Music Jester is in beta. Some features may not work or may change. Keep a backup
 - **Jamendo API key:** the source is in `main`, but each user needs a free Jamendo client ID. A real search with a key is not tested yet.
 - **Windows check:** the `v2.0.18-jester12` Windows installer and ZIP come from CI. Test them on a real Windows PC. Check the installer shortcuts, the uninstall entry, media keys, mini mode and that the app starts.
 - **Phone check of the new build:** `v2.0.18-jester12` needs a test on a real phone to confirm search filters, download progress and duplicate warnings, plus faster song start, Share logs, offline downloads, saved lyrics, Android Auto, saved queue restore, remote server playback after the login change, and the Home widget buttons. The APK is package `app.musicjester`, version `2.0.18-jester12` (`2231`), arm64.
-- **Windows installer signing:** the installer is unsigned, so SmartScreen may show a warning. The repository now has the SignPath code signing policy and installer artifact configuration. External setup is still needed: apply to SignPath Foundation, create the SignPath project and signing policy, and set `SIGNPATH_API_TOKEN` and `SIGNPATH_ORGANIZATION_ID`. Tagged releases now fail if SignPath is not configured, so no new unsigned installer is published. See [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md`.
+- **Windows installer signing:** the Windows installer and portable ZIP are unsigned, so SmartScreen may show a warning. Tagged releases publish the unsigned installer. Signing is not set up. See [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md`.
 
 ## How to send feedback
 
-1. Open **Settings > About > Share logs**. The app copies the app version, device info and recent log lines.
+1. Open **Settings > About > Share logs**. The app copies the app version, device info, the last app error and recent log lines.
 2. Open **Settings > About > Report a Music Jester bug**. Fill in the form. Paste the copied text.
 3. You can also open **Settings > About > Check for problems**, tap **Run again**, then **Copy results**, and paste the results too.
 4. For ideas, open a feature request: <https://github.com/CrazyLazy79/musicjester/issues/new?template=feature_request.yml>

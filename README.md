@@ -128,11 +128,11 @@ Music Jester is based on [Gyawun Music](https://github.com/sheikhhaziq/gyawun_mu
 
 Music Jester is an open-source project created for educational and personal use. Users are responsible for ensuring their usage complies with YouTube's Terms of Service and applicable laws in their jurisdiction.
 
-## 🔏 Code signing policy
+## 🔏 Windows code signing
 
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+The Windows installer and portable ZIP are not signed. Windows SmartScreen may show a warning when you run them.
 
-Tagged releases require a signed Windows installer, signed through SignPath. Existing releases are unsigned while SignPath setup is still pending. See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) for the team roles, privacy policy and signing scope, and [Windows code signing](BUILD.md#windows-code-signing) for the setup status.
+Tagged releases publish the unsigned Windows installer. See [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md` for details.
 
 ## 📄 License
 

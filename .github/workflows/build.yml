@@ -74,8 +74,6 @@ jobs:
 
   windows:
     runs-on: windows-latest
-    outputs:
-      installer_signed: ${{ steps.signed-installer.outputs.signed }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
@@ -86,25 +84,6 @@ jobs:
           flutter-version: '3.50.4'
           channel: stable
           cache: true
-      - name: Check SignPath configuration
-        id: signpath
-        shell: pwsh
-        env:
-          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
-          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-        run: |
-          if ($env:SIGNPATH_API_TOKEN -and $env:SIGNPATH_ORGANIZATION_ID) {
-            "enabled=true" >> $env:GITHUB_OUTPUT
-          } else {
-            "enabled=false" >> $env:GITHUB_OUTPUT
-            Write-Host 'SignPath is not configured. Keeping the unsigned installer for this non-release build.'
-          }
-      - name: Require SignPath signing for tagged releases
-        if: startsWith(github.ref, 'refs/tags/v') && steps.signpath.outputs.enabled != 'true'
-        shell: pwsh
-        run: |
-          Write-Error 'SignPath signing is required for tagged releases. Set the SIGNPATH_API_TOKEN secret and SIGNPATH_ORGANIZATION_ID variable before you push a release tag. See BUILD.md.'
-          exit 1
       - name: Read app version
         id: app-version
         shell: pwsh
@@ -137,42 +116,6 @@ jobs:
           $version = $env:VERSION
           & $iscc "/DMyAppVersion=$version" windows\installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Upload unsigned installer for signing
-        if: steps.signpath.outputs.enabled == 'true'
-        id: upload-unsigned-artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: windows-installer-unsigned
-          path: dist/*windows-x64-setup.exe
-          archive: false
-          retention-days: 1
-      - name: Sign Windows installer
-        if: steps.signpath.outputs.enabled == 'true'
-        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'music-jester' }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
-          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG || 'windows-installer' }}
-          parameters: |
-            version: "${{ steps.app-version.outputs.version }}"
-          github-artifact-id: ${{ steps.upload-unsigned-artifact.outputs.artifact-id }}
-          wait-for-completion: true
-          wait-for-completion-timeout-in-seconds: '1800'
-          output-artifact-directory: 'dist/signed'
-      - name: Check signed installer and replace unsigned file
-        id: signed-installer
-        if: steps.signpath.outputs.enabled == 'true'
-        shell: pwsh
-        run: |
-          $signed = Get-ChildItem -Path dist/signed -Filter '*windows-x64-setup.exe' -Recurse | Select-Object -First 1
-          if (-not $signed) { throw 'SignPath did not return a signed installer.' }
-          $sig = Get-AuthenticodeSignature -FilePath $signed.FullName
-          if ($sig.Status -ne 'Valid') { throw "Signed installer check failed: $($sig.Status)" }
-          Copy-Item -Path $signed.FullName -Destination (Join-Path dist $signed.Name) -Force
-          Remove-Item -Recurse -Force dist/signed
-          "signed=true" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: music-jester-windows
@@ -207,11 +150,6 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Verify signed Windows installer
-        if: needs.windows.outputs.installer_signed != 'true'
-        run: |
-          echo 'The Windows installer was not signed. Refusing to publish the release.' >&2
-          exit 1
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
@@ -358,7 +296,7 @@ jobs:
 
           Built by GitHub Actions. Install: see INSTALL.md in the repository.
 
-          **Code signing policy:** Windows installers are signed under the [Code signing policy](https://github.com/${GITHUB_REPOSITORY}/blob/main/CODE_SIGNING_POLICY.md). Free code signing provided by SignPath.io, certificate by SignPath Foundation.
+          **Windows unsigned:** The Windows installer and portable ZIP are not signed. Windows SmartScreen may show a warning when you run them.
           EOF
           gh release create "$TAG" \
             --title "Music Jester $VERSION (Beta)" \

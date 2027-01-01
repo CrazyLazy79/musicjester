@@ -3,7 +3,7 @@
 > **Beta:** Music Jester is in beta. It is under active development. Some
 > features may not work or may change. Keep a backup of your data.
 
-**Code signing policy:** Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
+**Windows signing:** Music Jester's Windows files are not signed. Windows SmartScreen may show a warning. See [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md`.
 
 ## Linux Mint (64-bit)
 
@@ -50,7 +50,7 @@ Flatpak SHA-256:
 
 ## Windows (64-bit)
 
-**Installer (recommended):** [Download the Windows installer](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester11/music-jester-v2.0.18-jester11-windows-x64-setup.exe) and run it. It installs Music Jester for your user, adds a Start Menu shortcut and an entry in **Apps & features** for removal. This installer is unsigned, so Windows SmartScreen may show a warning. Tagged releases require a Windows installer signed through SignPath. Existing releases stay unsigned while SignPath setup is pending. See [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md` for the signing steps and [Code signing policy](CODE_SIGNING_POLICY.md).
+**Installer (recommended):** [Download the Windows installer](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester11/music-jester-v2.0.18-jester11-windows-x64-setup.exe) and run it. It installs Music Jester for your user, adds a Start Menu shortcut and an entry in **Apps & features** for removal. The installer and portable ZIP are unsigned, so Windows SmartScreen may show a warning. Tagged releases publish the unsigned installer. See [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md` for details.
 
 Windows installer SHA-256:
 `f7b83e5083b85cf2f41c88b71bff065bbe4205233d123bfa1e931c0264c8c2d9`
