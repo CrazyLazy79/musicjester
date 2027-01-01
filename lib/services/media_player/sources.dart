@@ -145,7 +145,12 @@ mixin _MediaPlayerSources on _MediaPlayerBase {
     }
     final quality = GetIt.I<SettingsManager>().streamingQuality.name
         .toLowerCase();
-    final serverUrl = audioStreamServerUrl;
+    final audioServer = GetIt.I.isRegistered<AudioStreamServer>()
+        ? GetIt.I<AudioStreamServer>()
+        : null;
+    final serverUrl = audioServer != null && !audioServer.isClosed
+        ? audioServer.url.toString()
+        : null;
     if (serverUrl != null) {
       return AudioSource.uri(
         Uri.parse(

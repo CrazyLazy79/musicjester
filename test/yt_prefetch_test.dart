@@ -25,4 +25,10 @@ void main() {
     expect(prefetchedAudioSlice('song-1', 'high', 0, 100), isNull);
     expect(prefetchedAudioSlice('song-1', 'low', 0, 100), isNull);
   });
+
+  test('invalidateAudioStream ignores entries that are not cached', () {
+    clearAudioStreamCaches();
+    expect(invalidateAudioStream('song-1'), false);
+    expect(invalidateAudioStream('song-1', quality: 'low'), false);
+  });
 }

@@ -1,6 +1,32 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
+
+import 'package:path/path.dart' as p;
+
+/// Returns true when [value] is safe to use as a download record key and as
+/// the name of its `.part` file.
+bool isSafeDownloadId(Object? value) {
+  if (value is! String) return false;
+  if (value.isEmpty || value.length > 128) return false;
+  if (value.trim() != value) return false;
+  if (value == '.' || value == '..') return false;
+  if (value.endsWith('.') || value.endsWith(' ')) return false;
+  return !RegExp(r'[\\/:*?"<>|\x00-\x1F\x7F]').hasMatch(value);
+}
+
+/// Returns the part-file path for [videoId] inside [musicPath]/.partials, or
+/// null when the ID or the resolved path is not safe.
+String? safePartialPath(String musicPath, String videoId) {
+  if (!isSafeDownloadId(videoId)) return null;
+  final partials = p.join(musicPath, '.partials');
+  final candidate = p.join(partials, '$videoId.part');
+  final root = p.normalize(p.absolute(partials));
+  final target = p.normalize(p.absolute(candidate));
+  if (!p.isWithin(root, target)) return null;
+  return candidate;
+}
 
 /// Thrown when the user pauses or cancels a download.
 class DownloadCanceledException implements Exception {}
@@ -67,6 +93,7 @@ class DownloadTransfer {
     void Function(int receivedBytes)? onProgress,
     int maxAttempts = 3,
     Duration retryDelay = const Duration(seconds: 2),
+    Duration inactivityTimeout = const Duration(seconds: 30),
     void Function(Object error, StackTrace stackTrace, int attempt)?
     onAttemptError,
   }) async {
@@ -95,7 +122,19 @@ class DownloadTransfer {
           await Future.delayed(retryDelay * (1 << (attempt - 2)));
           ensureActive();
         }
-        final stream = openStream(received.length, totalBytes);
+        final source = openStream(received.length, totalBytes);
+        final stream = source.timeout(
+          inactivityTimeout,
+          onTimeout: (sink) {
+            sink.addError(
+              TimeoutException(
+                'Download made no progress for '
+                '${inactivityTimeout.inSeconds} seconds.',
+              ),
+            );
+            sink.close();
+          },
+        );
         await for (final data in stream) {
           ensureActive();
           if (data.isEmpty) continue;
@@ -117,6 +156,9 @@ class DownloadTransfer {
       } on DownloadCanceledException {
         rethrow;
       } catch (e, s) {
+        // A pause or delete can happen while the stream is stalled. Check it
+        // before retrying so resume does not wait for a timeout or retry loop.
+        ensureActive();
         onAttemptError?.call(e, s, attempt);
         if (attempt == maxAttempts || !isRetryableDownloadError(e)) {
           Error.throwWithStackTrace(e, s);
@@ -146,15 +188,34 @@ class DownloadTransfer {
     required List<int> data,
     required Future<void> Function(File file) writeTags,
   }) async {
-    if (await file.exists()) {
-      await file.delete();
-    }
-    await file.writeAsBytes(data, flush: true);
-    await verifySavedFile(file, data.length);
+    // Write and check a hidden sibling with the same extension, then move it
+    // into place. A failure cannot leave a half-written target or delete a
+    // file another download owns.
+    final directory = file.parent.path;
+    final extension = p.extension(file.path);
+    final token =
+        '${DateTime.now().microsecondsSinceEpoch}_${math.Random().nextInt(1 << 32)}';
+    // A short temp name keeps the full path valid when the target name is
+    // already close to the 255-byte file name limit.
+    final temp = File(p.join(directory, '.mj_tmp_$token$extension'));
     try {
-      await writeTags(file);
+      await temp.parent.create(recursive: true);
+      await temp.writeAsBytes(data, flush: true);
+      await verifySavedFile(temp, data.length);
+      try {
+        await writeTags(temp);
+      } catch (_) {
+        await temp.writeAsBytes(data, flush: true);
+      }
+      if (await file.exists()) {
+        throw FileSystemException('Target file already exists', file.path);
+      }
+      await temp.rename(file.path);
     } catch (_) {
-      await file.writeAsBytes(data, flush: true);
+      try {
+        if (await temp.exists()) await temp.delete();
+      } catch (_) {}
+      rethrow;
     }
   }
 
@@ -205,13 +266,19 @@ class DownloadTransfer {
   }
 
   /// Returns song updates for downloads found again in a folder scan.
+  ///
+  /// A file is linked only when one song and one folder file claim it. This
+  /// prevents two records from sharing a file, because deleting one record
+  /// would then delete the file used by the other.
   static Map<String, Map<String, dynamic>> planRelink({
     required Map downloads,
     required Map<String, String> filesByName,
     required bool Function(Object? status) isRetryable,
     required String Function(Map song) expectedFileName,
   }) {
-    final updates = <String, Map<String, dynamic>>{};
+    final candidates = <String, Map<String, dynamic>>{};
+    final foundPaths = <String, String>{};
+    final pathUse = <String, int>{};
     for (final entry in downloads.entries) {
       final raw = entry.value;
       if (raw is! Map) continue;
@@ -226,9 +293,19 @@ class DownloadTransfer {
       if (fileName.isEmpty) fileName = expectedFileName(song);
       final found = filesByName[fileName];
       if (found == null) continue;
+      final key = entry.key.toString();
+      candidates[key] = song;
+      foundPaths[key] = found;
+      pathUse[found] = (pathUse[found] ?? 0) + 1;
+    }
+    final updates = <String, Map<String, dynamic>>{};
+    for (final entry in candidates.entries) {
+      final found = foundPaths[entry.key]!;
+      if (pathUse[found] != 1) continue;
+      final song = entry.value;
       song['path'] = found;
       song['status'] = 'DOWNLOADED';
-      updates[entry.key.toString()] = song;
+      updates[entry.key] = song;
     }
     return updates;
   }

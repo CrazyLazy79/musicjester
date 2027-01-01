@@ -5,7 +5,8 @@ const List<int> crossfadeOptions = [0, 2, 4, 6, 8, 10, 12];
 /// are changed to the nearest option.
 int normalizeCrossfadeSeconds(int value) {
   if (value <= 0) return 0;
-  final rounded = ((value / 2).round() * 2).clamp(0, crossfadeOptions.last);
+  if (value >= crossfadeOptions.last) return crossfadeOptions.last;
+  final rounded = (value / 2).round() * 2;
   return crossfadeOptions.contains(rounded) ? rounded : 0;
 }
 

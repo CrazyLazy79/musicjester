@@ -1,5 +1,15 @@
 part of '../bottom_modals.dart';
 
+String? _firstModalThumbnailUrl(dynamic thumbnails) {
+  if (thumbnails is! List) return null;
+  for (final thumbnail in thumbnails) {
+    if (thumbnail is! Map) continue;
+    final url = thumbnail['url'];
+    if (url is String && url.isNotEmpty) return url;
+  }
+  return null;
+}
+
 Widget _textFieldBottomModal(
   BuildContext context, {
   String? title,
@@ -142,8 +152,7 @@ BottomModalLayout _playerOptionsModal(BuildContext context, Map song) {
               trailing: Icon(Icons.chevron_right),
             ),
           if (song['artists'] != null &&
-              song['thumbnails'] is List &&
-              (song['thumbnails'] as List).isNotEmpty)
+              _firstModalThumbnailUrl(song['thumbnails']) != null)
             AdaptiveListTile(
               dense: true,
               title: Text(S.of(context).Artists),
@@ -154,7 +163,7 @@ BottomModalLayout _playerOptionsModal(BuildContext context, Map song) {
                 Modals.showArtistsBottomModal(
                   context,
                   song['artists'],
-                  leading: song['thumbnails'].first['url'],
+                  leading: _firstModalThumbnailUrl(song['thumbnails']),
                   shouldPop: true,
                 );
               },
@@ -379,8 +388,7 @@ BottomModalLayout _songBottomModal(BuildContext context, Map song) {
             },
           ),
           if (song['artists'] != null &&
-              song['thumbnails'] is List &&
-              (song['thumbnails'] as List).isNotEmpty)
+              _firstModalThumbnailUrl(song['thumbnails']) != null)
             AdaptiveListTile(
               dense: true,
               title: Text(S.of(context).Artists),
@@ -391,7 +399,7 @@ BottomModalLayout _songBottomModal(BuildContext context, Map song) {
                 Modals.showArtistsBottomModal(
                   context,
                   song['artists'],
-                  leading: song['thumbnails'].first['url'],
+                  leading: _firstModalThumbnailUrl(song['thumbnails']),
                 );
               },
             ),
@@ -423,6 +431,7 @@ BottomModalLayout _songBottomModal(BuildContext context, Map song) {
 }
 
 BottomModalLayout _playlistBottomModal(BuildContext context, Map playlist) {
+  final thumbnailUrl = _firstModalThumbnailUrl(playlist['thumbnails']);
   return BottomModalLayout(
     title: AdaptiveListTile(
       contentPadding: EdgeInsets.zero,
@@ -431,16 +440,13 @@ BottomModalLayout _playlistBottomModal(BuildContext context, Map playlist) {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      leading: (playlist['isPredefined'] != false)
+      leading: (playlist['isPredefined'] != false && thumbnailUrl != null)
           ? ClipRRect(
               borderRadius: BorderRadius.circular(
                 playlist['type'] == 'ARTIST' ? 30 : 8,
               ),
               child: CachedNetworkImage(
-                imageUrl: playlist['thumbnails'].first['url'].replaceAll(
-                  'w540-h225',
-                  'w60-h60',
-                ),
+                imageUrl: thumbnailUrl.replaceAll('w540-h225', 'w60-h60'),
                 height: 40,
                 width: 40,
               ),
@@ -624,7 +630,7 @@ BottomModalLayout _playlistBottomModal(BuildContext context, Map playlist) {
                 Modals.showArtistsBottomModal(
                   context,
                   playlist['artists'],
-                  leading: playlist['thumbnails'].first['url'],
+                  leading: _firstModalThumbnailUrl(playlist['thumbnails']),
                 );
               },
             ),
@@ -648,4 +654,3 @@ BottomModalLayout _playlistBottomModal(BuildContext context, Map playlist) {
     ),
   );
 }
-

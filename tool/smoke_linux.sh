@@ -35,7 +35,7 @@ for _ in $(seq 1 40); do
     cat "$LOG" >&2
     exit 1
   fi
-  if grep -q "Generic streaming server started" "$LOG" 2>/dev/null; then
+  if grep -q "Local audio server started" "$LOG" 2>/dev/null; then
     echo "Smoke check passed: app is running and the stream server started."
     exit 0
   fi

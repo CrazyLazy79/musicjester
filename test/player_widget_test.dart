@@ -64,8 +64,7 @@ class _FakeAudioPlayer implements AudioPlayer {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeMediaPlayer extends ChangeNotifier implements MediaPlayer {
@@ -115,8 +114,7 @@ class _FakeMediaPlayer extends ChangeNotifier implements MediaPlayer {
   void cancelTimer() {}
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeSettingsManager extends ChangeNotifier implements SettingsManager {
@@ -124,8 +122,7 @@ class _FakeSettingsManager extends ChangeNotifier implements SettingsManager {
   ThemeMode get themeMode => ThemeMode.dark;
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeFavouritesManager implements FavouritesManager {
@@ -145,8 +142,7 @@ class _FakeFavouritesManager implements FavouritesManager {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeDownloadManager implements DownloadManager {
@@ -165,8 +161,7 @@ class _FakeDownloadManager implements DownloadManager {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 MediaItem _itemFor(Map<String, dynamic> extras, {String? artist}) {
@@ -446,11 +441,7 @@ void main() {
       Map<String, dynamic> song,
     ) async {
       await tester.pumpWidget(
-        wrap(
-          Center(
-            child: SongThumbnail(song: song, width: 46, height: 46),
-          ),
-        ),
+        wrap(Center(child: SongThumbnail(song: song, width: 46, height: 46))),
       );
       await tester.pump();
       await tester.pump();
@@ -469,5 +460,14 @@ void main() {
       expect(find.byIcon(Icons.music_note), findsOneWidget);
       expect(find.byIcon(Icons.radio), findsNothing);
     });
+  });
+
+  testWidgets('play button has a localized semantics label', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(wrap(const Center(child: PlayPauseButton())));
+    await tester.pump();
+
+    expect(find.bySemanticsLabel('Play'), findsOneWidget);
+    handle.dispose();
   });
 }

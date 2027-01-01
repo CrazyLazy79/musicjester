@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:audiotags/audiotags.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/widgets.dart';
@@ -22,33 +23,109 @@ import 'settings_manager.dart';
 
 class FileStorage {
   static const String defaultPath = '';
+  static const int maxFileNameBytes = 255;
+  static final Set<String> _reservedMusicPaths = {};
+  static final Set<String> _reservedBackupPaths = {};
   late StoragePaths _storagePaths;
+  Directory? _defaultDirectory;
   FileStorage._();
 
   String get musicPath => _storagePaths.musicPath;
   String get backupPath => _storagePaths.backupPath;
 
-  static Future<FileStorage> create() async {
-    final instance = FileStorage._();
+  /// Returns true when [candidate] is a file below [root] after normalizing
+  /// both paths and resolving symbolic links. Paths outside [root] and the
+  /// root itself are rejected.
+  static bool isPathWithin(String root, String candidate) {
+    if (root.trim().isEmpty || candidate.trim().isEmpty) return false;
+    final rootPath = path.normalize(path.absolute(root));
+    final targetPath = path.normalize(path.absolute(candidate));
+    if (!path.isWithin(rootPath, targetPath)) return false;
+    return path.isWithin(_resolvePath(rootPath), _resolvePath(targetPath));
+  }
+
+  /// Resolves symbolic links in [absolutePath]. When the path does not exist,
+  /// the deepest existing parent is resolved and the rest is appended.
+  static String _resolvePath(String absolutePath) {
+    var current = absolutePath;
+    final remaining = <String>[];
+    while (true) {
+      try {
+        final resolved = File(current).resolveSymbolicLinksSync();
+        return remaining.isEmpty
+            ? resolved
+            : path.joinAll([resolved, ...remaining.reversed]);
+      } on FileSystemException {
+        final parent = path.dirname(current);
+        if (parent == current) return absolutePath;
+        remaining.add(path.basename(current));
+        current = parent;
+      }
+    }
+  }
+
+  static String _truncateToUtf8Bytes(String value, int maxBytes) {
+    if (maxBytes <= 0) return '';
+    if (utf8.encode(value).length <= maxBytes) return value;
+    final result = StringBuffer();
+    var used = 0;
+    for (final rune in value.runes) {
+      final char = String.fromCharCodes([rune]);
+      final length = utf8.encode(char).length;
+      if (used + length > maxBytes) break;
+      result.write(char);
+      used += length;
+    }
+    return result.toString();
+  }
+
+  /// Builds a download file name that is safe and at most 255 UTF-8 bytes.
+  static String musicFileName(
+    String title, {
+    String extension = 'm4a',
+    int number = 0,
+  }) {
+    var base = sanitizeSongFileName(title).trim();
+    if (base.isEmpty) base = 'audio';
+    final suffix = number == 0 ? '.$extension' : '($number).$extension';
+    final maxBaseBytes = maxFileNameBytes - utf8.encode(suffix).length;
+    final shortened = _truncateToUtf8Bytes(base, maxBaseBytes).trim();
+    final name = shortened.isEmpty
+        ? _truncateToUtf8Bytes('audio', maxBaseBytes)
+        : shortened;
+    return '$name$suffix';
+  }
+
+  bool isPathInMusicFolder(String candidate) =>
+      isPathWithin(musicPath, candidate);
+
+  static Future<FileStorage> create({Directory? defaultDirectory}) async {
+    final instance = FileStorage._().._defaultDirectory = defaultDirectory;
     await instance.setupPaths();
     return instance;
   }
 
   Future<void> setupPaths() async {
     final settings = GetIt.I<SettingsManager>();
-    var directory = settings.appFolder.isEmpty
+    final configured = settings.appFolder;
+    final directory = configured.isEmpty
         ? await _getAppDirectory()
-        : Directory(settings.appFolder);
+        : Directory(configured);
 
-    if (!await _trySetupPaths(directory)) {
-      directory = await _getAppDirectory();
-      if (!await _trySetupPaths(directory)) {
-        throw StateError('Cannot create the Music Jester folders.');
+    if (await _trySetupPaths(directory)) {
+      if (configured.isEmpty && settings.appFolder != directory.path) {
+        settings.appFolder = directory.path;
       }
+      return;
     }
 
-    if (settings.appFolder != directory.path) {
-      settings.appFolder = directory.path;
+    final fallback = await _getAppDirectory();
+    if (!await _trySetupPaths(fallback)) {
+      throw StateError('Cannot create the Music Jester folders.');
+    }
+    // Keep a configured custom folder value so the app tries it again later.
+    if (configured.isEmpty && settings.appFolder != fallback.path) {
+      settings.appFolder = fallback.path;
     }
   }
 
@@ -70,21 +147,47 @@ class FileStorage {
   }
 
   Future<String> saveBackUp(Map data) async {
-    String timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-    String fileName = '${timestamp}_backup';
+    final timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+    final fileName = '${timestamp}_backup';
     if (!(await requestPermissions())) return "";
-    Directory directory = await _getDirectory(_storagePaths.backupPath);
+    final directory = await _getDirectory(_storagePaths.backupPath);
 
-    String filePath = path.join(directory.path, '$fileName.json');
-    File file = File(filePath);
-    try {
-      if (await file.exists()) {
-        await file.delete();
+    // Pick and reserve the name without an await. Two backups in the same
+    // second therefore get different files instead of overwriting each other.
+    File? target;
+    var number = 0;
+    while (target == null) {
+      final name = number == 0
+          ? '$fileName.json'
+          : '$fileName($number).json';
+      final candidate = File(path.join(directory.path, name));
+      final key = path.normalize(path.absolute(candidate.path));
+      if (!_reservedBackupPaths.contains(key) && !candidate.existsSync()) {
+        _reservedBackupPaths.add(key);
+        target = candidate;
+      } else {
+        number++;
       }
-      File result = await file.writeAsString(jsonEncode(data), flush: true);
-      return result.path;
+    }
+    final reservedKey = path.normalize(path.absolute(target.path));
+    final temp = File(
+      path.join(
+        directory.path,
+        '.${path.basename(target.path)}.'
+        '${DateTime.now().microsecondsSinceEpoch}.tmp',
+      ),
+    );
+    try {
+      await temp.writeAsString(jsonEncode(data), flush: true);
+      await temp.rename(target.path);
+      return target.path;
     } catch (e) {
+      try {
+        if (await temp.exists()) await temp.delete();
+      } catch (_) {}
       rethrow;
+    } finally {
+      _reservedBackupPaths.remove(reservedKey);
     }
   }
 
@@ -106,37 +209,74 @@ class FileStorage {
   }
 
   Future<File?> saveMusic(List<int> data, Map song, {extension = 'm4a'}) async {
-    String fileName = sanitizeSongFileName(song['title']?.toString() ?? '');
-    //fileName = Uri.decodeFull(fileName);
+    final title = song['title']?.toString() ?? '';
     if (!(await requestPermissions())) return null;
     Directory directory = await _getDirectory(_storagePaths.musicPath);
 
-    File file = File(path.join(directory.path, '$fileName.$extension'));
-    int number = 1;
-    while (file.existsSync()) {
-      file = File((path.join(directory.path, '$fileName($number).$extension')));
-      number++;
+    // Pick and reserve the name without an await. Two downloads with the same
+    // title therefore cannot choose the same path at the same time.
+    File? file;
+    var number = 0;
+    while (file == null) {
+      final name = musicFileName(
+        title,
+        extension: extension,
+        number: number,
+      );
+      final candidate = File(path.join(directory.path, name));
+      final key = path.normalize(path.absolute(candidate.path));
+      if (!_reservedMusicPaths.contains(key) && !candidate.existsSync()) {
+        _reservedMusicPaths.add(key);
+        file = candidate;
+      } else {
+        number++;
+      }
     }
+    final reservedKey = path.normalize(path.absolute(file.path));
     try {
       await DownloadTransfer.saveVerifiedFile(
         file: file,
         data: data,
         writeTags: (file) async {
-          Response res = await get(
-            Uri.parse(getEnhancedImage(song['thumbnails'].first['url'])),
-          );
+          final thumbnails = song['thumbnails'];
+          final firstThumbnail = thumbnails is List && thumbnails.isNotEmpty
+              ? thumbnails.first
+              : null;
+          final imageUrl = firstThumbnail is Map
+              ? firstThumbnail['url']?.toString()
+              : null;
+          Uint8List? pictureBytes;
+          if (imageUrl != null && imageUrl.isNotEmpty) {
+            final Response res = await get(
+              Uri.parse(getEnhancedImage(imageUrl)),
+            );
+            if (res.statusCode >= 200 && res.statusCode < 300) {
+              pictureBytes = res.bodyBytes;
+            }
+          }
+          final artists = song['artists'];
+          final album = song['album'];
           Tag tag = Tag(
-            title: song['title'],
-            trackArtist: song['artists']
-                ?.map((artist) => artist['name'])
-                .join(','),
-            album: song['album']?['name'],
-            pictures: [
-              Picture(
-                bytes: res.bodyBytes,
-                pictureType: PictureType.coverFront,
-              ),
-            ],
+            title: song['title']?.toString(),
+            trackArtist: artists is List
+                ? artists
+                      .map(
+                        (artist) => artist is Map
+                            ? artist['name']?.toString()
+                            : artist?.toString(),
+                      )
+                      .whereType<String>()
+                      .join(',')
+                : null,
+            album: album is Map ? album['name']?.toString() : null,
+            pictures: pictureBytes == null || pictureBytes.isEmpty
+                ? <Picture>[]
+                : [
+                    Picture(
+                      bytes: pictureBytes,
+                      pictureType: PictureType.coverFront,
+                    ),
+                  ],
           );
           await AudioTags.write(file.path, tag);
         },
@@ -144,6 +284,8 @@ class FileStorage {
       return file;
     } catch (e) {
       return null;
+    } finally {
+      _reservedMusicPaths.remove(reservedKey);
     }
   }
 
@@ -151,24 +293,20 @@ class FileStorage {
   Future<XFile?> pickBackupFile(BuildContext context) async {
     if (!(await requestPermissions())) return null;
     if (!context.mounted) return null;
-    FilePickerResult? picker;
     if (Platform.isLinux) {
-      picker = await showDesktopFilePicker(
+      final path = await showDesktopFilePicker(
         context,
         initialDirectory: _storagePaths.backupPath,
         allowedExtensions: const ['json'],
       );
-    } else {
-      picker = await FilePicker.pickFiles(
-        initialDirectory: _storagePaths.backupPath,
-        allowMultiple: false,
-        withData: true,
-        type: FileType.custom,
-        allowedExtensions: ['json'],
-      );
+      return path == null ? null : XFile(path);
     }
-    if (picker == null || picker.files.isEmpty) return null;
-    return picker.files[0].xFile;
+    final file = await FilePicker.pickFile(
+      initialDirectory: _storagePaths.backupPath,
+      type: FileType.custom,
+      allowedExtensions: const ['json'],
+    );
+    return file?.xFile;
   }
 
   /// Applies backup data that was already decoded and confirmed by the user.
@@ -184,6 +322,8 @@ class FileStorage {
   }
 
   Future<Directory> _getAppDirectory() async {
+    final override = _defaultDirectory;
+    if (override != null) return override;
     if (Platform.isAndroid) {
       final base = await getExternalStorageDirectory();
       return Directory(path.join(base!.path, 'Music Jester'));

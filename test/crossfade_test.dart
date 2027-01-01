@@ -14,7 +14,9 @@ void main() {
       expect(normalizeCrossfadeSeconds(1), 2);
       expect(normalizeCrossfadeSeconds(5), 6);
       expect(normalizeCrossfadeSeconds(11), 12);
+      expect(normalizeCrossfadeSeconds(13), 12);
       expect(normalizeCrossfadeSeconds(100), 12);
+      expect(normalizeCrossfadeSeconds(9223372036854775807), 12);
     });
   });
 
@@ -73,10 +75,7 @@ void main() {
 
   group('fadeInVolume', () {
     test('starts at zero and reaches the base volume', () {
-      expect(
-        fadeInVolume(baseVolume: 0.8, elapsedMs: 0, durationMs: 4000),
-        0,
-      );
+      expect(fadeInVolume(baseVolume: 0.8, elapsedMs: 0, durationMs: 4000), 0);
       expect(
         fadeInVolume(baseVolume: 0.8, elapsedMs: 1000, durationMs: 4000),
         0.2,
@@ -92,10 +91,7 @@ void main() {
     });
 
     test('returns the base volume when there is no fade time', () {
-      expect(
-        fadeInVolume(baseVolume: 0.5, elapsedMs: 500, durationMs: 0),
-        0.5,
-      );
+      expect(fadeInVolume(baseVolume: 0.5, elapsedMs: 500, durationMs: 0), 0.5);
     });
   });
 }

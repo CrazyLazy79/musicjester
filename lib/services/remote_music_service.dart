@@ -276,9 +276,14 @@ class RemoteMusicService extends ChangeNotifier {
     if (box == null) return;
     final token = _token;
     final cipher = _secretBox;
+    // A temporary device key cannot be read after this run. Keep the token
+    // in the old plain-text form so the next start with a working key can
+    // encrypt it, instead of overwriting it with unreadable data.
     final savedToken = token == null || token.isEmpty
         ? token
-        : (cipher?.encrypt(token) ?? token);
+        : cipher != null && cipher.canPersist
+        ? cipher.encrypt(token)
+        : token;
     await box.put('KIND', _kind?.name);
     await box.put('URL', _serverUrl);
     await box.put('USERNAME', _username);

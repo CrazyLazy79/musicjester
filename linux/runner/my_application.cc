@@ -123,9 +123,12 @@ static void tray_show(GtkMenuItem* item, gpointer data) {
 }
 
 static void tray_quit(GtkMenuItem* item, gpointer data) {
-  quitting = TRUE;
-  save_window_state();
-  if (main_window != nullptr) gtk_widget_destroy(GTK_WIDGET(main_window));
+  if (main_window != nullptr) {
+    // Use the normal close path so Flutter runs its exit handler and cleanup
+    // before the application quits. This also works when the window is hidden.
+    gtk_window_close(GTK_WINDOW(main_window));
+    return;
+  }
   g_application_quit(G_APPLICATION(data));
 }
 

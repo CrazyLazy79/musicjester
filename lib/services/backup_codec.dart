@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+import 'download_utils.dart';
+import 'settings_validation.dart';
+
 /// Reads and checks backup files before any app data is changed.
 class BackupCodec {
   static const List<String> sectionKeys = [
@@ -52,27 +55,48 @@ class BackupCodec {
     Map settings,
     Set<String> privateKeys,
   ) {
-    return Map<String, dynamic>.from(settings)
-      ..removeWhere((key, _) => privateKeys.contains(key));
+    return Map<String, dynamic>.from(settings)..removeWhere(
+      (key, _) =>
+          privateKeys.contains(key) || !SettingsValidation.isKnownKey(key),
+    );
   }
 
   /// Drops broken download entries and marks downloaded tracks as DELETED
-  /// when their file does not exist on this device.
+  /// when their file is missing or outside the app music folder.
   static Future<Map<String, dynamic>> prepareDownloads(
     Map downloads,
-    Future<bool> Function(String path) exists,
-  ) async {
+    Future<bool> Function(String path) exists, {
+    required bool Function(String path) isAllowedPath,
+  }) async {
     final restored = <String, dynamic>{};
     for (final entry in downloads.entries) {
       final value = entry.value;
       if (value is! Map) continue;
       final map = Map<String, dynamic>.from(value);
-      if (map['status'] == 'DOWNLOADED') {
-        final filePath = map['path'];
-        final present = filePath is String && await exists(filePath);
-        if (!present) {
-          map['status'] = 'DELETED';
+      final filePath = map['path'];
+      var hasPath = false;
+      var allowed = false;
+      if (filePath is String && filePath.trim().isNotEmpty) {
+        hasPath = true;
+        try {
+          allowed = isAllowedPath(filePath);
+        } catch (_) {
+          allowed = false;
         }
+      }
+      // Never keep a path that points outside the music folder, for any
+      // status. A later retry must not reuse another file as a download.
+      if (hasPath && !allowed) map.remove('path');
+      if (map['status'] == 'DOWNLOADED') {
+        var present = false;
+        if (hasPath && allowed) {
+          try {
+            present = await exists(filePath as String);
+          } catch (_) {
+            present = false;
+          }
+        }
+        if (!present) map['status'] = 'DELETED';
       }
       restored[entry.key.toString()] = map;
     }
@@ -104,6 +128,7 @@ Future<PreparedBackup?> prepareBackupForRestore(
   Map<String, dynamic> data, {
   required Set<String> privateSettingsKeys,
   required Future<bool> Function(String path) fileExists,
+  required bool Function(String path) isAllowedDownloadPath,
 }) async {
   for (final key in BackupCodec.sectionKeys) {
     final value = data[key];
@@ -114,8 +139,10 @@ Future<PreparedBackup?> prepareBackupForRestore(
   Map<String, dynamic>? settings;
   if (rawSettings != null) {
     final map = _stringKeyMap(rawSettings);
-    if (map == null || !_validSettings(map)) return null;
-    settings = BackupCodec.settingsForRestore(map, privateSettingsKeys);
+    if (map == null) return null;
+    final cleaned = BackupCodec.settingsForRestore(map, privateSettingsKeys);
+    if (!SettingsValidation.isValidSettings(cleaned)) return null;
+    settings = cleaned;
   }
 
   Map<String, dynamic>? favourites;
@@ -126,7 +153,9 @@ Future<PreparedBackup?> prepareBackupForRestore(
     for (final entry in map.entries) {
       if (entry.key.trim().isEmpty) return null;
       final song = _stringKeyMap(entry.value);
-      if (song == null || !_isBackupValue(song)) return null;
+      if (song == null || !SettingsValidation.isBackupValue(song)) {
+        return null;
+      }
       final videoId = song['videoId'];
       if (videoId is! String || videoId.trim().isEmpty) return null;
       if (song['createdAt'] != null && song['createdAt'] is! num) return null;
@@ -143,7 +172,9 @@ Future<PreparedBackup?> prepareBackupForRestore(
     for (final entry in map.entries) {
       if (entry.key.trim().isEmpty) return null;
       final playlist = _stringKeyMap(entry.value);
-      if (playlist == null || !_isBackupValue(playlist)) return null;
+      if (playlist == null || !SettingsValidation.isBackupValue(playlist)) {
+        return null;
+      }
       final title = playlist['title'];
       if (title != null && title is! String) return null;
       final predefined = playlist['isPredefined'];
@@ -168,7 +199,9 @@ Future<PreparedBackup?> prepareBackupForRestore(
     for (final entry in map.entries) {
       if (entry.key.trim().isEmpty) return null;
       final song = _stringKeyMap(entry.value);
-      if (song == null || !_isBackupValue(song)) return null;
+      if (song == null || !SettingsValidation.isBackupValue(song)) {
+        return null;
+      }
       final videoId = song['videoId'];
       if (videoId != null && (videoId is! String || videoId.trim().isEmpty)) {
         return null;
@@ -184,18 +217,30 @@ Future<PreparedBackup?> prepareBackupForRestore(
     if (map == null) return null;
     final checked = <String, dynamic>{};
     for (final entry in map.entries) {
-      if (entry.key.trim().isEmpty) return null;
+      if (!isSafeDownloadId(entry.key)) return null;
       final song = _stringKeyMap(entry.value);
-      if (song == null || !_isBackupValue(song)) return null;
+      if (song == null || !SettingsValidation.isBackupValue(song)) {
+        return null;
+      }
       final status = song['status'];
       if (status != null && status is! String) return null;
       final path = song['path'];
       if (path != null && path is! String) return null;
       final videoId = song['videoId'];
-      if (videoId != null && videoId is! String) return null;
+      if (videoId != null) {
+        if (!isSafeDownloadId(videoId)) return null;
+        if (videoId != entry.key) return null;
+      }
+      // The box key is the authoritative record ID. Fill a missing videoId
+      // from it so restore calls never receive a record without an ID.
+      song['videoId'] = entry.key;
       checked[entry.key] = song;
     }
-    downloads = await BackupCodec.prepareDownloads(checked, fileExists);
+    downloads = await BackupCodec.prepareDownloads(
+      checked,
+      fileExists,
+      isAllowedPath: isAllowedDownloadPath,
+    );
   }
 
   return PreparedBackup(
@@ -215,43 +260,4 @@ Map<String, dynamic>? _stringKeyMap(Object? raw) {
     result[entry.key as String] = entry.value;
   }
   return result;
-}
-
-bool _isBackupValue(Object? value) {
-  if (value == null || value is num || value is bool || value is String) {
-    return true;
-  }
-  if (value is List) return value.every(_isBackupValue);
-  if (value is Map) {
-    for (final entry in value.entries) {
-      if (entry.key is! String || !_isBackupValue(entry.value)) return false;
-    }
-    return true;
-  }
-  return false;
-}
-
-bool _validSettings(Map<String, dynamic> settings) {
-  for (final entry in settings.entries) {
-    if (entry.key.trim().isEmpty || !_isBackupValue(entry.value)) return false;
-  }
-  bool wrong(String key, bool Function(Object?) check) {
-    return settings.containsKey(key) && !check(settings[key]);
-  }
-
-  if (wrong('THEME_MODE', (v) => v is num)) return false;
-  if (wrong('THEME_PRESET', (v) => v is String)) return false;
-  if (wrong('LANGUAGE', (v) => v is String)) return false;
-  if (wrong('AUTO_DETECT_COUNTRY', (v) => v is bool)) return false;
-  if (wrong('COUNTRY_MUSIC_FIRST', (v) => v is bool)) return false;
-  if (wrong('LOCATION', (v) => v is String)) return false;
-  if (wrong('SEARCH_SOURCES', (v) => v is List)) return false;
-  if (wrong('LYRICS_OFFSETS', (v) => v is Map)) return false;
-  if (wrong('SEARCH_HISTORY', (v) => v is bool)) return false;
-  if (wrong('PLAYBACK_HISTORY', (v) => v is bool)) return false;
-  if (wrong('AUTOFETCH_SONGS', (v) => v is bool)) return false;
-  if (wrong('GAPLESS_PLAYBACK', (v) => v is bool)) return false;
-  if (wrong('PLAY_DOWNLOADS_FIRST', (v) => v is bool)) return false;
-  if (wrong('CROSSFADE_SECONDS', (v) => v is num)) return false;
-  return true;
 }

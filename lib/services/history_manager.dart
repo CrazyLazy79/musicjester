@@ -31,22 +31,70 @@ class SearchHistory {
 
   Map get all => _box.toMap();
 
+  /// Oldest first. The search screen reverses this list to show newest first.
   List<Map<String, dynamic>> getList({String? filter}) {
-    final searchHistory = filter == null
-        ? _box.values
-        : _box.values.where(
-            (el) => el.toLowerCase().contains(filter.toLowerCase()),
-          );
-    return searchHistory
-        .toList()
-        .map((el) => {'type': 'TEXT', 'query': el, 'isHistory': true})
+    final entries = <({String query, int updatedAt, String key})>[];
+    // Old entries have no time. Give them increasing times in box order so
+    // they keep their real order instead of sorting by their key text.
+    var legacyTime = 0;
+    for (final entry in _box.toMap().entries) {
+      final raw = entry.value;
+      String? query;
+      int? updatedAt;
+      if (raw is String) {
+        query = raw;
+      } else if (raw is Map) {
+        final value = raw['query'];
+        if (value is String) query = value;
+        final stamp = raw['updatedAt'];
+        if (stamp is num && stamp.isFinite && stamp > 0) {
+          final whole = stamp.toInt();
+          if (whole > 0) updatedAt = whole;
+        }
+      }
+      if (query == null || query.trim().isEmpty) continue;
+      if (filter != null &&
+          !query.toLowerCase().contains(filter.toLowerCase())) {
+        continue;
+      }
+      entries.add((
+        query: query,
+        updatedAt: updatedAt ?? legacyTime++,
+        key: entry.key.toString(),
+      ));
+    }
+    entries.sort((a, b) {
+      final byTime = a.updatedAt.compareTo(b.updatedAt);
+      return byTime != 0 ? byTime : a.key.compareTo(b.key);
+    });
+    return entries
+        .map(
+          (entry) => {'type': 'TEXT', 'query': entry.query, 'isHistory': true},
+        )
         .toList();
+  }
+
+  int _nextTimestamp() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    var latest = 0;
+    for (final raw in _box.values) {
+      if (raw is Map) {
+        final stamp = raw['updatedAt'];
+        if (stamp is num && stamp.isFinite) {
+          final value = stamp.toInt();
+          if (value > latest) latest = value;
+        }
+      }
+    }
+    return now > latest ? now : latest + 1;
   }
 
   Future<void> add(String value) async {
     if (GetIt.I<SettingsManager>().searchHistory) {
-      await _box.delete(value.toLowerCase());
-      await _box.put(value.toLowerCase(), value);
+      final key = value.toLowerCase();
+      final stamp = _nextTimestamp();
+      await _box.delete(key);
+      await _box.put(key, {'query': value, 'updatedAt': stamp});
     }
   }
 
@@ -71,20 +119,40 @@ class SongHistory {
   int get count => _box.length;
   Map get all => _box.toMap();
 
-  List getList() {
-    final list = _box.values.toList();
-    list.sort((a, b) => (b['updatedAt'] ?? 0).compareTo(a['updatedAt'] ?? 0));
+  static int _safeInt(Object? value) {
+    if (value is! num || !value.isFinite) return 0;
+    return value.toInt();
+  }
+
+  static Map<String, dynamic> _normalizedEntry(Map raw) {
+    final entry = <String, dynamic>{};
+    raw.forEach((key, value) => entry[key.toString()] = value);
+    entry['plays'] = _safeInt(entry['plays']);
+    entry['createdAt'] = _safeInt(entry['createdAt']);
+    entry['updatedAt'] = _safeInt(entry['updatedAt']);
+    return entry;
+  }
+
+  List<Map<String, dynamic>> getList() {
+    final list = _box.values.whereType<Map>().map(_normalizedEntry).toList();
+    list.sort(
+      (a, b) => (b['updatedAt'] as int).compareTo(a['updatedAt'] as int),
+    );
     return list;
   }
 
   Future<void> add(Map song) async {
     if (GetIt.I<SettingsManager>().playbackHistory) {
-      Map? oldState = _box.get(song['videoId']);
+      final oldState = _box.get(song['videoId']);
       int timestamp = DateTime.now().millisecondsSinceEpoch;
-      if (oldState != null) {
+      if (oldState is Map) {
+        final old = Map<String, dynamic>.from(oldState);
+        final oldUpdatedAt = _safeInt(old['updatedAt']);
+        if (timestamp <= oldUpdatedAt) timestamp = oldUpdatedAt + 1;
         await _box.put(song['videoId'], {
-          ...oldState,
-          'plays': oldState['plays'] + 1,
+          ...old,
+          'plays': _safeInt(old['plays']) + 1,
+          'createdAt': _safeInt(old['createdAt']),
           'updatedAt': timestamp,
         });
       } else {
@@ -116,13 +184,19 @@ class SongHistory {
     }
     await _box.clear();
     await Future.forEach(history.entries, (entry) async {
-      await _box.put(entry.key, entry.value);
+      await _box.put(entry.key, _normalizedEntry(entry.value as Map));
     });
   }
 
   /// Puts back song history saved with [snapshot] after a failed restore.
   Future<void> restoreSnapshot(Map snapshot) async {
     await _box.clear();
-    await _box.putAll(Map<String, dynamic>.from(snapshot));
+    final normalized = <String, dynamic>{
+      for (final entry in snapshot.entries)
+        entry.key.toString(): entry.value is Map
+            ? _normalizedEntry(entry.value as Map)
+            : entry.value,
+    };
+    await _box.putAll(normalized);
   }
 }

@@ -11,11 +11,13 @@ import 'package:gyawun/utils/adaptive_widgets/icons.dart';
 class InternetGuard extends StatefulWidget {
   final Widget child;
   final VoidCallback? onConnectivityRestored;
+  final Connectivity? connectivity;
 
   const InternetGuard({
     super.key,
     required this.child,
     this.onConnectivityRestored,
+    this.connectivity,
   });
 
   @override
@@ -23,7 +25,7 @@ class InternetGuard extends StatefulWidget {
 }
 
 class _InternetGuardState extends State<InternetGuard> {
-  final Connectivity _connectivity = Connectivity();
+  late final Connectivity _connectivity;
 
   bool _isOnline = true;
   bool _wasOffline = false;
@@ -32,41 +34,50 @@ class _InternetGuardState extends State<InternetGuard> {
   @override
   void initState() {
     super.initState();
+    _connectivity = widget.connectivity ?? Connectivity();
     _initConnectivity();
   }
 
   @override
   void dispose() {
     _subscription?.cancel();
+    _subscription = null;
     super.dispose();
   }
 
   Future<void> _initConnectivity() async {
-    // Initial check
-    final result = await _connectivity.checkConnectivity();
-    _updateStatus(result);
+    try {
+      // Initial check
+      final result = await _connectivity.checkConnectivity();
+      if (!mounted) return;
+      _updateStatus(result);
+      if (!mounted) return;
 
-    // Listen for changes
-    _subscription =
-        _connectivity.onConnectivityChanged.listen(_updateStatus);
+      // Listen for changes
+      _subscription = _connectivity.onConnectivityChanged.listen(_updateStatus);
+    } catch (_) {
+      // Keep the app usable if the connectivity plugin is unavailable.
+    }
   }
 
   void _updateStatus(dynamic value) {
+    if (!mounted) return;
     final bool online = !_isOffline(value);
+    if (online == _isOnline) return;
 
-    if (online != _isOnline && mounted) {
-      setState(() {
-        if (!online) {
-          _wasOffline = true;
-        }
-        
-        if (online && _wasOffline) {
-          _wasOffline = false;
-          widget.onConnectivityRestored?.call();
-        }
-        
-        _isOnline = online;
-      });
+    var restored = false;
+    setState(() {
+      if (!online) {
+        _wasOffline = true;
+      }
+      if (online && _wasOffline) {
+        _wasOffline = false;
+        restored = true;
+      }
+      _isOnline = online;
+    });
+    if (restored) {
+      widget.onConnectivityRestored?.call();
     }
   }
 
@@ -83,8 +94,12 @@ class _InternetGuardState extends State<InternetGuard> {
   }
 
   Future<void> _retry() async {
-    final result = await _connectivity.checkConnectivity();
-    _updateStatus(result);
+    try {
+      final result = await _connectivity.checkConnectivity();
+      _updateStatus(result);
+    } catch (_) {
+      // Ignore a failed check and keep the retry button available.
+    }
   }
 
   @override
@@ -99,19 +114,12 @@ class _InternetGuardState extends State<InternetGuard> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              AdaptiveIcons.wifi_off_rounded,
-              size: 80,
-              color: greyColor,
-            ),
+            Icon(AdaptiveIcons.wifi_off_rounded, size: 80, color: greyColor),
             const SizedBox(height: 20),
             Text(
               S.of(context).No_Internet_Connection,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 20),
             AdaptiveFilledButton(

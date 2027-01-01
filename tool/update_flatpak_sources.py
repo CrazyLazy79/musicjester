@@ -170,11 +170,19 @@ def build_sources(cache):
     return out
 
 
-def plugin_dir(pattern):
-    matches = sorted(pub_cache().glob(pattern))
-    if not matches:
-        raise SystemExit(f"Plugin not found in pub cache: {pattern}")
-    return matches[-1]
+def plugin_dir(name):
+    """Return the cached plugin directory for the locked [name] version."""
+    info = lock_packages(LOCK).get(name)
+    if not info or "version" not in info:
+        raise SystemExit(f"Package {name} is not in pubspec.lock")
+    version = info["version"]
+    locked = pub_cache() / "hosted" / "pub.dev" / f"{name}-{version}"
+    if locked.is_dir():
+        return locked
+    raise SystemExit(
+        f"Locked plugin not found in pub cache: {name} {version}. "
+        "Run flutter pub get first."
+    )
 
 
 def sync_manifest(cache):
@@ -182,7 +190,7 @@ def sync_manifest(cache):
     new = text
 
     # mimalloc: settings live in media_kit_libs_linux's Linux CMakeLists.txt.
-    media_kit = plugin_dir("hosted/pub.dev/media_kit_libs_linux-*")
+    media_kit = plugin_dir("media_kit_libs_linux")
     cmake = (media_kit / "linux" / "CMakeLists.txt").read_text()
     m_url = re.search(r'set\(MIMALLOC_URL "([^"]+)"\)', cmake)
     m_file = re.search(r'set\(MIMALLOC "([^"]+)"\)', cmake)
@@ -206,7 +214,7 @@ def sync_manifest(cache):
         raise SystemExit("Could not find the mimalloc source in the manifest")
 
     # audiotags: version is in the plugin's Linux CMakeLists.txt.
-    audiotags = plugin_dir("hosted/pub.dev/audiotags-*")
+    audiotags = plugin_dir("audiotags")
     cmake = (audiotags / "linux" / "CMakeLists.txt").read_text()
     version = re.search(r'set\(Version "([^"]+)"\)', cmake)
     if not version:

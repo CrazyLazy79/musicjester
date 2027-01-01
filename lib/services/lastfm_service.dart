@@ -13,6 +13,27 @@ import 'app_logger.dart';
 import 'lastfm_queue.dart';
 import 'settings_manager.dart';
 
+/// An error returned inside a Last.fm JSON response.
+class LastFmApiException implements Exception {
+  final int? code;
+  final String message;
+
+  const LastFmApiException({required this.code, required this.message});
+
+  @override
+  String toString() => 'Last.fm API error (${code ?? 'unknown'}): $message';
+}
+
+/// A Last.fm request that returned a non-200 HTTP status.
+class LastFmHttpException implements Exception {
+  final int statusCode;
+
+  const LastFmHttpException(this.statusCode);
+
+  @override
+  String toString() => 'Last.fm request failed ($statusCode)';
+}
+
 class LastFmService {
   static const String _apiRoot = 'https://ws.audioscrobbler.com/2.0/';
   static const String pendingBoxName = 'LASTFM_PENDING';
@@ -24,6 +45,7 @@ class LastFmService {
   StreamSubscription? _connectivitySub;
   Timer? _retryTimer;
   bool _flushing = false;
+  bool _disposed = false;
 
   LastFmService._(this._queue);
 
@@ -69,6 +91,8 @@ class LastFmService {
   }
 
   Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
     _retryTimer?.cancel();
     await _connectivitySub?.cancel();
     pendingCount.dispose();
@@ -169,18 +193,75 @@ class LastFmService {
   }
 
   static bool isRetryableError(Object error) {
-    if (error is TimeoutException ||
-        error is SocketException ||
-        error is HttpException ||
+    if (error is IOException ||
+        error is TimeoutException ||
         error is http.ClientException) {
       return true;
+    }
+    if (error is LastFmApiException) {
+      // 8: operation failed, 11: service offline, 16: temporary error,
+      // 29: rate limit.
+      return const {8, 11, 16, 29}.contains(error.code);
+    }
+    if (error is LastFmHttpException) {
+      return error.statusCode == 408 ||
+          error.statusCode == 429 ||
+          error.statusCode >= 500;
     }
     if (error is Exception) {
       final text = error.toString();
       if (text.contains('Last.fm request failed (5')) return true;
       if (text.contains('Last.fm request failed (429')) return true;
+      if (text.contains('Last.fm request failed (408')) return true;
+      final match = RegExp(
+        r'Last\.fm API error \((8|11|16|29)\)',
+      ).firstMatch(text);
+      if (match != null) return true;
     }
     return false;
+  }
+
+  /// Tells if a failed queued entry should be removed instead of stopping
+  /// the queue. Session or API key errors keep the whole queue. A permanent
+  /// error for one entry removes only that entry.
+  static bool shouldRemovePendingOnError(Object error) {
+    if (error is LastFmApiException) {
+      // 4: auth failed, 9: invalid session, 10: invalid API key,
+      // 13: invalid signature, 26: suspended API key.
+      if (const {4, 9, 10, 13, 26}.contains(error.code)) return false;
+      return !isRetryableError(error);
+    }
+    return false;
+  }
+
+  /// Reads a Last.fm response body. Last.fm sends many errors as HTTP 200 with
+  /// an `error` code in the JSON body. Keep that code so callers can tell
+  /// temporary errors from permanent ones.
+  static Map<String, dynamic> decodeLastFmResponse(
+    int statusCode,
+    String body,
+  ) {
+    if (statusCode != 200) {
+      throw LastFmHttpException(statusCode);
+    }
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(body);
+    } catch (_) {
+      throw const FormatException('Last.fm sent an unreadable response.');
+    }
+    if (decoded is! Map) {
+      throw const FormatException('Last.fm sent an unreadable response.');
+    }
+    if (decoded['error'] != null) {
+      final raw = decoded['error'];
+      final code = raw is num ? raw.toInt() : int.tryParse('$raw');
+      throw LastFmApiException(
+        code: code,
+        message: decoded['message']?.toString() ?? 'Last.fm error',
+      );
+    }
+    return Map<String, dynamic>.from(decoded);
   }
 
   Future<Map<String, dynamic>> _call(Map<String, String> params) async {
@@ -199,15 +280,7 @@ class LastFmService {
     } finally {
       client.close();
     }
-    if (response.statusCode != 200) {
-      throw Exception('Last.fm request failed (${response.statusCode})');
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is Map && decoded['error'] != null) {
-      throw Exception(decoded['message'] ?? 'Last.fm error');
-    }
-    return Map<String, dynamic>.from(decoded as Map);
+    return decodeLastFmResponse(response.statusCode, response.body);
   }
 
   Future<String> getToken() async {
@@ -243,7 +316,7 @@ class LastFmService {
   }
 
   void _updatePendingCount() {
-    pendingCount.value = _queue.length;
+    if (!_disposed) pendingCount.value = _queue.length;
   }
 
   Future<void> _queueScrobble({
@@ -327,9 +400,10 @@ class LastFmService {
     }
   }
 
-  /// Uploads saved scrobbles. Stops at the first network error.
+  /// Uploads saved scrobbles. Stops at the first error so no saved scrobble
+  /// is dropped when the session or network fails.
   Future<void> retryPending() async {
-    if (_queue.isEmpty || !isConnected || _flushing) return;
+    if (_disposed || _queue.isEmpty || !isConnected || _flushing) return;
     _flushing = true;
     try {
       final sessionKey = _settings.lastFmSessionKey!;
@@ -341,7 +415,7 @@ class LastFmService {
           return true;
         } catch (e) {
           AppLogger.error('lastfm', 'Queued scrobble failed', error: e);
-          return !isRetryableError(e);
+          return shouldRemovePendingOnError(e);
         }
       });
     } catch (e) {

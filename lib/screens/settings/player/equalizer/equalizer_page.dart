@@ -74,74 +74,85 @@ class _EqualizerView extends StatelessWidget {
           ),
 
           /// EQUALIZER
-          GroupTitle(title: "Equalizer"),
-          BlocBuilder<EqualizerCubit, EqualizerState>(
-            builder: (context, state) {
-              return SettingSwitchTile(
-                leading: const Icon(Icons.equalizer),
-                title: S.of(context).Enable_Equalizer,
-                isFirst: true,
-                value: state is EqualizerLoaded ? state.enabled : false,
-                onChanged: (val) async {
-                  context.read<EqualizerCubit>().toggle(val);
-                },
-              );
-            },
-          ),
-          SettingEmptyTile(
-            isLast: true,
-            child: BlocBuilder<EqualizerCubit, EqualizerState>(
-              builder: (context, state) {
-                if (state is EqualizerLoaded) {
-                  if (!state.enabled) {
-                    return const SizedBox();
-                  }
-                  return SizedBox(
-                    height: 250,
-                    child: Row(
-                      children: [
-                        for (final band in state.bands)
-                          Expanded(
-                            child: Column(
-                              children: [
-                                Text(band['gain'].toStringAsFixed(1)),
-                                Expanded(
-                                  child: AdaptiveSlider(
-                                    vertical: true,
-                                    min: state.minDb,
-                                    max: state.maxDb,
-                                    value: band['gain'],
-                                    onChanged: (val) async {
-                                      context
-                                          .read<EqualizerCubit>()
-                                          .setBandGain(band['index'], val);
-                                    },
-                                  ),
-                                ),
-                                Text('${band['centerFrequency'].round()} Hz'),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  );
-                } else {
-                  return SizedBox(
-                    child: Text(
-                      S.of(context).View_Equalizer,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.grey.withValues(alpha: 0.5),
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  );
-                }
-              },
-            ),
-          ),
+          const _EqualizerSection(),
         ],
       ),
+    );
+  }
+}
+
+class _EqualizerSection extends StatelessWidget {
+  const _EqualizerSection();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<EqualizerCubit, EqualizerState>(
+      builder: (context, state) {
+        if (state is EqualizerUnsupported) return const SizedBox.shrink();
+        final loaded = state is EqualizerLoaded ? state : null;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            GroupTitle(title: "Equalizer"),
+            SettingSwitchTile(
+              leading: const Icon(Icons.equalizer),
+              title: S.of(context).Enable_Equalizer,
+              isFirst: true,
+              value: loaded?.enabled ?? false,
+              onChanged: loaded == null
+                  ? null
+                  : (val) async {
+                      context.read<EqualizerCubit>().toggle(val);
+                    },
+            ),
+            SettingEmptyTile(
+              isLast: true,
+              child: loaded == null
+                  ? SizedBox(
+                      child: Text(
+                        S.of(context).View_Equalizer,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.grey.withValues(alpha: 0.5),
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    )
+                  : !loaded.enabled
+                  ? const SizedBox()
+                  : SizedBox(
+                      height: 250,
+                      child: Row(
+                        children: [
+                          for (final band in loaded.bands)
+                            Expanded(
+                              child: Column(
+                                children: [
+                                  Text(band['gain'].toStringAsFixed(1)),
+                                  Expanded(
+                                    child: AdaptiveSlider(
+                                      vertical: true,
+                                      min: loaded.minDb,
+                                      max: loaded.maxDb,
+                                      value: band['gain'],
+                                      onChanged: (val) async {
+                                        context
+                                            .read<EqualizerCubit>()
+                                            .setBandGain(band['index'], val);
+                                      },
+                                    ),
+                                  ),
+                                  Text('${band['centerFrequency'].round()} Hz'),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

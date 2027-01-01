@@ -43,7 +43,7 @@ class SettingsPage extends StatelessWidget {
                       if (Platform.isAndroid && batteryDisabled != true)
                         SizedBox(height: 24),
                       ExpressiveListGroup(
-                        title: "General",
+                        title: S.of(context).General,
                         children: [
                           ExpressiveListTile(
                             leading: SettingsColorIcon(
@@ -51,7 +51,9 @@ class SettingsPage extends StatelessWidget {
                               color: const Color.fromARGB(155, 183, 86, 118),
                             ),
                             title: Text(S.of(context).Appearence),
-                            subtitle: Text('Themes, layout, and visual style'),
+                            subtitle: Text(
+                              S.of(context).Themes_Layout_Visual_Style,
+                            ),
                             onTap: () => context.go('/settings/appearance'),
                             trailing: const Icon(
                               FluentIcons.chevron_right_24_filled,
@@ -62,8 +64,10 @@ class SettingsPage extends StatelessWidget {
                               icon: FluentIcons.play_24_filled,
                               color: const Color.fromARGB(155, 70, 92, 141),
                             ),
-                            title: Text('Player'),
-                            subtitle: Text('Audio effects & playback'),
+                            title: Text(S.of(context).Player_Title),
+                            subtitle: Text(
+                              S.of(context).Audio_Effects_Playback,
+                            ),
                             onTap: () => context.go('/settings/player'),
                             trailing: const Icon(
                               FluentIcons.chevron_right_24_filled,
@@ -74,16 +78,16 @@ class SettingsPage extends StatelessWidget {
                       SizedBox(height: 24),
 
                       ExpressiveListGroup(
-                        title: "Services",
+                        title: S.of(context).Services,
                         children: [
                           ExpressiveListTile(
                             leading: SettingsColorIcon(
                               icon: Icons.play_circle_fill,
                               color: const Color.fromARGB(155, 181, 54, 54),
                             ),
-                            title: Text('Youtube Music'),
+                            title: Text(S.of(context).YTMusic),
                             subtitle: Text(
-                              'Content region, language, audio quality',
+                              S.of(context).Content_Region_Language_Quality,
                             ),
                             onTap: () =>
                                 context.go('/settings/services/ytmusic'),
@@ -96,8 +100,10 @@ class SettingsPage extends StatelessWidget {
                               icon: Icons.audiotrack,
                               color: const Color.fromARGB(155, 181, 54, 54),
                             ),
-                            title: Text('Last.fm'),
-                            subtitle: Text('Scrobble played tracks'),
+                            title: const Text('Last.fm'),
+                            subtitle: Text(
+                              S.of(context).Scrobble_Played_Tracks,
+                            ),
                             onTap: () => context.go('/settings/lastfm'),
                             trailing: const Icon(
                               FluentIcons.chevron_right_24_filled,
@@ -108,15 +114,17 @@ class SettingsPage extends StatelessWidget {
                       SizedBox(height: 24),
 
                       ExpressiveListGroup(
-                        title: "Storage & Privacy",
+                        title: S.of(context).Storage_Privacy,
                         children: [
                           ExpressiveListTile(
                             leading: SettingsColorIcon(
                               icon: FluentIcons.storage_24_filled,
                               color: const Color.fromARGB(155, 130, 146, 66),
                             ),
-                            title: Text('Backup and storage'),
-                            subtitle: Text('Backup, restore, and migrate'),
+                            title: Text(S.of(context).Backup_And_Storage),
+                            subtitle: Text(
+                              S.of(context).Backup_Restore_Migrate,
+                            ),
                             onTap: () => context.go('/settings/backup_storage'),
                             trailing: const Icon(
                               FluentIcons.chevron_right_24_filled,
@@ -127,8 +135,10 @@ class SettingsPage extends StatelessWidget {
                               icon: FluentIcons.shield_keyhole_24_filled,
                               color: const Color.fromARGB(155, 46, 115, 76),
                             ),
-                            title: Text('Privacy'),
-                            subtitle: Text('Playback & search history'),
+                            title: Text(S.of(context).Privacy),
+                            subtitle: Text(
+                              S.of(context).Playback_Search_History,
+                            ),
                             onTap: () => context.go('/settings/privacy'),
                             trailing: const Icon(
                               FluentIcons.chevron_right_24_filled,
@@ -139,7 +149,7 @@ class SettingsPage extends StatelessWidget {
                       SizedBox(height: 24),
 
                       ExpressiveListGroup(
-                        title: "About",
+                        title: S.of(context).About,
                         children: [
                           ExpressiveListTile(
                             leading: SettingsColorIcon(
@@ -147,7 +157,9 @@ class SettingsPage extends StatelessWidget {
                               color: const Color.fromARGB(155, 115, 84, 46),
                             ),
                             title: Text(S.of(context).About),
-                            subtitle: Text('App info, license & links'),
+                            subtitle: Text(
+                              S.of(context).App_Info_License_Links,
+                            ),
                             onTap: () => context.go('/settings/about'),
                             trailing: const Icon(
                               FluentIcons.chevron_right_24_filled,
@@ -190,8 +202,10 @@ class _BatteryWarningTile extends StatelessWidget {
           ).colorScheme.onErrorContainer.withValues(alpha: 0.7),
         ),
       ),
-      onTap: () {
-        context.read<SettingsSystemCubit>().requestBatteryOptimizationIgnore();
+      onTap: () async {
+        await context
+            .read<SettingsSystemCubit>()
+            .requestBatteryOptimizationIgnore();
       },
     );
   }

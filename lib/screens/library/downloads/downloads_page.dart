@@ -129,11 +129,29 @@ class _DownloadsBody extends StatelessWidget {
       );
     }
 
+    final rawSongs = playlist['songs'];
+    final songs = rawSongs is List
+        ? rawSongs.whereType<Map>().toList(growable: false)
+        : const <Map>[];
+    if (songs.isEmpty) {
+      return Container(
+        height: 40,
+        width: 40,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.primaryContainer,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(
+          CupertinoIcons.music_note_list,
+          color: Theme.of(context).colorScheme.onPrimaryContainer,
+        ),
+      );
+    }
     if (playlist['type'] == 'ALBUM') {
-      return PlaylistThumbnail(playlist: [playlist['songs'][0]], size: 40);
+      return PlaylistThumbnail(playlist: [songs[0]], size: 40);
     }
 
-    return PlaylistThumbnail(playlist: playlist['songs'], size: 40);
+    return PlaylistThumbnail(playlist: songs, size: 40);
   }
 }
 

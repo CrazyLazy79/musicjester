@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' show PlatformDispatcher;
+import 'dart:ui' show AppExitResponse, PlatformDispatcher;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:dynamic_color/dynamic_color.dart';
@@ -24,6 +24,7 @@ import 'screens/shell/widgets/desktop_mini_player.dart';
 import 'services/android_auto_handler.dart';
 import 'services/android_widget_service.dart';
 import 'services/app_logger.dart';
+import 'services/app_shutdown.dart';
 import 'services/bottom_message.dart';
 import 'services/download_manager.dart';
 import 'services/desktop_window_service.dart';
@@ -118,7 +119,8 @@ void main() async {
   }
   await initialiseHive();
   try {
-    await createAudioStreamServer();
+    final audioServer = await createAudioStreamServer();
+    GetIt.I.registerSingleton<AudioStreamServer>(audioServer);
   } catch (e, s) {
     AppLogger.error(
       'stream',
@@ -154,7 +156,7 @@ void main() async {
     ),
   );
   GetIt.I.registerSingleton<RemoteMusicService>(
-    await RemoteMusicService.create(),
+    await RemoteMusicService.create(secretBox: settingsManager.secretBox),
   );
   GetIt.I.registerSingleton<OnlineMusicService>(
     OnlineMusicService(jamendoClientId: () => settingsManager.jamendoClientId),
@@ -199,6 +201,14 @@ void main() async {
 
   androidAutoHandler?.attach(mediaPlayer);
 
+  AppLifecycleListener(
+    onDetach: () => unawaited(_closeAppServices()),
+    onExitRequested: () async {
+      await _closeAppServices();
+      return AppExitResponse.exit;
+    },
+  );
+
   runApp(
     MultiProvider(
       providers: [
@@ -210,6 +220,51 @@ void main() async {
     ),
   );
 }
+
+final AppShutdown _appShutdown = AppShutdown([
+  (
+    'playback',
+    () async {
+      if (GetIt.I.isRegistered<MediaPlayer>()) {
+        await GetIt.I<MediaPlayer>().close();
+      }
+    },
+  ),
+  (
+    'stream',
+    () async {
+      if (GetIt.I.isRegistered<AudioStreamServer>()) {
+        await GetIt.I<AudioStreamServer>().close();
+      }
+    },
+  ),
+  (
+    'radio',
+    () {
+      if (GetIt.I.isRegistered<RadioService>()) {
+        GetIt.I<RadioService>().dispose();
+      }
+    },
+  ),
+  (
+    'lastfm',
+    () async {
+      if (GetIt.I.isRegistered<LastFmService>()) {
+        await GetIt.I<LastFmService>().dispose();
+      }
+    },
+  ),
+  (
+    'local',
+    () {
+      if (GetIt.I.isRegistered<LocalMusicService>()) {
+        GetIt.I<LocalMusicService>().dispose();
+      }
+    },
+  ),
+]);
+
+Future<void> _closeAppServices() => _appShutdown.close();
 
 class Gyawun extends StatelessWidget {
   const Gyawun({super.key});

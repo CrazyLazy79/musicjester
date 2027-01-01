@@ -53,9 +53,10 @@ class RadioStation {
       'streamUrl': url,
       'title': name,
       'subtitle': details.isEmpty ? 'Internet radio' : details.join(' • '),
-      if (favicon.isNotEmpty) 'thumbnails': [
-        {'url': favicon},
-      ],
+      if (favicon.isNotEmpty)
+        'thumbnails': [
+          {'url': favicon},
+        ],
     };
   }
 }
@@ -78,14 +79,20 @@ class RadioService {
        _baseUrl = baseUrl;
 
   static const String defaultBaseUrl = 'https://all.api.radio-browser.info';
-  static const Map<String, String> headers = {
-    'User-Agent': 'MusicJester/2.0',
-  };
+  static const Map<String, String> headers = {'User-Agent': 'MusicJester/2.0'};
   static const int stationLimit = 60;
 
   final http.Client _client;
   final String _baseUrl;
   final Duration timeout;
+  bool _disposed = false;
+
+  /// Closes the HTTP client used by this service.
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _client.close();
+  }
 
   /// Finds stations for the given filters, most clicked first.
   Future<List<RadioStation>> searchStations({
@@ -155,7 +162,9 @@ class RadioService {
     try {
       response = await _client.get(uri, headers: headers).timeout(timeout);
     } on TimeoutException {
-      throw const RadioException('The radio directory took too long to answer.');
+      throw const RadioException(
+        'The radio directory took too long to answer.',
+      );
     } catch (_) {
       throw const RadioException(
         'Could not reach the radio directory. Check your connection.',
@@ -183,8 +192,11 @@ class RadioService {
       if (raw is! Map) continue;
       final uuid = raw['stationuuid']?.toString().trim() ?? '';
       final name = raw['name']?.toString().trim() ?? '';
-      var url = raw['url_resolved']?.toString().trim() ?? '';
-      if (url.isEmpty) url = raw['url']?.toString().trim() ?? '';
+      final resolved = raw['url_resolved']?.toString().trim() ?? '';
+      final plain = raw['url']?.toString().trim() ?? '';
+      final url = _isHttpUrl(resolved)
+          ? resolved
+          : (_isHttpUrl(plain) ? plain : '');
       if (uuid.isEmpty || name.isEmpty || url.isEmpty) continue;
       final tags = (raw['tags']?.toString() ?? '')
           .split(',')
@@ -196,8 +208,8 @@ class RadioService {
           uuid: uuid,
           name: name,
           url: url,
-          homepage: raw['homepage']?.toString().trim() ?? '',
-          favicon: raw['favicon']?.toString().trim() ?? '',
+          homepage: _httpUrlOrEmpty(raw['homepage']),
+          favicon: _httpUrlOrEmpty(raw['favicon']),
           country: raw['country']?.toString().trim() ?? '',
           language: raw['language']?.toString().trim() ?? '',
           codec: raw['codec']?.toString().trim() ?? '',
@@ -208,6 +220,18 @@ class RadioService {
       );
     }
     return stations;
+  }
+
+  static bool _isHttpUrl(String value) {
+    final uri = Uri.tryParse(value);
+    return uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty;
+  }
+
+  static String _httpUrlOrEmpty(Object? raw) {
+    final value = raw?.toString().trim() ?? '';
+    return _isHttpUrl(value) ? value : '';
   }
 
   /// Reads a country, genre or language list from a Radio Browser answer.

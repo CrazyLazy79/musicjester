@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -38,6 +39,7 @@ void main() {
     Map<String, LocalTrackInfo?> tags = const {},
     Set<String> failing = const {},
     Duration watchDebounce = const Duration(seconds: 2),
+    Future<void> Function(String path)? gate,
   }) {
     return LocalMusicService.create(
       artDirectory: artDir,
@@ -45,6 +47,7 @@ void main() {
       tagReader: (path) async {
         final name = path.split(Platform.pathSeparator).last;
         tagReads.add(name);
+        if (gate != null) await gate(path);
         if (failing.contains(name)) throw Exception('bad tags');
         return tags[name];
       },
@@ -439,5 +442,90 @@ void main() {
     );
     expect(service.folderPath, isNull);
     expect(service.songs, isEmpty);
+  });
+
+  test('queues a folder chosen during a scan and keeps the latest', () async {
+    final folderA = Directory('${tempDir.path}/Folder A');
+    final folderB = Directory('${tempDir.path}/Folder B');
+    await folderA.create(recursive: true);
+    await folderB.create(recursive: true);
+    await File('${folderA.path}/a.mp3').writeAsString('a');
+    await File('${folderB.path}/b.mp3').writeAsString('b');
+
+    final started = Completer<void>();
+    final gate = Completer<void>();
+    final service = await createService(
+      gate: (path) async {
+        if (path.endsWith('a.mp3')) {
+          started.complete();
+          await gate.future;
+        }
+      },
+    );
+    addTearDown(service.dispose);
+
+    final scanA = service.scanFolder(folderA.path);
+    await started.future;
+    final scanB = service.scanFolder(folderB.path);
+
+    gate.complete();
+    expect(await scanA, 1);
+    expect(await scanB, 1);
+    expect(service.folderPath, folderB.path);
+    expect(service.songs.single['title'], 'b');
+  });
+
+  test('clearFolder stops an in-flight scan from writing old data', () async {
+    await writeFile('old.mp3', 'old');
+    final started = Completer<void>();
+    final gate = Completer<void>();
+    final service = await createService(
+      gate: (path) async {
+        if (!started.isCompleted) {
+          started.complete();
+          await gate.future;
+        }
+      },
+    );
+    addTearDown(service.dispose);
+
+    final scan = service.scanFolder(musicDir.path);
+    await started.future;
+    await service.clearFolder();
+    gate.complete();
+    await scan;
+
+    expect(service.folderPath, isNull);
+    expect(service.songs, isEmpty);
+  });
+
+  test('queued scan still runs when the first scan fails', () async {
+    final folderA = Directory('${tempDir.path}/Fail A');
+    final folderB = Directory('${tempDir.path}/Good B');
+    await folderA.create();
+    await folderB.create();
+    final service = await createService();
+    addTearDown(service.dispose);
+    final started = Completer<void>();
+    final gate = Completer<void>();
+    final seen = <String>[];
+    service.debugScanFolderOnce = (folder) async {
+      seen.add(folder);
+      if (folder == folderA.path) {
+        started.complete();
+        await gate.future;
+        throw Exception('scan failed');
+      }
+      return 7;
+    };
+
+    final scanA = service.scanFolder(folderA.path);
+    await started.future;
+    final scanB = service.scanFolder(folderB.path);
+    gate.complete();
+
+    await expectLater(scanA, throwsA(isA<Exception>()));
+    expect(await scanB, 7);
+    expect(seen, [folderA.path, folderB.path]);
   });
 }

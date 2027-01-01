@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:gyawun/core/widgets/genre_chip_row.dart';
+import 'package:gyawun/generated/l10n.dart';
 import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/services/online_music_service.dart';
 import 'package:gyawun/services/settings_manager.dart';
@@ -40,9 +41,11 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
   }
 
   Future<void> _search() async {
+    final request = ++_requestId;
     final query = _controller.text.trim();
-    if (query.isEmpty) return;
-    if (_source == OnlineSource.jamendo && !_service.hasJamendoKey) {
+    if (query.isEmpty ||
+        (_source == OnlineSource.jamendo && !_service.hasJamendoKey)) {
+      if (!mounted) return;
       setState(() {
         _tracks = const [];
         _error = null;
@@ -50,7 +53,6 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
       });
       return;
     }
-    final request = ++_requestId;
     setState(() {
       _loading = true;
       _error = null;
@@ -67,7 +69,7 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
       setState(() {
         _error = e is OnlineMusicException
             ? e.message
-            : 'Could not load ${_source.label}. Check your connection.';
+            : S.of(context).Could_Not_Load_Online(_source.label);
         _tracks = const [];
         _loading = false;
       });
@@ -90,7 +92,7 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
             content: Text(
               e is OnlineMusicException
                   ? e.message
-                  : 'Could not play this track.',
+                  : S.of(context).Could_Not_Play_Track,
             ),
           ),
         );
@@ -103,7 +105,7 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Free Music')),
+      appBar: AppBar(title: Text(S.of(context).Free_Music)),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1000),
@@ -116,10 +118,10 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
                   textInputAction: TextInputAction.search,
                   onSubmitted: (_) => _search(),
                   decoration: InputDecoration(
-                    hintText: 'Search songs, artists or genres',
+                    hintText: S.of(context).Search_Online_Hint,
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: IconButton(
-                      tooltip: 'Search',
+                      tooltip: S.of(context).Search,
                       icon: const Icon(Icons.arrow_forward),
                       onPressed: _search,
                     ),
@@ -132,7 +134,8 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   scrollDirection: Axis.horizontal,
                   itemCount: OnlineSource.values.length,
-                  separatorBuilder: (context, index) => const SizedBox(width: 8),
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(width: 8),
                   itemBuilder: (context, index) {
                     final source = OnlineSource.values[index];
                     return ChoiceChip(
@@ -179,31 +182,28 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
     final value = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Jamendo client ID'),
+        title: Text(S.of(context).Jamendo_Client_Id_Title),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Create a free client ID at devportal.jamendo.com, then paste '
-              'it here.',
-            ),
+            Text(S.of(context).Jamendo_Client_Id_Help),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'Client ID'),
+              decoration: InputDecoration(labelText: S.of(context).Client_Id),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(S.of(context).Cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Save'),
+            child: Text(S.of(context).Save),
           ),
         ],
       ),
@@ -227,15 +227,14 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
           children: [
             const Icon(Icons.key, size: 56),
             const SizedBox(height: 12),
-            const Text(
-              'Jamendo needs a free client ID. Create one at '
-              'devportal.jamendo.com, then add it here.',
+            Text(
+              S.of(context).Jamendo_Needs_Client_Id,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _editJamendoKey,
-              child: const Text('Add client ID'),
+              child: Text(S.of(context).Add_Client_Id),
             ),
           ],
         ),
@@ -261,14 +260,17 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
               const SizedBox(height: 12),
               Text(_error!, textAlign: TextAlign.center),
               const SizedBox(height: 16),
-              FilledButton(onPressed: _search, child: const Text('Retry')),
+              FilledButton(
+                onPressed: _search,
+                child: Text(S.of(context).Retry),
+              ),
             ],
           ),
         ),
       );
     }
     if (_tracks.isEmpty) {
-      return const Center(child: Text('No songs found for this search.'));
+      return Center(child: Text(S.of(context).No_Online_Songs_Found));
     }
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 12),
@@ -301,7 +303,7 @@ class _OnlineMusicPageState extends State<OnlineMusicPage> {
           subtitle: Text(
             [
               if (track.artist.isNotEmpty) track.artist,
-              if (track.source.isPreviewOnly) '30s preview',
+              if (track.source.isPreviewOnly) S.of(context).Preview_30s,
             ].join(' • '),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

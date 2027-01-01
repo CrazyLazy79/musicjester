@@ -283,7 +283,9 @@ class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
                           TextSelection.collapsed(offset: query.length);
                       onSubmit(query);
                     },
-                    onChanged: () => setState(() {}),
+                    onChanged: () {
+                      if (mounted) setState(() {});
+                    },
                   ),
                   SearchLoading() => const Center(child: LoadingIndicatorM3E()),
                   SearchSuccess() => _UnifiedResultsView(

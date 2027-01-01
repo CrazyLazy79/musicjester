@@ -2,7 +2,6 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gyawun/core/extensions/string_extensions.dart';
 import 'package:gyawun/core/utils/expressive_sheet.dart';
 import 'package:gyawun/core/widgets/expressive_app_bar.dart';
@@ -11,13 +10,75 @@ import 'package:gyawun/core/widgets/expressive_list_tile.dart';
 import 'package:gyawun/core/widgets/expressive_switch_list_tile.dart';
 import 'package:gyawun/generated/l10n.dart';
 import 'package:gyawun/screens/settings/widgets/color_icon.dart';
+import 'package:gyawun/services/app_logger.dart';
+import 'package:gyawun/services/bottom_message.dart';
 import 'package:gyawun/services/settings_manager.dart';
 import 'package:gyawun/utils/bottom_modals.dart';
 
 import 'cubit/ytmusic_cubit.dart';
 
+class _LoadingDialogHandle {
+  _LoadingDialogHandle(this._navigator, this._route);
+
+  final NavigatorState _navigator;
+  final DialogRoute<void> _route;
+  bool _closed = false;
+
+  void close() {
+    if (_closed) return;
+    _closed = true;
+    if (_navigator.mounted && _route.isActive) {
+      _navigator.removeRoute(_route);
+    }
+  }
+}
+
 class YTMusicPage extends StatelessWidget {
   const YTMusicPage({super.key});
+
+  _LoadingDialogHandle _showLoadingDialog(BuildContext context) {
+    final navigator = Navigator.of(context, rootNavigator: false);
+    final route = DialogRoute<void>(
+      context: context,
+      barrierDismissible: false,
+      themes: InheritedTheme.capture(from: context, to: navigator.context),
+      builder: (dialogContext) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          title: Text(S.of(dialogContext).Progress),
+          content: const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [CircularProgressIndicator()],
+          ),
+        ),
+      ),
+    );
+    navigator.push(route);
+    return _LoadingDialogHandle(navigator, route);
+  }
+
+  Future<void> _runWithLoading(
+    BuildContext context,
+    Future<void> Function() action,
+  ) async {
+    if (!context.mounted) return;
+    final loading = _showLoadingDialog(context);
+    try {
+      await action();
+    } catch (e, s) {
+      AppLogger.error(
+        'settings',
+        'Could not update YouTube Music setting',
+        error: e,
+        stackTrace: s,
+      );
+      if (context.mounted) {
+        BottomMessage.showText(context, S.of(context).Could_Not_Update_Setting);
+      }
+    } finally {
+      loading.close();
+    }
+  }
 
   Future<void> _setLocation(
     BuildContext context,
@@ -53,7 +114,7 @@ class YTMusicPage extends StatelessWidget {
     {
       final selected = await ExpressiveSheet.showSelection(
         context,
-        title: "Choose Language",
+        title: S.of(context).Choose_Language,
         options: context
             .read<YTMusicCubit>()
             .languages
@@ -80,7 +141,7 @@ class YTMusicPage extends StatelessWidget {
     {
       final selected = await ExpressiveSheet.showSelection(
         context,
-        title: "Choose Streaming Quality",
+        title: S.of(context).Choose_Streaming_Quality,
         options: context
             .read<YTMusicCubit>()
             .audioQualities
@@ -107,7 +168,7 @@ class YTMusicPage extends StatelessWidget {
     {
       final selected = await ExpressiveSheet.showSelection(
         context,
-        title: "Choose Downloading Quality",
+        title: S.of(context).Choose_Download_Quality,
         options: context
             .read<YTMusicCubit>()
             .audioQualities
@@ -153,7 +214,7 @@ class YTMusicPage extends StatelessWidget {
                     ),
                     children: [
                       ExpressiveListGroup(
-                        title: "General",
+                        title: l10n.General,
                         children: [
                           ExpressiveListTile(
                             title: Text(l10n.Country),
@@ -226,7 +287,7 @@ class YTMusicPage extends StatelessWidget {
                       ),
                       SizedBox(height: 24),
                       ExpressiveListGroup(
-                        title: 'Playback & download',
+                        title: l10n.Playback_And_Download,
                         children: [
                           ExpressiveListTile(
                             title: Text(S.of(context).Streaming_Quality),
@@ -259,7 +320,7 @@ class YTMusicPage extends StatelessWidget {
                       SizedBox(height: 24),
 
                       ExpressiveListGroup(
-                        title: 'Privacy',
+                        title: l10n.Privacy,
                         children: [
                           ExpressiveSwitchListTile(
                             title: Text(S.of(context).Personalised_Content),
@@ -268,9 +329,10 @@ class YTMusicPage extends StatelessWidget {
                             ),
                             value: state.personalisedContent,
                             onChanged: (v) async {
-                              Modals.showCenterLoadingModal(context);
-                              await cubit.setPersonalisedContent(v);
-                              if (context.mounted) context.pop();
+                              await _runWithLoading(
+                                context,
+                                () => cubit.setPersonalisedContent(v),
+                              );
                             },
                           ),
                           ExpressiveListTile(
@@ -284,9 +346,8 @@ class YTMusicPage extends StatelessWidget {
                                 title: S.of(context).Enter_Visitor_Id,
                                 hintText: S.of(context).Visitor_Id,
                               );
-                              if (text != null) {
-                                cubit.setVisitorId(text);
-                              }
+                              if (text == null || !context.mounted) return;
+                              await cubit.setVisitorId(text);
                             },
                           ),
 
@@ -307,9 +368,10 @@ class YTMusicPage extends StatelessWidget {
                                     },
                                   ),
                             onTap: () async {
-                              Modals.showCenterLoadingModal(context);
-                              await cubit.resetVisitorId();
-                              if (context.mounted) context.pop();
+                              await _runWithLoading(
+                                context,
+                                () => cubit.resetVisitorId(),
+                              );
                             },
                           ),
                         ],

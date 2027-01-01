@@ -4,6 +4,7 @@ part of 'backup_storage_cubit.dart';
 class BackupStorageState {
   final String appFolder;
   final String defaultPath;
+  final bool isBusy;
 
   /// one-shot results
   final BackupResult? lastResult;
@@ -11,17 +12,20 @@ class BackupStorageState {
   const BackupStorageState({
     required this.appFolder,
     required this.defaultPath,
+    this.isBusy = false,
     this.lastResult,
   });
 
   BackupStorageState copyWith({
     String? appFolder,
     String? defaultPath,
+    bool? isBusy,
     BackupResult? lastResult,
   }) {
     return BackupStorageState(
       appFolder: appFolder ?? this.appFolder,
       defaultPath: defaultPath ?? this.defaultPath,
+      isBusy: isBusy ?? this.isBusy,
       lastResult: lastResult,
     );
   }

@@ -10,7 +10,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:yt_music/yt_music.dart';
 
 class _FakeYTMusic extends YTMusic {
-  _FakeYTMusic()
+  _FakeYTMusic({this.failSuggestions = false})
     : super(
         config: YTConfig(
           visitorData: 'v',
@@ -22,11 +22,16 @@ class _FakeYTMusic extends YTMusic {
         ),
       );
 
+  final bool failSuggestions;
+
   @override
   Future<List<Map<String, dynamic>>> getSearchSuggestions(
     String query, {
     bool detailedRuns = false,
-  }) async => [];
+  }) async {
+    if (failSuggestions) throw Exception('suggestions failed');
+    return [];
+  }
 }
 
 void main() {
@@ -65,6 +70,22 @@ void main() {
     Hive.init(tempDir.path);
     final allOff = await SettingsManager.create();
     expect(allOff.savedSearchSources, isEmpty);
+  });
+
+  test('search suggestions fall back to recent searches on errors',
+      () async {
+    final settings = await SettingsManager.create();
+    GetIt.I.registerSingleton<SettingsManager>(settings);
+    await GetIt.I<HistoryManager>().searches.add('first query');
+    final cubit = SearchCubit(
+      _FakeYTMusic(failSuggestions: true),
+      settings: settings,
+    );
+
+    final suggestions = await cubit.getSuggestions('que');
+
+    expect(suggestions.map((entry) => entry['query']), ['first query']);
+    await cubit.close();
   });
 
   test(
@@ -112,6 +133,29 @@ void main() {
       Hive.init(tempDir.path);
       final restartedSettings = await SettingsManager.create();
       expect(restartedSettings.savedSearchSources, {'downloads', 'remote'});
+    },
+  );
+
+  test(
+    'suggestions use newest searches first when fallback is needed',
+    () async {
+      final settings = await SettingsManager.create();
+      GetIt.I.registerSingleton<SettingsManager>(settings);
+      final history = GetIt.I<HistoryManager>();
+      await history.searches.add('zebra');
+      await history.searches.add('apple');
+      await history.searches.add('mango');
+      await history.searches.add('banana');
+      final cubit = SearchCubit(_FakeYTMusic(), settings: settings);
+      addTearDown(cubit.close);
+
+      final suggestions = await cubit.getSuggestions('query');
+      expect(suggestions.map((entry) => entry['query']).toList(), [
+        'banana',
+        'mango',
+        'apple',
+        'zebra',
+      ]);
     },
   );
 }

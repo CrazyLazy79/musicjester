@@ -10,6 +10,7 @@ mixin _MediaPlayerCrossfade on _MediaPlayerBase {
 
   @override
   void _cancelCrossfade() {
+    _fadeInGeneration++;
     _fadeInTimer?.cancel();
     _fadeInTimer = null;
     final base = _fadeOutBaseVolume ?? _fadeInBaseVolume;
@@ -56,6 +57,8 @@ mixin _MediaPlayerCrossfade on _MediaPlayerBase {
   @override
   void _startFadeIn(double baseVolume) {
     _fadeInTimer?.cancel();
+    final generation = ++_fadeInGeneration;
+    _fadeInTimer = null;
     final fade = _crossfadeDuration;
     if (fade <= Duration.zero) {
       _fadeInBaseVolume = null;
@@ -66,8 +69,11 @@ mixin _MediaPlayerCrossfade on _MediaPlayerBase {
     final steps = (fade.inMilliseconds / stepMs).ceil();
     _fadeInBaseVolume = baseVolume;
     var step = 0;
+    bool isCurrent(Timer timer) =>
+        generation == _fadeInGeneration && identical(_fadeInTimer, timer);
     unawaited(
-      _player.setVolume(
+      _setFadeInVolume(
+        generation,
         fadeInVolume(
           baseVolume: baseVolume,
           elapsedMs: 0,
@@ -75,21 +81,37 @@ mixin _MediaPlayerCrossfade on _MediaPlayerBase {
         ),
       ),
     );
-    _fadeInTimer = Timer.periodic(const Duration(milliseconds: stepMs), (
-      timer,
-    ) async {
-      step++;
-      final volume = fadeInVolume(
-        baseVolume: baseVolume,
-        elapsedMs: step * stepMs,
-        durationMs: fade.inMilliseconds,
-      );
-      await _player.setVolume(volume);
-      if (step >= steps) {
-        timer.cancel();
-        _fadeInTimer = null;
-        _fadeInBaseVolume = null;
-      }
-    });
+    // Schedule the next step after the current volume change completes, so
+    // slow platform calls cannot overlap or clear a newer fade.
+    void scheduleNext() {
+      late final Timer timer;
+      timer = Timer(const Duration(milliseconds: stepMs), () async {
+        if (!isCurrent(timer)) return;
+        step++;
+        final volume = fadeInVolume(
+          baseVolume: baseVolume,
+          elapsedMs: step * stepMs,
+          durationMs: fade.inMilliseconds,
+        );
+        final isLast = step >= steps;
+        await _setFadeInVolume(generation, volume);
+        if (!isCurrent(timer)) return;
+        if (isLast) {
+          timer.cancel();
+          _fadeInTimer = null;
+          _fadeInBaseVolume = null;
+        } else {
+          scheduleNext();
+        }
+      });
+      _fadeInTimer = timer;
+    }
+
+    scheduleNext();
+  }
+
+  Future<void> _setFadeInVolume(int generation, double volume) async {
+    if (generation != _fadeInGeneration) return;
+    await _player.setVolume(volume);
   }
 }

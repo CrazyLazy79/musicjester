@@ -20,69 +20,93 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'ur';
 
-  static String m0(count) => "خراب ڈاؤن لوڈز (${count})";
+  static String m0(option) => "کوئی بھی ${option}";
 
-  static String m1(country) => "${country} (خودکار)";
+  static String m1(count) => "خراب ڈاؤن لوڈز (${count})";
 
-  static String m2(count) => "${count} ڈاؤن لوڈ شدہ ٹریکس دوبارہ لنک ہو گئے۔";
+  static String m2(option) => "${option} منتخب کریں";
 
-  static String m3(count) => "نقل گانے (${count})";
+  static String m3(source) => "${source} لوڈ نہیں ہو سکا۔ اپنا کنکشن چیک کریں۔";
 
-  static String m4(count) => "اس فولڈر میں ${count} ڈاؤن لوڈ شدہ ٹریکس ملے۔";
+  static String m4(option) => "${option} کی فہرست لوڈ نہیں ہو سکی۔";
 
-  static String m5(count) => "${count} مسائل ملے۔";
+  static String m5(country) => "${country} (خودکار)";
 
-  static String m6(count) => "مقامی فولڈر تازہ ہوا۔ ${count} گانے۔";
+  static String m6(count) => "${count} ڈاؤن لوڈ شدہ ٹریکس دوبارہ لنک ہو گئے۔";
 
-  static String m7(count) =>
+  static String m7(count) => "نقل گانے (${count})";
+
+  static String m8(label) => "${label} کے مطابق فلٹر کریں";
+
+  static String m9(count) => "اس فولڈر میں ${count} ڈاؤن لوڈ شدہ ٹریکس ملے۔";
+
+  static String m10(count) => "${count} مسائل ملے۔";
+
+  static String m11(count) => "مقامی فولڈر تازہ ہوا۔ ${count} گانے۔";
+
+  static String m12(count) =>
+      "${Intl.plural(count, zero: '0 مماثلت', one: '1 مماثلت', other: '${count} مماثلت')}";
+
+  static String m13(count) =>
       "${count} ڈاؤن لوڈ شدہ ٹریکس اپنے پرانے فولڈر میں نہیں ہیں۔ فائلیں اب جس فولڈر میں ہیں وہ منتخب کریں، یا یہ مرحلہ چھوڑ دیں اور بعد میں دوبارہ ڈاؤن لوڈ کریں۔";
 
-  static String m8(count) => "غائب مقامی فائلیں (${count})";
+  static String m14(count) => "غائب مقامی فائلیں (${count})";
 
-  static String m9(country) => "${country} کا موسیقی";
+  static String m15(country) => "${country} کا موسیقی";
 
-  static String m10(country) => "ہوم پر پہلے ${country} کا موسیقی دکھائیں";
+  static String m16(country) => "ہوم پر پہلے ${country} کا موسیقی دکھائیں";
 
-  static String m11(source) => "${source} میں کوئی مماثلت نہیں۔";
+  static String m17(source) => "${source} میں کوئی مماثلت نہیں۔";
 
-  static String m12(source) =>
+  static String m18(source) =>
       "ان فلٹرز کے ساتھ ${source} میں کوئی مماثلت نہیں۔";
 
-  static String m13(count) => "غائب گانوں والی پلے لسٹس (${count})";
+  static String m19(query) => "\"${query}\" سے کوئی گانا نہیں ملتا۔";
 
-  static String m14(count) => "قطار میں (${count})";
+  static String m20(count) => "غائب گانوں والی پلے لسٹس (${count})";
 
-  static String m15(count) => "${count} خراب ڈاؤن لوڈ ہٹائیں؟";
+  static String m21(count) => "قطار میں (${count})";
 
-  static String m16(count) => "${count} نقل ڈاؤن لوڈ ہٹائیں؟";
+  static String m22(count) => "${count} خراب ڈاؤن لوڈ ہٹائیں؟";
 
-  static String m17(count, playlist) =>
+  static String m23(count) => "${count} نقل ڈاؤن لوڈ ہٹائیں؟";
+
+  static String m24(count, playlist) =>
       "\"${playlist}\" سے ${count} غائب گانے ہٹائیں؟";
 
-  static String m18(playlist) => "\"${playlist}\" سے 1 غائب گانا ہٹائیں؟";
+  static String m25(playlist) => "\"${playlist}\" سے 1 غائب گانا ہٹائیں؟";
 
-  static String m19(count) => "${count} خراب ڈاؤن لوڈ ہٹا دیے گئے۔";
+  static String m26(count) => "${count} خراب ڈاؤن لوڈ ہٹا دیے گئے۔";
 
-  static String m20(count) => "${count} نقل ڈاؤن لوڈ ہٹا دیے گئے۔";
+  static String m27(count) => "${count} نقل ڈاؤن لوڈ ہٹا دیے گئے۔";
 
-  static String m21(count) => "${count} ناکام ڈاؤن لوڈز دوبارہ کوشش کریں";
+  static String m28(count) => "${count} ناکام ڈاؤن لوڈز دوبارہ کوشش کریں";
 
-  static String m22(count) =>
+  static String m29(count) =>
       "${count} ناکام ڈاؤن لوڈز دوبارہ کوشش کی جا رہی ہیں۔";
 
-  static String m23(count) => "${count} سیکنڈ";
+  static String m30(count) => "${count} سیکنڈ";
 
-  static String m24(count) => "${count} ٹریکز";
+  static String m31(count) =>
+      "${Intl.plural(count, zero: '0 گانے', one: '1 گانا', other: '${count} گانے')}";
 
-  static String m25(source) => "تلاش کے لیے ${source} آن کریں۔";
+  static String m32(count) =>
+      "${Intl.plural(count, zero: 'کوئی گانا نہیں ملا۔', one: '1 گانا ملا۔', other: '${count} گانے ملے۔')}";
 
-  static String m26(count) =>
+  static String m33(count) => "${count} ٹریکز";
+
+  static String m34(source) => "تلاش کے لیے ${source} آن کریں۔";
+
+  static String m35(count) =>
       "${Intl.plural(count, zero: 'کوئی گانے نہیں', one: '1 گانا', other: '${count} گانے')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "About": MessageLookupByLibrary.simpleMessage("کے بارے میں"),
     "Accent_Color": MessageLookupByLibrary.simpleMessage("ایکسنٹ رنگ"),
+    "Add_Client_Id": MessageLookupByLibrary.simpleMessage(
+      "کلائنٹ آئی ڈی شامل کریں",
+    ),
     "Add_To_Favourites": MessageLookupByLibrary.simpleMessage(
       "پسندیدہ میں شامل کریں",
     ),
@@ -98,14 +122,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "All_Sources": MessageLookupByLibrary.simpleMessage("تمام ماخذ"),
     "All_Types": MessageLookupByLibrary.simpleMessage("تمام اقسام"),
     "Amoled_Black": MessageLookupByLibrary.simpleMessage("AMOLED سیاہ"),
+    "Any_Country": MessageLookupByLibrary.simpleMessage("کوئی بھی ملک"),
+    "Any_Genre": MessageLookupByLibrary.simpleMessage("کوئی بھی صنف"),
+    "Any_Language": MessageLookupByLibrary.simpleMessage("کوئی بھی زبان"),
     "Any_Length": MessageLookupByLibrary.simpleMessage("کوئی بھی دورانیہ"),
+    "Any_Option": m0,
     "App_Folder": MessageLookupByLibrary.simpleMessage("ایپ فولڈر"),
+    "App_Info_License_Links": MessageLookupByLibrary.simpleMessage(
+      "ایپ کی معلومات، لائسنس اور لنکس",
+    ),
     "App_Theme": MessageLookupByLibrary.simpleMessage("ایپ تھیم"),
     "Appearance_Theme": MessageLookupByLibrary.simpleMessage("تھیم"),
     "Appearence": MessageLookupByLibrary.simpleMessage("ظاہری شکل"),
     "Artists": MessageLookupByLibrary.simpleMessage("فنکار"),
     "Audio_And_Playback": MessageLookupByLibrary.simpleMessage(
       "آڈیو اور پلے بیک",
+    ),
+    "Audio_Effects_Playback": MessageLookupByLibrary.simpleMessage(
+      "آڈیو اثرات اور پلے بیک",
     ),
     "Autofetch_Songs": MessageLookupByLibrary.simpleMessage(
       "ملتے جلتے گانے خود چلائیں",
@@ -114,6 +148,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "Backup": MessageLookupByLibrary.simpleMessage("بیک اپ"),
     "Backup_And_Restore": MessageLookupByLibrary.simpleMessage(
       "بیک اپ اور بحالی",
+    ),
+    "Backup_And_Storage": MessageLookupByLibrary.simpleMessage(
+      "بیک اپ اور اسٹوریج",
     ),
     "Backup_Contains": MessageLookupByLibrary.simpleMessage(
       "اس بیک اپ میں یہ شامل ہیں:",
@@ -124,6 +161,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "Backup_Failed": MessageLookupByLibrary.simpleMessage(
       "ڈیٹا کا بیک اپ نہیں ہو سکا",
     ),
+    "Backup_Restore_Migrate": MessageLookupByLibrary.simpleMessage(
+      "بیک اپ، بحالی اور منتقلی",
+    ),
     "Backup_Success": MessageLookupByLibrary.simpleMessage(
       "بیک اپ کامیابی سے بن گیا:",
     ),
@@ -133,12 +173,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "Battery_Optimisation_title": MessageLookupByLibrary.simpleMessage(
       "بیٹری کی اصلاح کا پتہ چلا",
     ),
-    "Broken_Downloads_Section": m0,
+    "Broken_Downloads_Section": m1,
     "Bug_Report": MessageLookupByLibrary.simpleMessage("بگ رپورٹ"),
     "Buy_Me_A_Coffee": MessageLookupByLibrary.simpleMessage(
       "مجھے ایک کافی خریدیں",
     ),
     "Cancel": MessageLookupByLibrary.simpleMessage("منسوخ کریں"),
+    "Change_Repeat_Mode": MessageLookupByLibrary.simpleMessage(
+      "دہرانے کا موڈ بدلیں",
+    ),
     "Check_Again": MessageLookupByLibrary.simpleMessage("دوبارہ جانچیں"),
     "Check_For_Update": MessageLookupByLibrary.simpleMessage(
       "اپ ڈیٹ کے لئے چیک کریں",
@@ -147,21 +190,36 @@ class MessageLookup extends MessageLookupByLibrary {
       "ایپ تھیم منتخب کریں",
     ),
     "Choose_Country": MessageLookupByLibrary.simpleMessage("ملک منتخب کریں"),
+    "Choose_Download_Quality": MessageLookupByLibrary.simpleMessage(
+      "ڈاؤن لوڈ کوالٹی منتخب کریں",
+    ),
     "Choose_Folder": MessageLookupByLibrary.simpleMessage("فولڈر منتخب کریں"),
+    "Choose_Genre": MessageLookupByLibrary.simpleMessage("صنف منتخب کریں"),
+    "Choose_Language": MessageLookupByLibrary.simpleMessage("زبان منتخب کریں"),
     "Choose_Local_Folder_First": MessageLookupByLibrary.simpleMessage(
       "پہلے مقامی موسیقی کا فولڈر منتخب کریں۔",
     ),
+    "Choose_Option": m2,
+    "Choose_Streaming_Quality": MessageLookupByLibrary.simpleMessage(
+      "سٹریمنگ کوالٹی منتخب کریں",
+    ),
     "Choose_Theme": MessageLookupByLibrary.simpleMessage("تھیم منتخب کریں"),
+    "Clear_Folder": MessageLookupByLibrary.simpleMessage("فولڈر ہٹائیں"),
     "Clear_Recent_Searches": MessageLookupByLibrary.simpleMessage(
       "حالیہ تلاشیں صاف کریں",
     ),
     "Clear_Search": MessageLookupByLibrary.simpleMessage("تلاش صاف کریں"),
+    "Client_Id": MessageLookupByLibrary.simpleMessage("کلائنٹ آئی ڈی"),
     "Close": MessageLookupByLibrary.simpleMessage("بند کریں"),
+    "Close_Player": MessageLookupByLibrary.simpleMessage("پلیئر بند کریں"),
     "Confirm": MessageLookupByLibrary.simpleMessage("تصدیق کریں"),
     "Confirm_Delete_All_Message": MessageLookupByLibrary.simpleMessage(
       "کیا آپ واقعی انہیں حذف کرنا چاہتے ہیں؟",
     ),
     "Content": MessageLookupByLibrary.simpleMessage("مواد"),
+    "Content_Region_Language_Quality": MessageLookupByLibrary.simpleMessage(
+      "مواد کا علاقہ، زبان اور آڈیو کوالٹی",
+    ),
     "Continue_Playback": MessageLookupByLibrary.simpleMessage(
       "پلے بیک جاری رکھیں؟",
     ),
@@ -175,8 +233,37 @@ class MessageLookup extends MessageLookupByLibrary {
     "Could_Not_Finish_Repair": MessageLookupByLibrary.simpleMessage(
       "یہ مرمت مکمل نہیں ہو سکی۔",
     ),
+    "Could_Not_Load_Genre": MessageLookupByLibrary.simpleMessage(
+      "یہ صنف لوڈ نہیں ہو سکی۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔",
+    ),
+    "Could_Not_Load_More": MessageLookupByLibrary.simpleMessage(
+      "مزید آئٹمز لوڈ نہیں ہو سکے۔",
+    ),
+    "Could_Not_Load_Online": m3,
+    "Could_Not_Load_Option_List": m4,
+    "Could_Not_Load_Page": MessageLookupByLibrary.simpleMessage(
+      "یہ صفحہ لوڈ نہیں ہو سکا۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔",
+    ),
+    "Could_Not_Load_Radio": MessageLookupByLibrary.simpleMessage(
+      "ریڈیو اسٹیشنز لوڈ نہیں ہو سکے۔ اپنا کنکشن چیک کریں۔",
+    ),
+    "Could_Not_Load_Song": MessageLookupByLibrary.simpleMessage(
+      "یہ گانا لوڈ نہیں ہو سکا۔",
+    ),
+    "Could_Not_Open_VLC": MessageLookupByLibrary.simpleMessage(
+      "VLC نہیں کھل سکا۔",
+    ),
+    "Could_Not_Play_Track": MessageLookupByLibrary.simpleMessage(
+      "یہ ٹریک چل نہیں سکا۔",
+    ),
+    "Could_Not_Scan_Folder": MessageLookupByLibrary.simpleMessage(
+      "یہ فولڈر اسکین نہیں ہو سکا۔",
+    ),
+    "Could_Not_Update_Setting": MessageLookupByLibrary.simpleMessage(
+      "یہ سیٹنگ اپ ڈیٹ نہیں ہو سکی۔",
+    ),
     "Country": MessageLookupByLibrary.simpleMessage("ملک"),
-    "Country_Automatic": m1,
+    "Country_Automatic": m5,
     "Create": MessageLookupByLibrary.simpleMessage("بنائیں"),
     "Create_Playlist": MessageLookupByLibrary.simpleMessage("پلے لسٹ بنائیں"),
     "Crossfade": MessageLookupByLibrary.simpleMessage("کراس فیڈ"),
@@ -229,14 +316,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "Download_Failed_Try_Again": MessageLookupByLibrary.simpleMessage(
       "ڈاؤن لوڈ ناکام۔ دوبارہ کوشش کے لیے ٹیپ کریں",
     ),
+    "Download_Song": MessageLookupByLibrary.simpleMessage("گانا ڈاؤن لوڈ کریں"),
     "Download_Started": MessageLookupByLibrary.simpleMessage(
       "ڈاؤن لوڈ شروع ہوا...",
     ),
     "Downloaded": MessageLookupByLibrary.simpleMessage("ڈاؤن لوڈ شدہ"),
-    "Downloaded_Tracks_Linked_Again": m2,
+    "Downloaded_Tracks_Linked_Again": m6,
     "Downloading": MessageLookupByLibrary.simpleMessage("ڈاؤن لوڈ ہو رہا ہے"),
     "Downloads": MessageLookupByLibrary.simpleMessage("ڈاؤن لوڈ"),
-    "Duplicate_Songs_Section": m3,
+    "Duplicate_Songs_Section": m7,
     "Dynamic_Colors": MessageLookupByLibrary.simpleMessage("ڈائنامک رنگ"),
     "Edit": MessageLookupByLibrary.simpleMessage("ترمیم کریں"),
     "Edit_Playlist": MessageLookupByLibrary.simpleMessage(
@@ -263,6 +351,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "خصوصیت کی درخواست",
     ),
     "File_Not_Found": MessageLookupByLibrary.simpleMessage("فائل نہیں ملی"),
+    "Filter_By": m8,
     "Filter_By_Length": MessageLookupByLibrary.simpleMessage(
       "دورانیہ کے مطابق فلٹر کریں",
     ),
@@ -275,7 +364,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "Find_Downloaded_Files": MessageLookupByLibrary.simpleMessage(
       "ڈاؤن لوڈ کی گئی فائلیں تلاش کریں؟",
     ),
-    "Found_Downloaded_Files_Message": m4,
+    "Found_Downloaded_Files_Message": m9,
+    "Free_Music": MessageLookupByLibrary.simpleMessage("مفت موسیقی"),
     "From_3_To_10_Minutes": MessageLookupByLibrary.simpleMessage("3-10 منٹ"),
     "Gapless_Playback": MessageLookupByLibrary.simpleMessage(
       "بلا وقفہ پلے بیک",
@@ -283,6 +373,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "Gapless_Playback_Desc": MessageLookupByLibrary.simpleMessage(
       "گانوں کے درمیان کوئی وقفہ نہیں۔ ری اسٹارٹ کے بعد لاگو ہوتا ہے۔",
     ),
+    "General": MessageLookupByLibrary.simpleMessage("عمومی"),
+    "Genre": MessageLookupByLibrary.simpleMessage("صنف"),
     "Go_To_Downloads": MessageLookupByLibrary.simpleMessage(
       "ڈاؤن لوڈز پر جائیں",
     ),
@@ -299,6 +391,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "Health_Reason_Local_File_Missing": MessageLookupByLibrary.simpleMessage(
       "مقامی فائل غائب ہے۔",
     ),
+    "Hide_Lyrics": MessageLookupByLibrary.simpleMessage("بول چھپائیں"),
     "High": MessageLookupByLibrary.simpleMessage("زیادہ"),
     "History": MessageLookupByLibrary.simpleMessage("تاریخ"),
     "Home": MessageLookupByLibrary.simpleMessage("ہوم"),
@@ -307,10 +400,20 @@ class MessageLookup extends MessageLookupByLibrary {
       "پلے لسٹ درآمد کریں",
     ),
     "In_Progress": MessageLookupByLibrary.simpleMessage("جاری ہے"),
-    "Issues_Found": m5,
+    "Issues_Found": m10,
     "Issues_Found_One": MessageLookupByLibrary.simpleMessage("1 مسئلہ ملا۔"),
+    "Jamendo_Client_Id_Help": MessageLookupByLibrary.simpleMessage(
+      "devportal.jamendo.com پر مفت کلائنٹ آئی ڈی بنائیں، پھر اسے یہاں پیسٹ کریں۔",
+    ),
+    "Jamendo_Client_Id_Title": MessageLookupByLibrary.simpleMessage(
+      "Jamendo کلائنٹ آئی ڈی",
+    ),
+    "Jamendo_Needs_Client_Id": MessageLookupByLibrary.simpleMessage(
+      "Jamendo کو مفت کلائنٹ آئی ڈی درکار ہے۔ devportal.jamendo.com پر ایک بنائیں، پھر اسے یہاں شامل کریں۔",
+    ),
     "Jhelum_Corp": MessageLookupByLibrary.simpleMessage("جہلم کارپ"),
     "Language": MessageLookupByLibrary.simpleMessage("زبان"),
+    "Library": MessageLookupByLibrary.simpleMessage("لائبریری"),
     "Library_Health": MessageLookupByLibrary.simpleMessage("لائبریری کی صحت"),
     "Library_Healthy_Desc": MessageLookupByLibrary.simpleMessage(
       "کوئی غائب فائل، خراب ڈاؤن لوڈ یا نقل گانا نہیں ملا۔",
@@ -322,8 +425,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "Link_Matching_Files": MessageLookupByLibrary.simpleMessage(
       "مماثل فائلیں لنک کریں؟",
     ),
+    "Load_More": MessageLookupByLibrary.simpleMessage("مزید لوڈ کریں"),
     "Local_Files": MessageLookupByLibrary.simpleMessage("مقامی فائلیں"),
-    "Local_Folder_Refreshed": m6,
+    "Local_Folder_Refreshed": m11,
     "Loudness_And_Equalizer": MessageLookupByLibrary.simpleMessage(
       "لاؤڈنس اور ایکوالائزر",
     ),
@@ -332,6 +436,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "Made_In_Kashmir": MessageLookupByLibrary.simpleMessage(
       "کشمیر میں بنایا گیا",
     ),
+    "Matches_Count": m12,
     "Migrate_From_Gyawun": MessageLookupByLibrary.simpleMessage(
       "Gyawun سے ڈیٹا لائیں",
     ),
@@ -339,8 +444,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Gyawun بیک اپ سے پسندیدہ، پلے لسٹس، تاریخ، ترتیبات اور ڈاؤن لوڈ ریکارڈ درآمد کریں",
     ),
     "Mini_Player": MessageLookupByLibrary.simpleMessage("منی پلیئر"),
-    "Missing_Downloaded_Files_Message": m7,
-    "Missing_Local_Files_Section": m8,
+    "Missing_Downloaded_Files_Message": m13,
+    "Missing_Local_Files_Section": m14,
     "Missing_Local_Removed": MessageLookupByLibrary.simpleMessage(
       "غائب مقامی گانا ہٹا دیا گیا۔",
     ),
@@ -349,8 +454,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "More_Options": MessageLookupByLibrary.simpleMessage("مزید اختیارات"),
     "Move_From_Gyawun": MessageLookupByLibrary.simpleMessage("Gyawun سے"),
-    "Music_From_Country": m9,
-    "Music_From_Country_First": m10,
+    "Music_From_Country": m15,
+    "Music_From_Country_First": m16,
     "Music_From_Country_First_Generic": MessageLookupByLibrary.simpleMessage(
       "ہوم پر پہلے اپنے ملک کا موسیقی دکھائیں",
     ),
@@ -359,30 +464,52 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Name": MessageLookupByLibrary.simpleMessage("نام"),
     "Next": MessageLookupByLibrary.simpleMessage("اگلا"),
+    "Next_Song": MessageLookupByLibrary.simpleMessage("اگلا گانا"),
     "Next_Up": MessageLookupByLibrary.simpleMessage("اگلا"),
     "No": MessageLookupByLibrary.simpleMessage("نہیں"),
+    "No_Audio_Files_Found": MessageLookupByLibrary.simpleMessage(
+      "اس فولڈر میں کوئی آڈیو فائل نہیں ملی۔",
+    ),
     "No_File_Path": MessageLookupByLibrary.simpleMessage(
       "کوئی فائل پاتھ نہیں۔",
     ),
     "No_Internet_Connection": MessageLookupByLibrary.simpleMessage(
       "انٹرنیٹ کنکشن نہیں ہے",
     ),
-    "No_Matches_In": m11,
-    "No_Matches_With_Filters": m12,
+    "No_Lyrics": MessageLookupByLibrary.simpleMessage("کوئی بول نہیں"),
+    "No_Matches_In": m17,
+    "No_Matches_With_Filters": m18,
     "No_Matching_Downloads": MessageLookupByLibrary.simpleMessage(
       "کوئی مماثل ڈاؤن لوڈ شدہ فائل نہیں ملی۔",
     ),
     "No_Offline_Songs": MessageLookupByLibrary.simpleMessage(
       "کوئی آف لائن گانا دستیاب نہیں",
     ),
+    "No_Online_Songs_Found": MessageLookupByLibrary.simpleMessage(
+      "اس تلاش کے لیے کوئی گانا نہیں ملا۔",
+    ),
+    "No_Radio_Stations": MessageLookupByLibrary.simpleMessage(
+      "ان فلٹرز کے لیے کوئی اسٹیشن نہیں ملا۔",
+    ),
+    "No_Saved_Lyrics_Offline": MessageLookupByLibrary.simpleMessage(
+      "آپ آف لائن ہیں۔ اس گانے کے لیے کوئی محفوظ بول نہیں ہیں۔",
+    ),
+    "No_Songs_Match": m19,
     "Not_Now": MessageLookupByLibrary.simpleMessage("ابھی نہیں"),
+    "Nothing_To_Show_Here": MessageLookupByLibrary.simpleMessage(
+      "یہاں دکھانے کے لیے کچھ نہیں ہے۔",
+    ),
     "Now_Playing": MessageLookupByLibrary.simpleMessage("ابھی چل رہا ہے"),
     "Off": MessageLookupByLibrary.simpleMessage("آف"),
     "On": MessageLookupByLibrary.simpleMessage("آن"),
+    "Opening_In_VLC": MessageLookupByLibrary.simpleMessage(
+      "VLC میں کھولا جا رہا ہے...",
+    ),
     "Organisation": MessageLookupByLibrary.simpleMessage("تنظیم"),
     "Other_Results": MessageLookupByLibrary.simpleMessage("دیگر نتائج"),
     "Over_10_Minutes": MessageLookupByLibrary.simpleMessage("10 منٹ سے زیادہ"),
     "Pause": MessageLookupByLibrary.simpleMessage("وقفہ"),
+    "Pause_Download": MessageLookupByLibrary.simpleMessage("ڈاؤن لوڈ روکیں"),
     "Pay_With_UPI": MessageLookupByLibrary.simpleMessage(
       "یو پی آئی کے ساتھ ادائیگی",
     ),
@@ -399,9 +526,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "Play_Downloads_First_Desc": MessageLookupByLibrary.simpleMessage(
       "ڈاؤن لوڈ کاپی موجود ہو تو وہ چلائیں۔ موبائل ڈیٹا بچتا ہے۔",
     ),
+    "Play_In_VLC": MessageLookupByLibrary.simpleMessage("VLC میں چلائیں"),
     "Play_Next": MessageLookupByLibrary.simpleMessage("اگلا چلائیں"),
+    "Playback": MessageLookupByLibrary.simpleMessage("پلے بیک"),
+    "Playback_And_Download": MessageLookupByLibrary.simpleMessage(
+      "پلے بیک اور ڈاؤن لوڈ",
+    ),
     "Playback_History_Deleted": MessageLookupByLibrary.simpleMessage(
       "پلے بیک ہسٹری حذف کر دی گئی",
+    ),
+    "Playback_Search_History": MessageLookupByLibrary.simpleMessage(
+      "پلے بیک اور تلاش کی تاریخ",
     ),
     "Player_Title": MessageLookupByLibrary.simpleMessage("پلیئر"),
     "Playlist_Fallback": MessageLookupByLibrary.simpleMessage("پلے لسٹ"),
@@ -410,11 +545,17 @@ class MessageLookup extends MessageLookupByLibrary {
       "پلے لسٹ دستیاب نہیں",
     ),
     "Playlists": MessageLookupByLibrary.simpleMessage("پلے لسٹس"),
-    "Playlists_Missing_Songs_Section": m13,
+    "Playlists_Missing_Songs_Section": m20,
+    "Preview_30s": MessageLookupByLibrary.simpleMessage(
+      "30 سیکنڈ کا پیش نظارہ",
+    ),
     "Previous": MessageLookupByLibrary.simpleMessage("پچھلا"),
+    "Previous_Song": MessageLookupByLibrary.simpleMessage("پچھلا گانا"),
+    "Privacy": MessageLookupByLibrary.simpleMessage("رازداری"),
     "Progress": MessageLookupByLibrary.simpleMessage("پیش رفت"),
     "Queued": MessageLookupByLibrary.simpleMessage("قطار میں"),
-    "Queued_Count": m14,
+    "Queued_Count": m21,
+    "Radio": MessageLookupByLibrary.simpleMessage("ریڈیو"),
     "Recent_Searches": MessageLookupByLibrary.simpleMessage("حالیہ تلاشیں"),
     "Remote_Servers": MessageLookupByLibrary.simpleMessage("ریموٹ سرورز"),
     "Remove": MessageLookupByLibrary.simpleMessage("ہٹائیں"),
@@ -427,12 +568,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "Remove_Broken_Downloads": MessageLookupByLibrary.simpleMessage(
       "خراب ڈاؤن لوڈ ہٹائیں",
     ),
-    "Remove_Broken_Downloads_Confirm": m15,
+    "Remove_Broken_Downloads_Confirm": m22,
     "Remove_Copy": MessageLookupByLibrary.simpleMessage("کاپی ہٹائیں"),
     "Remove_Duplicate_Download_Confirm": MessageLookupByLibrary.simpleMessage(
       "1 نقل ڈاؤن لوڈ ہٹائیں؟",
     ),
-    "Remove_Duplicate_Downloads_Confirm": m16,
+    "Remove_Duplicate_Downloads_Confirm": m23,
     "Remove_From_Favourites": MessageLookupByLibrary.simpleMessage(
       "پسندیدہ سے ہٹائیں",
     ),
@@ -446,13 +587,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "کیا آپ واقعی اسے ہٹانا چاہتے ہیں؟",
     ),
     "Remove_Missing": MessageLookupByLibrary.simpleMessage("غائب ہٹائیں"),
-    "Remove_Missing_From_Playlist": m17,
+    "Remove_Missing_From_Playlist": m24,
     "Remove_Missing_Local_Confirm": MessageLookupByLibrary.simpleMessage(
       "یہ غائب مقامی گانا کیش سے ہٹائیں؟",
     ),
-    "Remove_Missing_One_From_Playlist": m18,
-    "Removed_Broken_Downloads": m19,
-    "Removed_Duplicate_Downloads": m20,
+    "Remove_Missing_One_From_Playlist": m25,
+    "Removed_Broken_Downloads": m26,
+    "Removed_Duplicate_Downloads": m27,
     "Removed_One_Broken_Download": MessageLookupByLibrary.simpleMessage(
       "1 خراب ڈاؤن لوڈ ہٹا دیا گیا۔",
     ),
@@ -492,11 +633,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "ڈاؤن لوڈ دوبارہ شروع کریں",
     ),
     "Retry": MessageLookupByLibrary.simpleMessage("دوبارہ کوشش کریں"),
-    "Retry_Failed_Downloads": m21,
+    "Retry_Failed_Downloads": m28,
     "Retry_One_Failed_Download": MessageLookupByLibrary.simpleMessage(
       "1 ناکام ڈاؤن لوڈ دوبارہ کوشش کریں",
     ),
-    "Retrying_Failed_Downloads": m22,
+    "Retrying_Failed_Downloads": m29,
     "Retrying_One_Failed_Download": MessageLookupByLibrary.simpleMessage(
       "1 ناکام ڈاؤن لوڈ دوبارہ کوشش کی جا رہی ہے۔",
     ),
@@ -509,6 +650,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "Saved_Queues_Desc": MessageLookupByLibrary.simpleMessage(
       "محفوظ پلے بیک قطاریں جاری رکھیں یا حذف کریں",
     ),
+    "Scrobble_Played_Tracks": MessageLookupByLibrary.simpleMessage(
+      "چلائے گئے گانوں کا ریکارڈ رکھیں",
+    ),
+    "Search": MessageLookupByLibrary.simpleMessage("تلاش کریں"),
     "Search_Empty_Hint": MessageLookupByLibrary.simpleMessage(
       "مقامی فائلوں، ڈاؤن لوڈز، اسٹریمنگ اور ریموٹ سرورز میں تلاش کریں۔",
     ),
@@ -516,8 +661,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "Search_History_Deleted": MessageLookupByLibrary.simpleMessage(
       "تلاش کی ہسٹری حذف کر دی گئی",
     ),
+    "Search_Online_Hint": MessageLookupByLibrary.simpleMessage(
+      "گانے، فنکار یا اصناف تلاش کریں",
+    ),
     "Search_Settings": MessageLookupByLibrary.simpleMessage("تلاش کی ترتیبات"),
-    "Seconds_Count": m23,
+    "Search_Songs": MessageLookupByLibrary.simpleMessage("گانے تلاش کریں"),
+    "Seconds_Count": m30,
     "Select_Accent_Color": MessageLookupByLibrary.simpleMessage(
       "ایکسنٹ رنگ منتخب کریں",
     ),
@@ -525,11 +674,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "Select_Playlist_Icon": MessageLookupByLibrary.simpleMessage(
       "پلے لسٹ کا آئیکن منتخب کریں",
     ),
+    "Services": MessageLookupByLibrary.simpleMessage("خدمات"),
     "Settings": MessageLookupByLibrary.simpleMessage("ترتیبات"),
     "Share": MessageLookupByLibrary.simpleMessage("شیئر کریں"),
     "Sheikh_Haziq": MessageLookupByLibrary.simpleMessage("شیخ ہازق"),
     "Show_Less": MessageLookupByLibrary.simpleMessage("کم دکھائیں"),
+    "Show_Lyrics": MessageLookupByLibrary.simpleMessage("بول دکھائیں"),
     "Show_More": MessageLookupByLibrary.simpleMessage("مزید دکھائیں"),
+    "Show_Queue": MessageLookupByLibrary.simpleMessage("قطار دکھائیں"),
     "Shuffle": MessageLookupByLibrary.simpleMessage("بے ترتیب"),
     "Skip": MessageLookupByLibrary.simpleMessage("چھوڑ دیں"),
     "Skip_Silence": MessageLookupByLibrary.simpleMessage("خاموشی کو چھوڑ دیں"),
@@ -539,11 +691,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "Sleep_Timer": MessageLookupByLibrary.simpleMessage("سلیپ ٹائمر"),
     "Song_History": MessageLookupByLibrary.simpleMessage("گانوں کی تاریخ"),
     "Songs": MessageLookupByLibrary.simpleMessage("گانے"),
+    "Songs_Count": m31,
+    "Songs_Found": m32,
     "Songs_Will_Start_Playing_Soon": MessageLookupByLibrary.simpleMessage(
       "گانے جلد ہی چلنا شروع ہوجائیں گے۔",
     ),
     "Source_Code": MessageLookupByLibrary.simpleMessage("سورس کوڈ"),
     "Start_Radio": MessageLookupByLibrary.simpleMessage("ریڈیو شروع کریں"),
+    "Storage_Privacy": MessageLookupByLibrary.simpleMessage(
+      "اسٹوریج اور رازداری",
+    ),
     "Streaming": MessageLookupByLibrary.simpleMessage("اسٹریمنگ"),
     "Streaming_Quality": MessageLookupByLibrary.simpleMessage("سٹریمنگ کوالٹی"),
     "Subscriptions": MessageLookupByLibrary.simpleMessage("سبسکرپشنز"),
@@ -560,8 +717,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "Theme_Royal_Violet": MessageLookupByLibrary.simpleMessage("شاہی بنفشی"),
     "Theme_Sunset_Orange": MessageLookupByLibrary.simpleMessage("غروب نارنجی"),
     "Theme_System_Default": MessageLookupByLibrary.simpleMessage("سسٹم ڈیفالٹ"),
+    "Themes_Layout_Visual_Style": MessageLookupByLibrary.simpleMessage(
+      "تھیمز، لے آؤٹ اور بصری انداز",
+    ),
     "Top_Results": MessageLookupByLibrary.simpleMessage("بہترین نتائج"),
-    "Track_Count": m24,
+    "Track_Count": m33,
     "Track_Count_One": MessageLookupByLibrary.simpleMessage("1 ٹریک"),
     "Translate_Lyrics": MessageLookupByLibrary.simpleMessage(
       "بول کے ترجمے کریں",
@@ -569,7 +729,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "Turn_On_Source": MessageLookupByLibrary.simpleMessage(
       "تلاش کے لیے کوئی ماخذ آن کریں۔",
     ),
-    "Turn_On_Source_Name": m25,
+    "Turn_On_Source_Name": m34,
     "Under_3_Minutes": MessageLookupByLibrary.simpleMessage("3 منٹ سے کم"),
     "Unknown_Title": MessageLookupByLibrary.simpleMessage("نامعلوم عنوان"),
     "Update_Local_Song_List": MessageLookupByLibrary.simpleMessage(
@@ -584,6 +744,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "Window_Effect": MessageLookupByLibrary.simpleMessage("ونڈو ایفیکٹ"),
     "YTMusic": MessageLookupByLibrary.simpleMessage("وائی ٹی میوزک"),
     "Yes": MessageLookupByLibrary.simpleMessage("ہاں"),
-    "nSongs": m26,
+    "nSongs": m35,
   };
 }

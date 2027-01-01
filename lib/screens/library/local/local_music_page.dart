@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:gyawun/core/widgets/expressive_app_bar.dart';
 import 'package:gyawun/core/widgets/library_tile.dart';
+import 'package:gyawun/generated/l10n.dart';
 import 'package:gyawun/services/local_music_service.dart';
 import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/services/settings_manager.dart';
@@ -64,13 +65,14 @@ class _LocalMusicPageState extends State<LocalMusicPage> {
     try {
       final count = await _service.scanFolder(path);
       if (!mounted) return;
-      if (_service.folderPath == path && GetIt.I.isRegistered<SettingsManager>()) {
+      if (_service.folderPath == path &&
+          GetIt.I.isRegistered<SettingsManager>()) {
         await GetIt.I<SettingsManager>().addRecentFolder(path);
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(count == 1 ? '1 song found.' : '$count songs found.'),
+          content: Text(S.of(context).Songs_Found(count)),
           duration: const Duration(seconds: 3),
         ),
       );
@@ -79,7 +81,7 @@ class _LocalMusicPageState extends State<LocalMusicPage> {
       setState(() => _error = e.message);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _error = 'Could not scan this folder.');
+      setState(() => _error = S.of(context).Could_Not_Scan_Folder);
     }
   }
 
@@ -110,24 +112,26 @@ class _LocalMusicPageState extends State<LocalMusicPage> {
         body: CustomScrollView(
           slivers: [
             ExpressiveAppBar(
-              title: 'Local Music',
+              title: S.of(context).Local_Files,
               hasLeading: true,
               actions: [
                 IconButton(
-                  tooltip: 'Choose folder',
-                  onPressed: _picking ? null : _chooseFolder,
+                  tooltip: S.of(context).Choose_Folder,
+                  onPressed: (_picking || _service.isScanning)
+                      ? null
+                      : _chooseFolder,
                   icon: const Icon(Icons.folder_open),
                 ),
                 if (_service.folderPath != null) ...[
                   IconButton(
-                    tooltip: 'Scan folder again',
+                    tooltip: S.of(context).Rescan_Local_Folder,
                     onPressed: _service.isScanning
                         ? null
                         : () => _scanFolder(_service.folderPath!),
                     icon: const Icon(Icons.refresh),
                   ),
                   IconButton(
-                    tooltip: 'Clear folder',
+                    tooltip: S.of(context).Clear_Folder,
                     onPressed: _service.isScanning ? null : _clearFolder,
                     icon: const Icon(Icons.folder_delete_outlined),
                   ),
@@ -144,16 +148,16 @@ class _LocalMusicPageState extends State<LocalMusicPage> {
   List<Widget> _buildBody(BuildContext context) {
     final theme = Theme.of(context);
     if (_service.isScanning) {
-      return const [
+      return [
         SliverFillRemaining(
           hasScrollBody: false,
           child: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AdaptiveProgressRing(),
-                SizedBox(height: 16),
-                Text('Scanning folder...'),
+                const AdaptiveProgressRing(),
+                const SizedBox(height: 16),
+                Text(S.of(context).In_Progress),
               ],
             ),
           ),
@@ -178,12 +182,8 @@ class _LocalMusicPageState extends State<LocalMusicPage> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'No folder chosen yet.',
+                    S.of(context).Choose_Local_Folder_First,
                     style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Choose a folder to show music stored on this device.',
                     textAlign: TextAlign.center,
                   ),
                   if (_error != null) ...[
@@ -196,9 +196,11 @@ class _LocalMusicPageState extends State<LocalMusicPage> {
                   ],
                   const SizedBox(height: 16),
                   FilledButton.icon(
-                    onPressed: _chooseFolder,
+                    onPressed: (_picking || _service.isScanning)
+                        ? null
+                        : _chooseFolder,
                     icon: const Icon(Icons.folder_open),
-                    label: const Text('Choose folder'),
+                    label: Text(S.of(context).Choose_Folder),
                   ),
                 ],
               ),
@@ -213,13 +215,9 @@ class _LocalMusicPageState extends State<LocalMusicPage> {
     final searching = _query.trim().isNotEmpty;
     final String countLabel;
     if (searching) {
-      countLabel = songs.length == 1
-          ? '1 match'
-          : '${songs.length} matches';
+      countLabel = S.of(context).Matches_Count(songs.length);
     } else {
-      countLabel = allSongs.length == 1
-          ? '1 song'
-          : '${allSongs.length} songs';
+      countLabel = S.of(context).Songs_Count(allSongs.length);
     }
     return [
       SliverToBoxAdapter(
@@ -243,12 +241,12 @@ class _LocalMusicPageState extends State<LocalMusicPage> {
                 textInputAction: TextInputAction.search,
                 onChanged: (value) => setState(() => _query = value),
                 decoration: InputDecoration(
-                  hintText: 'Search songs',
+                  hintText: S.of(context).Search_Songs,
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: _searchController.text.isEmpty
                       ? null
                       : IconButton(
-                          tooltip: 'Clear search',
+                          tooltip: S.of(context).Clear_Search,
                           icon: const Icon(Icons.close),
                           onPressed: _clearSearch,
                         ),
@@ -258,25 +256,22 @@ class _LocalMusicPageState extends State<LocalMusicPage> {
               ),
               if (_error != null) ...[
                 const SizedBox(height: 8),
-                Text(
-                  _error!,
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
+                Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
               ],
             ],
           ),
         ),
       ),
       if (allSongs.isEmpty)
-        const SliverFillRemaining(
+        SliverFillRemaining(
           hasScrollBody: false,
-          child: Center(child: Text('No audio files found in this folder.')),
+          child: Center(child: Text(S.of(context).No_Audio_Files_Found)),
         )
       else if (songs.isEmpty)
         SliverFillRemaining(
           hasScrollBody: false,
           child: Center(
-            child: Text('No songs match "${_query.trim()}".'),
+            child: Text(S.of(context).No_Songs_Match(_query.trim())),
           ),
         )
       else
@@ -351,8 +346,11 @@ class _LocalSongTile extends StatelessWidget {
                 ),
                 onTap: () => onPressed(song, isCurrent),
                 trailing: IconButton(
-                  tooltip: playing ? 'Pause' : 'Play',
-                  icon: Icon(playing ? Icons.pause : Icons.play_arrow, size: 28),
+                  tooltip: playing ? S.of(context).Pause : S.of(context).Play,
+                  icon: Icon(
+                    playing ? Icons.pause : Icons.play_arrow,
+                    size: 28,
+                  ),
                   onPressed: () => onPressed(song, isCurrent),
                 ),
               ),

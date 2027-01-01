@@ -9,6 +9,10 @@ class EqualizerLoading extends EqualizerState {
   const EqualizerLoading();
 }
 
+class EqualizerUnsupported extends EqualizerState {
+  const EqualizerUnsupported();
+}
+
 class EqualizerLoaded extends EqualizerState {
   final bool enabled;
   final double minDb;

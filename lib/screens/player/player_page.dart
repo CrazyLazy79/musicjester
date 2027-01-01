@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:ui';
@@ -17,6 +18,7 @@ import 'package:text_scroll/text_scroll.dart';
 import 'package:yt_music/ytmusic.dart';
 
 import '../../generated/l10n.dart';
+import '../../services/app_logger.dart';
 import '../../services/bottom_message.dart';
 import '../../services/download_manager.dart';
 import '../../services/favourites_manager.dart';
@@ -38,6 +40,8 @@ class PlayerPage extends StatefulWidget {
   State<PlayerPage> createState() => _PlayerPageState();
 }
 
+enum _PlayerLoadState { loading, ready, failed }
+
 class _PlayerPageState extends State<PlayerPage> {
   late PanelController panelController;
   final GlobalKey<ScaffoldState> _key = GlobalKey();
@@ -45,29 +49,59 @@ class _PlayerPageState extends State<PlayerPage> {
   ImageProvider? image;
   bool canPop = false;
   bool showLyrics = false;
-  bool fetchedSong = false;
+  _PlayerLoadState _loadState = _PlayerLoadState.ready;
+  int _loadRequestId = 0;
   late MediaItem? currentSong;
 
   @override
   void initState() {
     super.initState();
     panelController = PanelController();
-    if (widget.videoId != null) {
-      GetIt.I<YTMusic>().getSongDetails(widget.videoId!).then((song) {
-        if (song != null) {
-          GetIt.I<MediaPlayer>().playSong(song);
-          setState(() {
-            fetchedSong = true;
-          });
-        }
-      });
-    }
     currentSong = GetIt.I<MediaPlayer>().currentSongNotifier.value;
     GetIt.I<MediaPlayer>().currentSongNotifier.addListener(songListener);
+    if (widget.videoId != null) {
+      _loadState = _PlayerLoadState.loading;
+      _loadSong(widget.videoId!);
+    }
+  }
+
+  Future<void> _loadSong(String videoId) async {
+    final requestId = ++_loadRequestId;
+    try {
+      final song = await GetIt.I<YTMusic>().getSongDetails(videoId);
+      if (!mounted || requestId != _loadRequestId) return;
+      if (song == null) {
+        setState(() => _loadState = _PlayerLoadState.failed);
+        return;
+      }
+      final result = await GetIt.I<MediaPlayer>().playSong(song);
+      if (!mounted || requestId != _loadRequestId) return;
+      setState(() {
+        _loadState = result == PlaySongResult.failed
+            ? _PlayerLoadState.failed
+            : _PlayerLoadState.ready;
+      });
+    } catch (e, s) {
+      if (!mounted || requestId != _loadRequestId) return;
+      AppLogger.error(
+        'player',
+        'Could not load shared song',
+        error: e,
+        stackTrace: s,
+      );
+      setState(() => _loadState = _PlayerLoadState.failed);
+    }
+  }
+
+  void _retryLoad() {
+    if (!mounted || widget.videoId == null) return;
+    setState(() => _loadState = _PlayerLoadState.loading);
+    _loadSong(widget.videoId!);
   }
 
   @override
-  dispose() {
+  void dispose() {
+    _loadRequestId++;
     GetIt.I<MediaPlayer>().currentSongNotifier.removeListener(songListener);
     super.dispose();
   }
@@ -99,6 +133,53 @@ class _PlayerPageState extends State<PlayerPage> {
     }
   }
 
+  Widget _buildSongLoadState(BuildContext context) {
+    if (_loadState == _PlayerLoadState.loading) {
+      return const Center(child: AdaptiveProgressRing());
+    }
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, color: Colors.white, size: 48),
+                const SizedBox(height: 16),
+                Text(
+                  S.of(context).Could_Not_Load_Song,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 16),
+                ),
+                const SizedBox(height: 20),
+                AdaptiveFilledButton(
+                  onPressed: _retryLoad,
+                  child: Text(S.of(context).Retry),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/');
+                    }
+                  },
+                  child: Text(
+                    S.of(context).Back,
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   MaterialColor primaryWhite = const MaterialColor(0xFFFFFFFF, <int, Color>{
     50: Color(0xFFFFFFFF),
     100: Color(0xFFFFFFFF),
@@ -114,6 +195,7 @@ class _PlayerPageState extends State<PlayerPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = S.of(context);
     return Theme(
       data: darkTheme(
         colorScheme: ColorScheme.fromSeed(
@@ -122,8 +204,8 @@ class _PlayerPageState extends State<PlayerPage> {
           brightness: Brightness.dark,
         ),
       ),
-      child: (widget.videoId != null && fetchedSong == false)
-          ? const Center(child: AdaptiveProgressRing())
+      child: (widget.videoId != null && _loadState != _PlayerLoadState.ready)
+          ? _buildSongLoadState(context)
           // ignore: deprecated_member_use
           : WillPopScope(
               onWillPop: () async {
@@ -173,7 +255,7 @@ class _PlayerPageState extends State<PlayerPage> {
                           elevation: 0,
                           iconTheme: const IconThemeData(color: Colors.white),
                           leading: AdaptiveIconButton(
-                            tooltip: 'Close player',
+                            tooltip: l10n.Close_Player,
                             onPressed: () {
                               context.pop();
                             },
@@ -182,8 +264,8 @@ class _PlayerPageState extends State<PlayerPage> {
                           actions: [
                             AdaptiveIconButton(
                               tooltip: showLyrics
-                                  ? 'Hide lyrics'
-                                  : 'Show lyrics',
+                                  ? l10n.Hide_Lyrics
+                                  : l10n.Show_Lyrics,
                               onPressed: () {
                                 setState(() {
                                   showLyrics = !showLyrics;
@@ -195,7 +277,7 @@ class _PlayerPageState extends State<PlayerPage> {
                                     MediaQuery.of(context).size.height ||
                                 Platform.isWindows)
                               AdaptiveIconButton(
-                                tooltip: 'Show queue',
+                                tooltip: l10n.Show_Queue,
                                 onPressed: () {
                                   _key.currentState?.openEndDrawer();
                                 },
@@ -469,6 +551,7 @@ class NameAndControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = S.of(context);
     MediaPlayer mediaPlayer = context.watch<MediaPlayer>();
     return SizedBox(
       height: height,
@@ -485,7 +568,7 @@ class NameAndControls extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 TextScroll(
-                  song?.title ?? 'Title',
+                  song?.title ?? l10n.Unknown_Title,
                   key: Key(song?.title ?? 'Title'),
                   style: bigTextStyle(context, bold: true),
                   mode: TextScrollMode.endless,
@@ -527,8 +610,8 @@ class NameAndControls extends StatelessWidget {
                               .isFavourite(song?.extras);
                           return AdaptiveIconButton(
                             tooltip: favourite
-                                ? 'Remove from favourites'
-                                : 'Add to favourites',
+                                ? l10n.Remove_From_Favourites
+                                : l10n.Add_To_Favourites,
                             icon: Icon(
                               favourite
                                   ? AdaptiveIcons.heart_fill
@@ -544,7 +627,7 @@ class NameAndControls extends StatelessWidget {
                         },
                       ),
                     AdaptiveIconButton(
-                      tooltip: 'Previous song',
+                      tooltip: l10n.Previous_Song,
                       onPressed: () {
                         mediaPlayer.player.seekToPrevious();
                       },
@@ -552,7 +635,7 @@ class NameAndControls extends StatelessWidget {
                     ),
                     const PlayPauseButton(size: 40),
                     AdaptiveIconButton(
-                      tooltip: 'Next song',
+                      tooltip: l10n.Next_Song,
                       onPressed: () {
                         mediaPlayer.player.seekToNext();
                       },
@@ -562,7 +645,7 @@ class NameAndControls extends StatelessWidget {
                       valueListenable: mediaPlayer.loopMode,
                       builder: (context, value, child) {
                         return AdaptiveIconButton(
-                          tooltip: 'Change repeat mode',
+                          tooltip: l10n.Change_Repeat_Mode,
                           onPressed: () {
                             mediaPlayer.changeLoopMode();
                           },
@@ -621,7 +704,7 @@ class NameAndControls extends StatelessWidget {
                           }
                         }
                         return AdaptiveIconButton(
-                          tooltip: 'Download song',
+                          tooltip: l10n.Download_Song,
                           onPressed: () {
                             GetIt.I<DownloadManager>().downloadSong(
                               song!.extras!,
@@ -640,12 +723,12 @@ class NameAndControls extends StatelessWidget {
                         VlcPlayerService.isSupported &&
                         VlcPlayerService.isInstalled)
                       Tooltip(
-                        message: 'Play in VLC',
+                        message: l10n.Play_In_VLC,
                         child: AdaptiveIconButton(
                           onPressed: () async {
                             BottomMessage.showText(
                               context,
-                              'Opening in VLC...',
+                              l10n.Opening_In_VLC,
                             );
                             try {
                               await VlcPlayerService.playSong(
@@ -655,7 +738,7 @@ class NameAndControls extends StatelessWidget {
                               if (context.mounted) {
                                 BottomMessage.showText(
                                   context,
-                                  'Could not open VLC.',
+                                  l10n.Could_Not_Open_VLC,
                                 );
                               }
                             }
@@ -665,7 +748,7 @@ class NameAndControls extends StatelessWidget {
                       ),
                     if (songSourceOf(song?.extras).supportsPlayerOptions)
                       AdaptiveIconButton(
-                        tooltip: 'More options',
+                        tooltip: l10n.More_Options,
                         onPressed: () {
                           Modals.showPlayerOptionsModal(
                             context,

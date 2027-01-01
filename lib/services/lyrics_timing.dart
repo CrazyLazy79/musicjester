@@ -12,7 +12,9 @@ const int lyricsOffsetStepMs = 500;
 
 /// Rounds [value] to the nearest step and keeps it in the allowed range.
 int normalizeLyricsOffsetMs(num value) {
-  final rounded = (value / lyricsOffsetStepMs).round() * lyricsOffsetStepMs;
+  if (!value.isFinite) return 0;
+  final clamped = value.clamp(minLyricsOffsetMs, maxLyricsOffsetMs);
+  final rounded = (clamped / lyricsOffsetStepMs).round() * lyricsOffsetStepMs;
   return rounded.clamp(minLyricsOffsetMs, maxLyricsOffsetMs).toInt();
 }
 
@@ -34,7 +36,9 @@ Map<String, int> normalizeLyricsOffsets(Object? raw) {
   for (final entry in raw.entries) {
     final key = entry.key;
     final value = entry.value;
-    if (key is! String || key.isEmpty || value is! num) continue;
+    if (key is! String || key.isEmpty || value is! num || !value.isFinite) {
+      continue;
+    }
     final offset = normalizeLyricsOffsetMs(value);
     if (offset != 0) offsets[key] = offset;
   }

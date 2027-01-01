@@ -15,14 +15,18 @@ bash tool/patch_plugins.sh
 # instead, because CMake cannot extract the archive through the plugin
 # symlink folder.
 source "$(dirname "$0")/find_pub_cache.sh"
-AUDIOTAGS_DIR=""
-for dir in "$PUB"/hosted/pub.dev/audiotags-*; do
-  if [ -d "$dir/windows" ]; then
-    AUDIOTAGS_DIR="$dir/windows"
-  fi
-done
-if [ -z "$AUDIOTAGS_DIR" ]; then
-  echo "audiotags plugin not found in $PUB/hosted/pub.dev" >&2
+AUDIOTAGS_VERSION="$(awk '
+  $0 ~ /^  audiotags:$/ { found=1; next }
+  found && /^  [^ ]/ { exit }
+  found && $1 == "version:" { gsub(/"/, "", $2); print $2; exit }
+' pubspec.lock)"
+if [ -z "$AUDIOTAGS_VERSION" ]; then
+  echo "Could not read the audiotags version from pubspec.lock" >&2
+  exit 1
+fi
+AUDIOTAGS_DIR="$PUB/hosted/pub.dev/audiotags-${AUDIOTAGS_VERSION}/windows"
+if [ ! -d "$AUDIOTAGS_DIR" ]; then
+  echo "audiotags ${AUDIOTAGS_VERSION} not found in $PUB/hosted/pub.dev" >&2
   exit 1
 fi
 VERSION="$(sed -n 's/^set(Version "\(.*\)")$/\1/p' "$AUDIOTAGS_DIR/CMakeLists.txt")"

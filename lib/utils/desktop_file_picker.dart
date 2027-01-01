@@ -6,12 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
 /// Opens a small file picker that fits on a 1280x720 desktop screen.
-Future<FilePickerResult?> showDesktopFilePicker(
+Future<String?> showDesktopFilePicker(
   BuildContext context, {
   required String initialDirectory,
   required List<String> allowedExtensions,
 }) {
-  return showDialog<FilePickerResult?>(
+  return showDialog<String?>(
     context: context,
     barrierDismissible: true,
     builder: (context) => _DesktopFilePickerDialog(
@@ -35,6 +35,9 @@ Future<String?> pickDirectory(
     );
   }
   try {
+    // getDirectoryPath resolves Android SAF tree URIs to filesystem paths.
+    // Local Music scanning and download writes need a filesystem path, but
+    // pickDirectory() returns content:// tree URIs on Android.
     return await FilePicker.getDirectoryPath(
       dialogTitle: 'Choose a folder',
       initialDirectory: initialDirectory,
@@ -341,19 +344,11 @@ class _DesktopFilePickerDialogState extends State<_DesktopFilePickerDialog> {
 
     try {
       final file = File(selected);
-      final bytes = await file.readAsBytes();
+      // Check that the file can be opened without loading all its bytes.
+      final handle = await file.open();
+      await handle.close();
       if (!mounted) return;
-      Navigator.pop(
-        context,
-        FilePickerResult([
-          PlatformFile(
-            name: p.basename(file.path),
-            size: bytes.length,
-            path: file.path,
-            bytes: bytes,
-          ),
-        ]),
-      );
+      Navigator.pop(context, file.path);
     } catch (_) {
       if (!mounted) return;
       setState(() {

@@ -23,44 +23,44 @@ class SectionItem extends StatefulWidget {
 }
 
 class _SectionItemState extends State<SectionItem> {
-  final ScrollController horizontalScrollController = ScrollController();
-  PageController horizontalPageController = PageController();
   bool loadingMore = false;
 
-  @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
-  void dispose() {
-    horizontalPageController.dispose();
-    horizontalScrollController.dispose();
-    super.dispose();
-  }
-
-  void loadMoreItems() {
-    if (widget.section['continuation'] != null) {
+  Future<void> loadMoreItems() async {
+    if (loadingMore) return;
+    final continuation = widget.section['continuation'];
+    if (continuation == null) return;
+    setState(() {
+      loadingMore = true;
+    });
+    try {
+      final value = await GetIt.I<YTMusic>().getMoreItems(
+        continuation: continuation,
+      );
+      if (!mounted) return;
       setState(() {
-        loadingMore = true;
+        final items = value['items'];
+        if (items is List) {
+          final contents = widget.section['contents'];
+          if (contents is List) {
+            contents.addAll(items);
+          } else {
+            widget.section['contents'] = List.from(items);
+          }
+        }
+        widget.section['continuation'] = value['continuation'];
+        loadingMore = false;
       });
-      GetIt.I<YTMusic>()
-          .getMoreItems(continuation: widget.section['continuation'])
-          .then((value) {
-            setState(() {
-              widget.section['contents'].addAll(value['items']);
-              widget.section['continuation'] = value['continuation'];
-              loadingMore = false;
-            });
-          });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        loadingMore = false;
+      });
+      BottomMessage.showText(context, S.of(context).Could_Not_Load_More);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    horizontalPageController = PageController(
-      viewportFraction: 350 / MediaQuery.of(context).size.width,
-    );
     return widget.section['contents'].isEmpty
         ? const SizedBox()
         : Column(
@@ -82,7 +82,7 @@ class _SectionItemState extends State<SectionItem> {
               if (widget.section['continuation'] != null && !loadingMore)
                 AdaptiveButton(
                   onPressed: loadMoreItems,
-                  child: const Text("Load More"),
+                  child: Text(S.of(context).Load_More),
                 ),
             ],
           );

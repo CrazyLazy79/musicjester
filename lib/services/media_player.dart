@@ -56,4 +56,13 @@ class MediaPlayer extends _MediaPlayerBase
         _MediaPlayerQueuePlayback,
         _MediaPlayerRelatedPlayback {
   MediaPlayer();
+
+  @visibleForTesting
+  void debugStartFadeIn(double baseVolume) => _startFadeIn(baseVolume);
+
+  @visibleForTesting
+  bool get debugHasFadeInTimer => _fadeInTimer != null;
+
+  @visibleForTesting
+  double? get debugFadeInBaseVolume => _fadeInBaseVolume;
 }

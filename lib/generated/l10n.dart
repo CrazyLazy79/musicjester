@@ -2387,6 +2387,625 @@ class S {
       args: [country],
     );
   }
+
+  /// `General`
+  String get General {
+    return Intl.message('General', name: 'General', desc: '', args: []);
+  }
+
+  /// `Services`
+  String get Services {
+    return Intl.message('Services', name: 'Services', desc: '', args: []);
+  }
+
+  /// `Storage & Privacy`
+  String get Storage_Privacy {
+    return Intl.message(
+      'Storage & Privacy',
+      name: 'Storage_Privacy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Privacy`
+  String get Privacy {
+    return Intl.message('Privacy', name: 'Privacy', desc: '', args: []);
+  }
+
+  /// `Themes, layout, and visual style`
+  String get Themes_Layout_Visual_Style {
+    return Intl.message(
+      'Themes, layout, and visual style',
+      name: 'Themes_Layout_Visual_Style',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Audio effects & playback`
+  String get Audio_Effects_Playback {
+    return Intl.message(
+      'Audio effects & playback',
+      name: 'Audio_Effects_Playback',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Content region, language, audio quality`
+  String get Content_Region_Language_Quality {
+    return Intl.message(
+      'Content region, language, audio quality',
+      name: 'Content_Region_Language_Quality',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scrobble played tracks`
+  String get Scrobble_Played_Tracks {
+    return Intl.message(
+      'Scrobble played tracks',
+      name: 'Scrobble_Played_Tracks',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Backup and storage`
+  String get Backup_And_Storage {
+    return Intl.message(
+      'Backup and storage',
+      name: 'Backup_And_Storage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Backup, restore, and migrate`
+  String get Backup_Restore_Migrate {
+    return Intl.message(
+      'Backup, restore, and migrate',
+      name: 'Backup_Restore_Migrate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Playback & search history`
+  String get Playback_Search_History {
+    return Intl.message(
+      'Playback & search history',
+      name: 'Playback_Search_History',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App info, license & links`
+  String get App_Info_License_Links {
+    return Intl.message(
+      'App info, license & links',
+      name: 'App_Info_License_Links',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not load this song.`
+  String get Could_Not_Load_Song {
+    return Intl.message(
+      'Could not load this song.',
+      name: 'Could_Not_Load_Song',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not update this setting.`
+  String get Could_Not_Update_Setting {
+    return Intl.message(
+      'Could not update this setting.',
+      name: 'Could_Not_Update_Setting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not load more items.`
+  String get Could_Not_Load_More {
+    return Intl.message(
+      'Could not load more items.',
+      name: 'Could_Not_Load_More',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear folder`
+  String get Clear_Folder {
+    return Intl.message(
+      'Clear folder',
+      name: 'Clear_Folder',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =0{No songs found.} =1{1 song found.} other{{count} songs found.}}`
+  String Songs_Found(num count) {
+    return Intl.plural(
+      count,
+      zero: 'No songs found.',
+      one: '1 song found.',
+      other: '$count songs found.',
+      name: 'Songs_Found',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Could not scan this folder.`
+  String get Could_Not_Scan_Folder {
+    return Intl.message(
+      'Could not scan this folder.',
+      name: 'Could_Not_Scan_Folder',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Search songs`
+  String get Search_Songs {
+    return Intl.message(
+      'Search songs',
+      name: 'Search_Songs',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =0{0 matches} =1{1 match} other{{count} matches}}`
+  String Matches_Count(num count) {
+    return Intl.plural(
+      count,
+      zero: '0 matches',
+      one: '1 match',
+      other: '$count matches',
+      name: 'Matches_Count',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =0{0 songs} =1{1 song} other{{count} songs}}`
+  String Songs_Count(num count) {
+    return Intl.plural(
+      count,
+      zero: '0 songs',
+      one: '1 song',
+      other: '$count songs',
+      name: 'Songs_Count',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `No audio files found in this folder.`
+  String get No_Audio_Files_Found {
+    return Intl.message(
+      'No audio files found in this folder.',
+      name: 'No_Audio_Files_Found',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No songs match "{query}".`
+  String No_Songs_Match(Object query) {
+    return Intl.message(
+      'No songs match "$query".',
+      name: 'No_Songs_Match',
+      desc: '',
+      args: [query],
+    );
+  }
+
+  /// `Free music`
+  String get Free_Music {
+    return Intl.message('Free music', name: 'Free_Music', desc: '', args: []);
+  }
+
+  /// `Search songs, artists or genres`
+  String get Search_Online_Hint {
+    return Intl.message(
+      'Search songs, artists or genres',
+      name: 'Search_Online_Hint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Search`
+  String get Search {
+    return Intl.message('Search', name: 'Search', desc: '', args: []);
+  }
+
+  /// `Could not load {source}. Check your connection.`
+  String Could_Not_Load_Online(Object source) {
+    return Intl.message(
+      'Could not load $source. Check your connection.',
+      name: 'Could_Not_Load_Online',
+      desc: '',
+      args: [source],
+    );
+  }
+
+  /// `Could not play this track.`
+  String get Could_Not_Play_Track {
+    return Intl.message(
+      'Could not play this track.',
+      name: 'Could_Not_Play_Track',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Jamendo client ID`
+  String get Jamendo_Client_Id_Title {
+    return Intl.message(
+      'Jamendo client ID',
+      name: 'Jamendo_Client_Id_Title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create a free client ID at devportal.jamendo.com, then paste it here.`
+  String get Jamendo_Client_Id_Help {
+    return Intl.message(
+      'Create a free client ID at devportal.jamendo.com, then paste it here.',
+      name: 'Jamendo_Client_Id_Help',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Client ID`
+  String get Client_Id {
+    return Intl.message('Client ID', name: 'Client_Id', desc: '', args: []);
+  }
+
+  /// `Add client ID`
+  String get Add_Client_Id {
+    return Intl.message(
+      'Add client ID',
+      name: 'Add_Client_Id',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Jamendo needs a free client ID. Create one at devportal.jamendo.com, then add it here.`
+  String get Jamendo_Needs_Client_Id {
+    return Intl.message(
+      'Jamendo needs a free client ID. Create one at devportal.jamendo.com, then add it here.',
+      name: 'Jamendo_Needs_Client_Id',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No songs found for this search.`
+  String get No_Online_Songs_Found {
+    return Intl.message(
+      'No songs found for this search.',
+      name: 'No_Online_Songs_Found',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `30s preview`
+  String get Preview_30s {
+    return Intl.message('30s preview', name: 'Preview_30s', desc: '', args: []);
+  }
+
+  /// `Radio`
+  String get Radio {
+    return Intl.message('Radio', name: 'Radio', desc: '', args: []);
+  }
+
+  /// `Genre`
+  String get Genre {
+    return Intl.message('Genre', name: 'Genre', desc: '', args: []);
+  }
+
+  /// `Could not load radio stations. Check your connection.`
+  String get Could_Not_Load_Radio {
+    return Intl.message(
+      'Could not load radio stations. Check your connection.',
+      name: 'Could_Not_Load_Radio',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No stations found for these filters.`
+  String get No_Radio_Stations {
+    return Intl.message(
+      'No stations found for these filters.',
+      name: 'No_Radio_Stations',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Filter by {label}`
+  String Filter_By(Object label) {
+    return Intl.message(
+      'Filter by $label',
+      name: 'Filter_By',
+      desc: '',
+      args: [label],
+    );
+  }
+
+  /// `Choose {option}`
+  String Choose_Option(Object option) {
+    return Intl.message(
+      'Choose $option',
+      name: 'Choose_Option',
+      desc: '',
+      args: [option],
+    );
+  }
+
+  /// `Could not load {option} list.`
+  String Could_Not_Load_Option_List(Object option) {
+    return Intl.message(
+      'Could not load $option list.',
+      name: 'Could_Not_Load_Option_List',
+      desc: '',
+      args: [option],
+    );
+  }
+
+  /// `Any {option}`
+  String Any_Option(Object option) {
+    return Intl.message(
+      'Any $option',
+      name: 'Any_Option',
+      desc: '',
+      args: [option],
+    );
+  }
+
+  /// `Playback`
+  String get Playback {
+    return Intl.message('Playback', name: 'Playback', desc: '', args: []);
+  }
+
+  /// `Playback & download`
+  String get Playback_And_Download {
+    return Intl.message(
+      'Playback & download',
+      name: 'Playback_And_Download',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose Language`
+  String get Choose_Language {
+    return Intl.message(
+      'Choose Language',
+      name: 'Choose_Language',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose Streaming Quality`
+  String get Choose_Streaming_Quality {
+    return Intl.message(
+      'Choose Streaming Quality',
+      name: 'Choose_Streaming_Quality',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose Downloading Quality`
+  String get Choose_Download_Quality {
+    return Intl.message(
+      'Choose Downloading Quality',
+      name: 'Choose_Download_Quality',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Library`
+  String get Library {
+    return Intl.message('Library', name: 'Library', desc: '', args: []);
+  }
+
+  /// `No Lyrics`
+  String get No_Lyrics {
+    return Intl.message('No Lyrics', name: 'No_Lyrics', desc: '', args: []);
+  }
+
+  /// `You are offline. No saved lyrics for this song.`
+  String get No_Saved_Lyrics_Offline {
+    return Intl.message(
+      'You are offline. No saved lyrics for this song.',
+      name: 'No_Saved_Lyrics_Offline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nothing to show here.`
+  String get Nothing_To_Show_Here {
+    return Intl.message(
+      'Nothing to show here.',
+      name: 'Nothing_To_Show_Here',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not load this page. Check your connection and try again.`
+  String get Could_Not_Load_Page {
+    return Intl.message(
+      'Could not load this page. Check your connection and try again.',
+      name: 'Could_Not_Load_Page',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not load this genre. Check your connection and try again.`
+  String get Could_Not_Load_Genre {
+    return Intl.message(
+      'Could not load this genre. Check your connection and try again.',
+      name: 'Could_Not_Load_Genre',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pause download`
+  String get Pause_Download {
+    return Intl.message(
+      'Pause download',
+      name: 'Pause_Download',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Load More`
+  String get Load_More {
+    return Intl.message('Load More', name: 'Load_More', desc: '', args: []);
+  }
+
+  /// `Close player`
+  String get Close_Player {
+    return Intl.message(
+      'Close player',
+      name: 'Close_Player',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show queue`
+  String get Show_Queue {
+    return Intl.message('Show queue', name: 'Show_Queue', desc: '', args: []);
+  }
+
+  /// `Show lyrics`
+  String get Show_Lyrics {
+    return Intl.message('Show lyrics', name: 'Show_Lyrics', desc: '', args: []);
+  }
+
+  /// `Hide lyrics`
+  String get Hide_Lyrics {
+    return Intl.message('Hide lyrics', name: 'Hide_Lyrics', desc: '', args: []);
+  }
+
+  /// `Previous song`
+  String get Previous_Song {
+    return Intl.message(
+      'Previous song',
+      name: 'Previous_Song',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Next song`
+  String get Next_Song {
+    return Intl.message('Next song', name: 'Next_Song', desc: '', args: []);
+  }
+
+  /// `Change repeat mode`
+  String get Change_Repeat_Mode {
+    return Intl.message(
+      'Change repeat mode',
+      name: 'Change_Repeat_Mode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download song`
+  String get Download_Song {
+    return Intl.message(
+      'Download song',
+      name: 'Download_Song',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Play in VLC`
+  String get Play_In_VLC {
+    return Intl.message('Play in VLC', name: 'Play_In_VLC', desc: '', args: []);
+  }
+
+  /// `Opening in VLC...`
+  String get Opening_In_VLC {
+    return Intl.message(
+      'Opening in VLC...',
+      name: 'Opening_In_VLC',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not open VLC.`
+  String get Could_Not_Open_VLC {
+    return Intl.message(
+      'Could not open VLC.',
+      name: 'Could_Not_Open_VLC',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose Genre`
+  String get Choose_Genre {
+    return Intl.message(
+      'Choose Genre',
+      name: 'Choose_Genre',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Any country`
+  String get Any_Country {
+    return Intl.message('Any country', name: 'Any_Country', desc: '', args: []);
+  }
+
+  /// `Any genre`
+  String get Any_Genre {
+    return Intl.message('Any genre', name: 'Any_Genre', desc: '', args: []);
+  }
+
+  /// `Any language`
+  String get Any_Language {
+    return Intl.message(
+      'Any language',
+      name: 'Any_Language',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

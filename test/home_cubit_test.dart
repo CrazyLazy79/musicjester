@@ -1,7 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
+import 'package:gyawun/generated/l10n.dart';
 import 'package:gyawun/screens/home/cubit/home_cubit.dart';
+import 'package:gyawun/screens/home/home_page.dart';
+import 'package:gyawun/services/settings_manager.dart';
 import 'package:yt_music/yt_music.dart';
 
 class _FakeYTMusic extends YTMusic {
@@ -80,16 +86,28 @@ class _ControlledYTMusic extends YTMusic {
   }
 }
 
+class _FakeSettingsManager extends ChangeNotifier implements SettingsManager {
+  @override
+  Map<String, String> get location => const {
+    'value': 'US',
+    'name': 'United States',
+  };
+
+  @override
+  Map<String, String> get language => const {'value': 'en', 'name': 'English'};
+
+  @override
+  bool get countryMusicFirst => false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
-  test('shows a friendly error with no stack trace when Home fails', () async {
+  test('reports an error state when Home fails', () async {
     final cubit = HomeCubit(_FakeYTMusic());
     await cubit.fetch();
-    final state = cubit.state as HomeError;
-    expect(
-      state.message,
-      'Could not load this page. Check your connection and try again.',
-    );
-    expect(state.message, isNot(contains('Exception')));
+    expect(cubit.state, isA<HomeError>());
   });
 
   test('shows a friendly error when an offline feed has no sections', () async {
@@ -97,11 +115,41 @@ void main() {
       _FakeYTMusic(browseResult: {'chips': [], 'sections': []}),
     );
     await cubit.fetch();
-    final state = cubit.state as HomeError;
-    expect(
-      state.message,
-      'Could not load this page. Check your connection and try again.',
+    expect(cubit.state, isA<HomeError>());
+  });
+
+  testWidgets('shows the localized Home error on a Spanish screen', (
+    tester,
+  ) async {
+    await GetIt.I.reset();
+    addTearDown(GetIt.I.reset);
+    GetIt.I.registerSingleton<YTMusic>(_FakeYTMusic());
+    GetIt.I.registerSingleton<SettingsManager>(_FakeSettingsManager());
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('es'),
+        supportedLocales: S.delegate.supportedLocales,
+        localizationsDelegates: const [
+          S.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        home: const HomePage(),
+      ),
     );
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      find.text(
+        'No se pudo cargar esta página. Comprueba tu conexión e inténtalo de nuevo.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Reintentar'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   test('keeps loaded sections when loading more fails', () async {

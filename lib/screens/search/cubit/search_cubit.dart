@@ -51,11 +51,13 @@ class SearchCubit extends Cubit<SearchState> {
   SearchTypeFilter get typeFilter => _typeFilter;
   SearchDurationFilter get durationFilter => _durationFilter;
 
+  /// Recent search entries, newest first.
+  List<Map<String, dynamic>> _recentSearchEntries() =>
+      _searchHistory.getList().reversed.toList();
+
   /// Recent search words, newest first.
   List<String> get recentSearches {
-    return _searchHistory
-        .getList()
-        .reversed
+    return _recentSearchEntries()
         .map((entry) => entry['query']?.toString() ?? '')
         .where((query) => query.trim().isNotEmpty)
         .take(8)
@@ -165,12 +167,12 @@ class SearchCubit extends Cubit<SearchState> {
 
   Future<List<Map<String, dynamic>>> getSuggestions(String query) async {
     if (query.trim().isEmpty) return [];
-    if (await NetworkStatus.isOffline()) return _searchHistory.getList();
+    if (await NetworkStatus.isOffline()) return _recentSearchEntries();
     try {
       final suggestions = await _ytmusic.getSearchSuggestions(query);
-      return suggestions.isNotEmpty ? suggestions : _searchHistory.getList();
+      return suggestions.isNotEmpty ? suggestions : _recentSearchEntries();
     } catch (_) {
-      return [];
+      return _recentSearchEntries();
     }
   }
 }

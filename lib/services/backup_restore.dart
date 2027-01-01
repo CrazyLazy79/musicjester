@@ -1,7 +1,10 @@
 import 'dart:io';
 
+import 'package:get_it/get_it.dart';
+
 import 'app_logger.dart';
 import 'backup_codec.dart';
+import 'file_storage.dart';
 import 'download_manager.dart';
 import 'favourites_manager.dart';
 import 'history_manager.dart';
@@ -26,10 +29,15 @@ class BackupRestoreService {
 
   Future<bool> applyBackup(Map<String, dynamic> data) async {
     try {
+      final storage = GetIt.I.isRegistered<FileStorage>()
+          ? GetIt.I<FileStorage>()
+          : null;
       final prepared = await prepareBackupForRestore(
         data,
         privateSettingsKeys: SettingsManager.privateBackupKeys,
         fileExists: (filePath) => File(filePath).exists(),
+        isAllowedDownloadPath: (filePath) =>
+            storage != null && storage.isPathInMusicFolder(filePath),
       );
       if (prepared == null) return false;
 

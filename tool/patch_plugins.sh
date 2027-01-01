@@ -74,17 +74,15 @@ def patch(path, pairs, add_kotlin_plugin=False):
 
 
 patch(
-    package_target("file_picker", "android/build.gradle"),
+    package_target("android_file_picker", "android/build.gradle.kts"),
     [
-        ("kotlin_version = '1.8.22'", "kotlin_version = '2.2.20'"),
-        ("com.android.tools.build:gradle:8.5.1", "com.android.tools.build:gradle:9.1.1"),
         (
-            "if (!isAgp9OrAbove) {\n    apply plugin: 'org.jetbrains.kotlin.android'\n}",
-            "apply plugin: 'org.jetbrains.kotlin.android'",
+            'classpath("com.android.tools.build:gradle:8.5.2")',
+            'classpath("com.android.tools.build:gradle:9.1.1")',
         ),
         (
-            "if (!isAgp9OrAbove) {\n        kotlinOptions {\n            jvmTarget = JavaVersion.VERSION_17.toString()\n        }\n    }",
-            "kotlinOptions {\n        jvmTarget = JavaVersion.VERSION_17.toString()\n    }",
+            'classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:1.8.22")',
+            'classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.20")',
         ),
     ],
 )

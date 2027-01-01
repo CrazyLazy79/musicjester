@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
 import 'dart:typed_data';
@@ -35,6 +36,8 @@ class DownloadManager {
       Queue<String>(); // Currently active downloads
   final Map<String, Object> _downloadTokens = {};
   final Map<String, Future<void>> _downloadRuns = {};
+  final Map<String, Completer<void>> _downloadCancelSignals = {};
+  final Map<String, AudioStreamClient> _activeStreamClients = {};
   final Set<String> _pausedDownloads = {};
   final Queue<Map> _downloadQueue = Queue<Map>(); // Queue for pending downloads
   int _downloadEpoch = 0;
@@ -128,7 +131,12 @@ class DownloadManager {
       final raw = _box.get(key);
       if (raw is! Map) continue;
       final Map song = Map.from(raw);
-      final id = song['videoId'] ?? key.toString();
+      final id = key.toString();
+      final rawVideoId = song['videoId'];
+      if (rawVideoId is! String || rawVideoId != id) {
+        song['videoId'] = id;
+        mapToUpdate[id] = song;
+      }
       String status = song['status'] ?? '';
 
       // 1) CHECK INTERRUPTED DOWNLOADS
@@ -136,7 +144,8 @@ class DownloadManager {
           status == 'DOWNLOADING' && !activeIds.contains(id);
       final isInvalidQueued = status == 'QUEUED' && !queuedIds.contains(id);
       if (isInvalidDownloading || isInvalidQueued) {
-        final hasPart = await File(_partFilePath(id.toString())).exists();
+        final partPath = _partFilePath(id.toString());
+        final hasPart = partPath != null && await File(partPath).exists();
         debugPrint("Cleaning up interrupted download: ${song['title']}");
         song['status'] = hasPart ? 'PAUSED' : 'DELETED';
         mapToUpdate[key.toString()] = song;
@@ -309,12 +318,82 @@ class DownloadManager {
 
   Future<void> _stopDownloadsForRestore() async {
     _downloadEpoch++;
+    for (final id in _downloadCancelSignals.keys.toList()) {
+      _cancelDownloadActivity(id);
+    }
     _downloadQueue.clear();
     _activeDownloads.clear();
     _downloadTokens.clear();
     _pausedDownloads.clear();
     for (final id in _activeDownloadProgress.keys.toList()) {
       _stopTrackingProgress(id);
+    }
+  }
+
+  bool _isAllowedDownloadPath(String path) {
+    if (!GetIt.I.isRegistered<FileStorage>()) return false;
+    final root = GetIt.I<FileStorage>().musicPath;
+    return FileStorage.isPathWithin(root, path);
+  }
+
+  /// Stops the current request for [id] and wakes a stalled stream.
+  void _cancelDownloadActivity(String id) {
+    final signal = _downloadCancelSignals.remove(id);
+    if (signal != null && !signal.isCompleted) signal.complete();
+    final client = _activeStreamClients.remove(id);
+    client?.close();
+  }
+
+  Stream<List<int>> _cancelableStream(
+    Stream<List<int>> source,
+    Future<void> cancelSignal, {
+    required void Function() onCancel,
+  }) async* {
+    final controller = StreamController<List<int>>();
+    StreamSubscription<List<int>>? subscription;
+    var finished = false;
+    var cleaned = false;
+
+    void cleanup() {
+      if (cleaned) return;
+      cleaned = true;
+      onCancel();
+    }
+
+    void finish([Object? error, StackTrace? stackTrace]) {
+      if (finished) return;
+      finished = true;
+      cleanup();
+      if (error != null) {
+        controller.addError(error, stackTrace ?? StackTrace.current);
+      }
+      if (!controller.isClosed) controller.close();
+    }
+
+    cancelSignal.then((_) {
+      if (finished) return;
+      subscription?.cancel();
+      finish(DownloadCanceledException());
+    });
+
+    subscription = source.listen(
+      (data) {
+        if (!finished) controller.add(data);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        finish(error, stackTrace);
+      },
+      onDone: finish,
+      cancelOnError: true,
+    );
+
+    try {
+      yield* controller.stream;
+    } finally {
+      finished = true;
+      cleanup();
+      await subscription.cancel();
+      if (!controller.isClosed) await controller.close();
     }
   }
 
@@ -333,7 +412,10 @@ class DownloadManager {
       final value = entry.value;
       if (value is Map) {
         final path = value['path'];
-        if (path is String && path.trim().isNotEmpty && !keep.contains(path)) {
+        if (path is String &&
+            path.trim().isNotEmpty &&
+            !keep.contains(path) &&
+            _isAllowedDownloadPath(path)) {
           try {
             final file = File(path);
             if (await file.exists()) await file.delete();
@@ -353,6 +435,8 @@ class DownloadManager {
   }
 
   Future<void> downloadSong(Map songToDownaload) async {
+    final rawId = songToDownaload['videoId'];
+    if (rawId is! String || rawId.trim().isEmpty) return;
     // Added "songs" playlist if needed
     final Map song = {
       ...songToDownaload,
@@ -365,32 +449,32 @@ class DownloadManager {
             },
           },
     };
-    final id = song['videoId'] as String;
-    // Check downloaded songs
-    final Map? downloadSong = _box.get(id);
-    if (downloadSong != null) {
-      final queueSong = _downloadQueue.firstWhereOrNull(
-        (item) => item['videoId'] == song['videoId'],
-      );
-      if (_activeDownloads.contains(song['videoId']) || queueSong != null) {
-        // Already downloading, just update metadata
-        await _updateSongMetadata(song['videoId'], {...song});
-        _downloadNext();
-        return;
-      } else {
-        final String? path = downloadSong['path'];
-        if (path != null) {
-          final file = File(path);
-          final exists = await file.exists();
-          if (exists) {
-            // Already downloaded, just update metadata
-            await _updateSongMetadata(song['videoId'], {
-              ...song,
-              'status': 'DOWNLOADED',
-            });
-            _downloadNext();
-            return;
-          }
+    final id = rawId;
+    final Map? existing = _box.get(id);
+    final queueSong = _downloadQueue.firstWhereOrNull(
+      (item) => item['videoId'] == id,
+    );
+    if (_activeDownloads.contains(id) ||
+        _downloadTokens.containsKey(id) ||
+        queueSong != null) {
+      // Already downloading or queued, just update metadata.
+      await _updateSongMetadata(id, {...song});
+      _downloadNext();
+      return;
+    }
+    if (existing != null && existing['status'] == 'DOWNLOADED') {
+      final rawPath = existing['path'];
+      final String? path = rawPath is String ? rawPath : null;
+      // A relinked file may live outside the app music folder. Only a record
+      // marked DOWNLOADED may reuse its path; a failed or paused record must
+      // not turn another existing file into a finished download.
+      if (path != null && path.trim().isNotEmpty) {
+        final file = File(path);
+        final exists = await file.exists();
+        if (exists) {
+          await _updateSongMetadata(id, {...song, 'status': 'DOWNLOADED'});
+          _downloadNext();
+          return;
         }
       }
     }
@@ -398,11 +482,16 @@ class DownloadManager {
     final token = await _downloadStart(song);
     if (token == null) return;
     final epoch = _downloadEpoch;
-    final run = _downloadSong(song, token, epoch);
+    final cancelCompleter = Completer<void>();
+    _downloadCancelSignals[id] = cancelCompleter;
+    final run = _downloadSong(song, token, epoch, cancelCompleter.future);
     _downloadRuns[id] = run;
     try {
       await run;
     } finally {
+      if (identical(_downloadCancelSignals[id], cancelCompleter)) {
+        _downloadCancelSignals.remove(id);
+      }
       if (_downloadEpoch == epoch) {
         if (identical(_downloadRuns[id], run)) _downloadRuns.remove(id);
         _downloadEnd(song, token);
@@ -427,6 +516,7 @@ class DownloadManager {
     _pausedDownloads.add(videoId);
     _downloadQueue.removeWhere((item) => item['videoId'] == videoId);
     if (isActive) {
+      _cancelDownloadActivity(videoId);
       _activeDownloads.remove(videoId);
       _downloadTokens.remove(videoId);
     }
@@ -459,23 +549,38 @@ class DownloadManager {
     return text.isEmpty ? 'Download failed.' : text;
   }
 
-  String _partFilePath(String videoId) =>
-      p.join(GetIt.I<FileStorage>().musicPath, '.partials', '$videoId.part');
+  String? _partFilePath(String videoId) {
+    if (!isSafeDownloadId(videoId) || !GetIt.I.isRegistered<FileStorage>()) {
+      return null;
+    }
+    return safePartialPath(GetIt.I<FileStorage>().musicPath, videoId);
+  }
 
   Future<File> _partFile(String videoId) async {
-    final file = File(_partFilePath(videoId));
+    final path = _partFilePath(videoId);
+    if (path == null) {
+      throw ArgumentError.value(videoId, 'videoId', 'Unsafe download id');
+    }
+    final file = File(path);
     await file.parent.create(recursive: true);
     return file;
   }
 
   Future<void> _deletePart(String videoId) async {
     try {
-      final file = File(_partFilePath(videoId));
+      final path = _partFilePath(videoId);
+      if (path == null) return;
+      final file = File(path);
       if (await file.exists()) await file.delete();
     } catch (_) {}
   }
 
-  Future<void> _downloadSong(Map song, Object token, int epoch) async {
+  Future<void> _downloadSong(
+    Map song,
+    Object token,
+    int epoch,
+    Future<void> cancelSignal,
+  ) async {
     final id = song['videoId'] as String;
     IOSink? partSink;
     bool isCurrent() => _downloadEpoch == epoch && _downloadTokens[id] == token;
@@ -534,13 +639,32 @@ class DownloadManager {
       final bytes = await DownloadTransfer.downloadWithRetry(
         totalBytes: total,
         initialBytes: existingBytes,
-        openStream: (start, end) => testSource != null
-            ? testSource.openStream(start, end)
-            : AudioStreamClient().getAudioStream(
-                audioSource!,
-                start: start,
-                end: end,
-              ),
+        openStream: (start, end) {
+          if (testSource != null) {
+            return _cancelableStream(
+              testSource.openStream(start, end),
+              cancelSignal,
+              onCancel: () {},
+            );
+          }
+          final client = AudioStreamClient();
+          _activeStreamClients[id] = client;
+          final source = client.getAudioStream(
+            audioSource!,
+            start: start,
+            end: end,
+          );
+          return _cancelableStream(
+            source,
+            cancelSignal,
+            onCancel: () {
+              client.close();
+              if (identical(_activeStreamClients[id], client)) {
+                _activeStreamClients.remove(id);
+              }
+            },
+          );
+        },
         ensureActive: () => _ensureActive(song, token),
         onChunk: (data) async {
           partSink?.add(data);
@@ -610,6 +734,11 @@ class DownloadManager {
       try {
         await partSink?.close();
       } catch (_) {}
+      // A restored or newer run may now own the stream client for this ID.
+      if (_downloadTokens[id] == token) {
+        final client = _activeStreamClients.remove(id);
+        client?.close();
+      }
       if (_downloadEpoch == epoch &&
           (_downloadTokens[id] == null || _downloadTokens[id] == token)) {
         _stopTrackingProgress(id);
@@ -650,13 +779,21 @@ class DownloadManager {
     final root = Directory(folderPath);
     if (!await root.exists()) return {};
     final Map<String, String> filesByName = {};
+    final seenNames = <String>{};
     try {
       await for (final entity in root.list(
         recursive: true,
         followLinks: false,
       )) {
         if (entity is! File) continue;
-        filesByName.putIfAbsent(p.basename(entity.path), () => entity.path);
+        final name = p.basename(entity.path);
+        if (!seenNames.add(name)) {
+          // Two files share this name. Keep neither, because picking one
+          // could link a song to the wrong file.
+          filesByName.remove(name);
+          continue;
+        }
+        filesByName[name] = entity.path;
       }
     } catch (e) {
       AppLogger.error(
@@ -677,15 +814,29 @@ class DownloadManager {
   Future<int> applyRelinkUpdates(
     Map<String, Map<String, dynamic>> updates,
   ) async {
+    var applied = 0;
     for (final entry in updates.entries) {
-      await _box.put(entry.key, entry.value);
+      final current = _box.get(entry.key);
+      if (current is! Map) continue;
+      // Only a record that is still waiting for its file may be linked.
+      if (!isRetryableStatus(current['status'])) continue;
+      final path = entry.value['path'];
+      if (path is! String || path.trim().isEmpty) continue;
+      // Merge into the current record so edits made while the folder picker
+      // or dialog was open are not overwritten by an old snapshot.
+      final merged = Map<String, dynamic>.from(current);
+      merged['videoId'] ??= entry.key;
+      merged['path'] = path;
+      merged['status'] = 'DOWNLOADED';
+      await _box.put(entry.key, merged);
+      applied++;
     }
-    return updates.length;
+    return applied;
   }
 
   String _expectedFileName(Map song) {
     final title = song['title']?.toString() ?? '';
-    return '${sanitizeSongFileName(title)}.m4a';
+    return FileStorage.musicFileName(title);
   }
 
   Future<void> _updateSongMetadata(String key, Map newMetadata) async {
@@ -711,16 +862,22 @@ class DownloadManager {
   }
 
   Future<Object?> _downloadStart(Map song) async {
+    final id = song['videoId'] as String;
+    // Check again without an await before claiming a slot or queue entry.
+    if (_activeDownloads.contains(id) ||
+        _downloadTokens.containsKey(id) ||
+        _downloadQueue.any((item) => item['videoId'] == id)) {
+      return null;
+    }
     if (_activeDownloads.length >= maxConcurrentDownloads) {
       _downloadQueue.add(song);
-      await _updateSongMetadata(song['videoId'], {
+      await _updateSongMetadata(id, {
         ...song,
         'status': 'QUEUED',
         'error': null,
       });
       return null;
     }
-    final id = song['videoId'] as String;
     _activeDownloads.add(id);
     final token = Object();
     _downloadTokens[id] = token;
@@ -749,44 +906,81 @@ class DownloadManager {
   }
 
   Future<void> _deleteSongInstance(Map song) async {
-    final id = song['videoId'];
+    final rawId = song['videoId'];
+    if (rawId == null) return;
+    final id = rawId.toString();
+    if (id.isEmpty) return;
+    song['videoId'] = id;
     _pausedDownloads.remove(id);
+    _cancelDownloadActivity(id);
     // Remove Song from Queue
     if (song['status'] == "QUEUED") {
-      _downloadQueue.removeWhere((item) => item['videoId'] == id);
+      _downloadQueue.removeWhere((item) => item['videoId']?.toString() == id);
     } else if (song['status'] == "DOWNLOADING" || song['status'] == "PAUSED") {
       _downloadEnd(song);
+    }
+    // Let a cancelled run close its sink before removing the .part file.
+    final priorRun = _downloadRuns[id];
+    if (priorRun != null) {
+      try {
+        await priorRun;
+      } catch (_) {
+        // The record is being deleted, so its error no longer matters.
+      }
     }
     await _deletePart(id);
     // Delete Song from box
     await _box.delete(id);
-    // Remove file if exists
-    if (song['path'] != null && await File(song['path']).exists()) {
-      await File(song['path']).delete();
+    // Remove the file only when it is inside the app music folder.
+    final rawPath = song['path'];
+    if (rawPath is String &&
+        rawPath.trim().isNotEmpty &&
+        _isAllowedDownloadPath(rawPath)) {
+      try {
+        final file = File(rawPath);
+        if (await file.exists()) await file.delete();
+      } catch (e) {
+        AppLogger.error(
+          'download',
+          'Could not remove download file $rawPath',
+          error: e,
+        );
+      }
     }
+    _downloadNext();
   }
 
   Future<String> deleteSong({
     required String key,
     String playlistId = songsPlaylistId,
   }) async {
-    Map? song = _box.get(key);
-    final Map playlists = song?['playlists'];
-    if (song != null && (playlists.keys.contains(playlistId))) {
-      song['playlists'].remove(playlistId);
-      if (song['playlists'].isEmpty) {
-        await _deleteSongInstance(song);
-      } else {
-        if (song['status'] == "QUEUED") {
-          for (var item in _downloadQueue) {
-            if (item['videoId'] == song['videoId']) {
-              item['playlists'] = playlists;
-              break;
-            }
+    final rawSong = _box.get(key);
+    if (rawSong is! Map) return 'Song not found.';
+    final song = Map<String, dynamic>.from(rawSong);
+    song['videoId'] ??= key;
+    final rawPlaylists = song['playlists'];
+    if (rawPlaylists is! Map) {
+      await _deleteSongInstance(song);
+      return 'Song deleted successfully.';
+    }
+    final playlists = Map<String, dynamic>.from(rawPlaylists);
+    if (!playlists.containsKey(playlistId)) {
+      return 'Song not found in this playlist.';
+    }
+    playlists.remove(playlistId);
+    song['playlists'] = playlists;
+    if (playlists.isEmpty) {
+      await _deleteSongInstance(song);
+    } else {
+      if (song['status'] == "QUEUED") {
+        for (var item in _downloadQueue) {
+          if (item['videoId'] == song['videoId']) {
+            item['playlists'] = playlists;
+            break;
           }
         }
-        await _box.put(key, song);
       }
+      await _box.put(key, song);
     }
     return 'Song deleted successfully.';
   }
@@ -797,7 +991,10 @@ class DownloadManager {
       final raw = _box.get(key);
       if (raw is! Map) continue;
       final song = Map<String, dynamic>.from(raw);
-      song['videoId'] ??= key;
+      final rawId = song['videoId'];
+      if (rawId == null || rawId.toString().isEmpty) {
+        song['videoId'] = key;
+      }
       await _deleteSongInstance(song);
     }
   }

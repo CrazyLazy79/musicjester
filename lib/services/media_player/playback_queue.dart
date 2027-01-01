@@ -2,39 +2,55 @@ part of '../media_player.dart';
 
 mixin _MediaPlayerQueuePlayback on _MediaPlayerBase {
   Future<void> playNext(Map<String, dynamic> mediaItem) async {
-    final session = _startSession();
-    // Case 1: A single video/song
-    if (mediaItem['videoId'] != null) {
-      final AudioSource audioSource;
-      try {
-        audioSource = await _getAudioSource(mediaItem);
-      } on OfflinePlaybackException {
-        _showPlaybackMessage(offlineSongMessage);
-        return;
-      }
+    final operation = _startQueueOperation();
+    try {
+      // Case 1: A single video/song
+      if (mediaItem['videoId'] != null) {
+        final AudioSource audioSource;
+        try {
+          audioSource = await _getAudioSource(mediaItem);
+        } on OfflinePlaybackException {
+          if (_isQueueOperationValid(operation)) {
+            _showPlaybackMessage(offlineSongMessage);
+          }
+          return;
+        }
 
-      // Determine insertion position
-      final currentIndex = _player.currentIndex ?? -1;
-      final sequenceLength = _player.sequence.length;
-      final insertIndex = (currentIndex + 1).clamp(0, sequenceLength);
+        // Determine insertion position
+        final currentIndex = _player.currentIndex ?? -1;
+        final sequenceLength = _player.sequence.length;
+        final insertIndex = (currentIndex + 1).clamp(0, sequenceLength);
 
-      if (!_isSessionValid(session)) return;
-      // If player already has something in the queue
-      if (sequenceLength > 0) {
-        await _player.insertAudioSource(insertIndex, audioSource);
+        if (!_isQueueOperationValid(operation)) return;
+        // If player already has something in the queue
+        if (sequenceLength > 0) {
+          await _player.insertAudioSource(insertIndex, audioSource);
+        } else {
+          // If queue is empty, just set audio source
+          await _player.setAudioSource(audioSource);
+        }
       } else {
-        // If queue is empty, just set audio source
-        await _player.setAudioSource(audioSource);
+        // Case 2: Playlist
+        List songs = await _getPlaylistSongs(
+          mediaItem: mediaItem,
+          session: operation,
+          isNext: true,
+        );
+        if (!_isQueueOperationValid(operation)) return;
+        await _addSongListToQueue(songs, isNext: true, session: operation);
       }
-    } else {
-      // Case 2: Playlist
-      List songs = await _getPlaylistSongs(
-        mediaItem: mediaItem,
-        session: _activeSession,
-        isNext: true,
+    } catch (e, s) {
+      if (!_isQueueOperationValid(operation)) return;
+      AppLogger.error(
+        'playback',
+        'Could not add a song to play next',
+        error: e,
+        stackTrace: s,
       );
-      if (!_isSessionValid(session)) return;
-      await _addSongListToQueue(songs, isNext: true);
+      final message = await NetworkStatus.isOffline()
+          ? offlineSongMessage
+          : 'Could not add this song to the queue. Check your connection.';
+      if (_isQueueOperationValid(operation)) _showPlaybackMessage(message);
     }
   }
 
@@ -118,26 +134,40 @@ mixin _MediaPlayerQueuePlayback on _MediaPlayerBase {
   }
 
   Future<void> addToQueue(Map<String, dynamic> mediaItem) async {
-    final session = _startSession();
-    // Case 1: A single video/song
-    if (mediaItem['videoId'] != null) {
-      final audioSource = await _getAudioSource(mediaItem);
-      if (!_isSessionValid(session)) return;
-      if (_player.sequence.isEmpty) {
-        // If queue is empty, just set audio source
-        await _player.setAudioSource(audioSource);
+    final operation = _startQueueOperation();
+    try {
+      // Case 1: A single video/song
+      if (mediaItem['videoId'] != null) {
+        final audioSource = await _getAudioSource(mediaItem);
+        if (!_isQueueOperationValid(operation)) return;
+        if (_player.sequence.isEmpty) {
+          // If queue is empty, just set audio source
+          await _player.setAudioSource(audioSource);
+        } else {
+          // If player already has something in the queue
+          await _player.addAudioSource(audioSource);
+        }
+        // Case 2: Playlist
       } else {
-        // If player already has something in the queue
-        await _player.addAudioSource(audioSource);
+        List songs = await _getPlaylistSongs(
+          mediaItem: mediaItem,
+          session: operation,
+        );
+        if (!_isQueueOperationValid(operation)) return;
+        await _addSongListToQueue(songs, isNext: false, session: operation);
       }
-      // Case 2: Playlist
-    } else {
-      List songs = await _getPlaylistSongs(
-        mediaItem: mediaItem,
-        session: _activeSession,
+    } catch (e, s) {
+      if (!_isQueueOperationValid(operation)) return;
+      AppLogger.error(
+        'playback',
+        'Could not add a song to the queue',
+        error: e,
+        stackTrace: s,
       );
-      if (!_isSessionValid(session)) return;
-      await _addSongListToQueue(songs, isNext: false);
+      final message = await NetworkStatus.isOffline()
+          ? offlineSongMessage
+          : 'Could not add this song to the queue. Check your connection.';
+      if (_isQueueOperationValid(operation)) _showPlaybackMessage(message);
     }
   }
 }

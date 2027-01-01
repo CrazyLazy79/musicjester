@@ -6,10 +6,11 @@ import 'package:gyawun/core/widgets/expressive_list_tile.dart';
 import 'package:gyawun/screens/settings/widgets/color_icon.dart';
 
 import '../../../generated/l10n.dart';
+import '../../../services/bottom_message.dart';
 import '../../../themes/text_styles.dart';
 import '../../../utils/bottom_modals.dart';
-import '../../../services/bottom_message.dart';
 
+import 'backup_restore_prompts.dart';
 import 'cubit/backup_storage_cubit.dart';
 
 class BackupStoragePage extends StatelessWidget {
@@ -20,7 +21,9 @@ class BackupStoragePage extends StatelessWidget {
     return BlocProvider(
       create: (_) => BackupStorageCubit(),
       child: BlocListener<BackupStorageCubit, BackupStorageState>(
-        listenWhen: (_, state) => state.lastResult != null,
+        listenWhen: (previous, state) =>
+            state.lastResult != null &&
+            !identical(previous.lastResult, state.lastResult),
         listener: (context, state) {
           final result = state.lastResult;
           if (result == null) return;
@@ -86,51 +89,71 @@ class _BackupStoragePage extends StatelessWidget {
                       ),
                     ),
                     SizedBox(height: 16),
-                    ExpressiveListGroup(
-                      title: S.of(context).Move_From_Gyawun,
-                      children: [
-                        ExpressiveListTile(
-                          title: Text(S.of(context).Migrate_From_Gyawun),
-                          subtitle: Text(
-                            S.of(context).Migrate_From_Gyawun_Desc,
+                    Opacity(
+                      opacity: state.isBusy ? 0.5 : 1,
+                      child: ExpressiveListGroup(
+                        title: S.of(context).Move_From_Gyawun,
+                        children: [
+                          ExpressiveListTile(
+                            title: Text(S.of(context).Migrate_From_Gyawun),
+                            subtitle: Text(
+                              S.of(context).Migrate_From_Gyawun_Desc,
+                            ),
+                            subtitleMaxLines: 2,
+                            leading: const SettingsColorIcon(
+                              icon: Icons.swap_horiz_rounded,
+                            ),
+                            onTap: state.isBusy
+                                ? null
+                                : () => _restoreBackup(context),
                           ),
-                          subtitleMaxLines: 2,
-                          leading: const SettingsColorIcon(
-                            icon: Icons.swap_horiz_rounded,
-                          ),
-                          onTap: () => cubit.restore(context),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
 
                     SizedBox(height: 24),
 
-                    ExpressiveListGroup(
-                      title: S.of(context).Backup_And_Restore,
-                      children: [
-                        ExpressiveListTile(
-                          title: Text(S.of(context).Backup),
-                          leading: const SettingsColorIcon(
-                            icon: Icons.backup_rounded,
-                          ),
-                          onTap: () async {
-                            final result = await showBackupSelector(context);
-                            if (result == null) return;
+                    Opacity(
+                      opacity: state.isBusy ? 0.5 : 1,
+                      child: ExpressiveListGroup(
+                        title: S.of(context).Backup_And_Restore,
+                        children: [
+                          ExpressiveListTile(
+                            title: Text(S.of(context).Backup),
+                            leading: const SettingsColorIcon(
+                              icon: Icons.backup_rounded,
+                            ),
+                            onTap: state.isBusy
+                                ? null
+                                : () async {
+                                    final result = await showBackupSelector(
+                                      context,
+                                    );
+                                    if (result == null) return;
+                                    if (!context.mounted) return;
 
-                            cubit.backup(action: result.$1, items: result.$2);
-                          },
-                        ),
-
-                        ExpressiveListTile(
-                          title: Text(S.of(context).Restore),
-                          subtitle: Text(S.of(context).Restore_Backup_Subtitle),
-                          subtitleMaxLines: 2,
-                          leading: const SettingsColorIcon(
-                            icon: Icons.restore_rounded,
+                                    await cubit.backup(
+                                      action: result.$1,
+                                      items: result.$2,
+                                    );
+                                  },
                           ),
-                          onTap: () => cubit.restore(context),
-                        ),
-                      ],
+
+                          ExpressiveListTile(
+                            title: Text(S.of(context).Restore),
+                            subtitle: Text(
+                              S.of(context).Restore_Backup_Subtitle,
+                            ),
+                            subtitleMaxLines: 2,
+                            leading: const SettingsColorIcon(
+                              icon: Icons.restore_rounded,
+                            ),
+                            onTap: state.isBusy
+                                ? null
+                                : () => _restoreBackup(context),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 );
@@ -143,90 +166,120 @@ class _BackupStoragePage extends StatelessWidget {
   }
 }
 
-Future<(String, List)?> showBackupSelector(BuildContext context) async {
-  return await showModalBottomSheet(
+Future<void> _restoreBackup(BuildContext context) async {
+  await context.read<BackupStorageCubit>().restoreBackup(
+    BackupRestorePromptsAdapter(context),
+  );
+}
+
+Future<(String, List)?> showBackupSelector(BuildContext context) {
+  return showModalBottomSheet<(String, List)?>(
     useRootNavigator: false,
     backgroundColor: Colors.transparent,
     useSafeArea: true,
     isScrollControlled: true,
     context: context,
-    builder: (context) {
-      final strings = S.of(context);
-      final items = ValueNotifier<List<Map<String, dynamic>>>([
-        {'name': 'Favourites', 'label': strings.Favourites, 'selected': false},
-        {'name': 'Playlists', 'label': strings.Playlists, 'selected': false},
-        {'name': 'Settings', 'label': strings.Settings, 'selected': false},
-        {
-          'name': 'Song History',
-          'label': strings.Song_History,
-          'selected': false,
-        },
-        {'name': 'Downloads', 'label': strings.Downloads, 'selected': false},
-      ]);
-
-      return BottomModalLayout(
-        title: Text(
-          S.of(context).Select_Backup,
-          style: mediumTextStyle(context),
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Divider(),
-              ValueListenableBuilder(
-                valueListenable: items,
-                builder: (_, backups, _) {
-                  return Column(
-                    children: backups.indexed.map((el) {
-                      final index = el.$1;
-                      final item = el.$2;
-
-                      return CheckboxListTile(
-                        title: Text(item['label']),
-                        value: item['selected'],
-                        onChanged: (val) {
-                          final newItems = List<Map<String, dynamic>>.from(
-                            items.value,
-                          );
-                          newItems[index]['selected'] = val;
-                          items.value = newItems;
-                        },
-                      );
-                    }).toList(),
-                  );
-                },
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _backupActionButton(
-                      context,
-                      label: S.of(context).Share,
-                      action: 'Share',
-                      items: items,
-                    ),
-                    const SizedBox(width: 20),
-                    _backupActionButton(
-                      context,
-                      label: S.of(context).Save,
-                      action: 'Save',
-                      items: items,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
+    builder: (_) => const _BackupSelectorSheet(),
   );
+}
+
+class _BackupSelectorSheet extends StatefulWidget {
+  const _BackupSelectorSheet();
+
+  @override
+  State<_BackupSelectorSheet> createState() => _BackupSelectorSheetState();
+}
+
+class _BackupSelectorSheetState extends State<_BackupSelectorSheet> {
+  late final ValueNotifier<List<Map<String, dynamic>>> items;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
+    final strings = S.of(context);
+    items = ValueNotifier<List<Map<String, dynamic>>>([
+      {'name': 'Favourites', 'label': strings.Favourites, 'selected': false},
+      {'name': 'Playlists', 'label': strings.Playlists, 'selected': false},
+      {'name': 'Settings', 'label': strings.Settings, 'selected': false},
+      {
+        'name': 'Song History',
+        'label': strings.Song_History,
+        'selected': false,
+      },
+      {'name': 'Downloads', 'label': strings.Downloads, 'selected': false},
+    ]);
+  }
+
+  bool _initialized = false;
+
+  @override
+  void dispose() {
+    if (_initialized) items.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BottomModalLayout(
+      title: Text(S.of(context).Select_Backup, style: mediumTextStyle(context)),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Divider(),
+            ValueListenableBuilder(
+              valueListenable: items,
+              builder: (_, backups, _) {
+                return Column(
+                  children: backups.indexed.map((el) {
+                    final index = el.$1;
+                    final item = el.$2;
+
+                    return CheckboxListTile(
+                      title: Text(item['label']),
+                      value: item['selected'],
+                      onChanged: (val) {
+                        final newItems = List<Map<String, dynamic>>.from(
+                          items.value.map(
+                            (entry) => Map<String, dynamic>.from(entry),
+                          ),
+                        );
+                        newItems[index]['selected'] = val;
+                        items.value = newItems;
+                      },
+                    );
+                  }).toList(),
+                );
+              },
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _backupActionButton(
+                    context,
+                    label: S.of(context).Share,
+                    action: 'Share',
+                    items: items,
+                  ),
+                  const SizedBox(width: 20),
+                  _backupActionButton(
+                    context,
+                    label: S.of(context).Save,
+                    action: 'Save',
+                    items: items,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 Widget _backupActionButton(

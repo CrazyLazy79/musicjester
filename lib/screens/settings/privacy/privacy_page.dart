@@ -53,7 +53,9 @@ class _PrivacyView extends StatelessWidget {
     return Scaffold(
       body: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) {
-          return [const ExpressiveAppBar(title: 'Privacy', hasLeading: true)];
+          return [
+            ExpressiveAppBar(title: S.of(context).Privacy, hasLeading: true),
+          ];
         },
         body: Center(
           child: Container(
@@ -66,7 +68,7 @@ class _PrivacyView extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   children: [
                     ExpressiveListGroup(
-                      title: 'Playback',
+                      title: S.of(context).Playback,
                       children: [
                         ExpressiveSwitchListTile(
                           title: Text(S.of(context).Enable_Playback_History),
@@ -100,7 +102,7 @@ class _PrivacyView extends StatelessWidget {
                     ),
                     const SizedBox(height: 24),
                     ExpressiveListGroup(
-                      title: 'Search',
+                      title: S.of(context).Search,
                       children: [
                         ExpressiveSwitchListTile(
                           title: Text(S.of(context).Enable_Search_History),

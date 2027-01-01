@@ -344,14 +344,20 @@ class _LibraryBody extends StatelessWidget {
   }
 
   Widget _playlistLeading(BuildContext context, String key, Map item) {
-    if (item['isPredefined'] == true) {
+    final rawThumbnails = item['thumbnails'];
+    final thumbnailUrls = rawThumbnails is List
+        ? rawThumbnails
+              .whereType<Map>()
+              .map((thumbnail) => thumbnail['url'])
+              .whereType<String>()
+              .where((url) => url.isNotEmpty)
+              .toList(growable: false)
+        : const <String>[];
+    if (item['isPredefined'] == true && thumbnailUrls.isNotEmpty) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(item['type'] == 'ARTIST' ? 30 : 8),
         child: CachedNetworkImage(
-          imageUrl: item['thumbnails'].first['url'].replaceAll(
-            'w540-h225',
-            'w60-h60',
-          ),
+          imageUrl: thumbnailUrls.first.replaceAll('w540-h225', 'w60-h60'),
           height: 40,
           width: 40,
         ),

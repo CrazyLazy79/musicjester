@@ -7,6 +7,14 @@ class _PendingQueueRetry {
   const _PendingQueueRetry({required this.songs, required this.index});
 }
 
+/// Checks that a queue change still belongs to the current playback session.
+/// Queue changes must not replace the playback session.
+class _QueueOperationToken {
+  const _QueueOperationToken(this.playbackGeneration);
+
+  final int playbackGeneration;
+}
+
 enum ButtonState { loading, paused, playing }
 
 enum LoopState { off, all, one }

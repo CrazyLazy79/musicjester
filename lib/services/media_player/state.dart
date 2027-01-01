@@ -21,6 +21,9 @@ abstract class _MediaPlayerBase extends ChangeNotifier {
   bool _shuffleModeEnabled = false;
 
   Object? _activeSession;
+  int _playbackGeneration = 0;
+  final Map<Object, List<Future<void> Function(int? insertAt)>>
+  _pendingContinuations = {};
   final ScrobbleTracker _scrobble = ScrobbleTracker();
 
   final PlaybackSessionStore _sessionStore = PlaybackSessionStore();
@@ -37,9 +40,11 @@ abstract class _MediaPlayerBase extends ChangeNotifier {
   double? _fadeOutBaseVolume;
   double? _fadeInBaseVolume;
   Timer? _fadeInTimer;
+  int _fadeInGeneration = 0;
   Timer? _statsTimer;
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   bool _disposed = false;
+  Future<void>? _playerDispose;
   late final Future<void> _initialized;
 
   final _loudnessEnhancer = AndroidLoudnessEnhancer();
@@ -128,11 +133,20 @@ abstract class _MediaPlayerBase extends ChangeNotifier {
   List<SavedPlayback> get savedPlaybacks => List.unmodifiable(_savedSessions);
 
   Object _startSession() {
+    _playbackGeneration++;
+    _pendingContinuations.clear();
     _clearPendingRetries();
     _activeQueueId.value = null;
     _cancelCrossfade();
     return _activeSession = Object();
   }
+
+  /// Starts a queue change without replacing the playback session.
+  _QueueOperationToken _startQueueOperation() =>
+      _QueueOperationToken(_playbackGeneration);
+
+  bool _isQueueOperationValid(_QueueOperationToken operation) =>
+      operation.playbackGeneration == _playbackGeneration;
 
   void _clearPendingRetries() {
     _pendingSongRetry = null;
@@ -146,7 +160,12 @@ abstract class _MediaPlayerBase extends ChangeNotifier {
     _pendingSongSession = session;
   }
 
-  bool _isSessionValid(Object? session) => _activeSession == session;
+  bool _isSessionValid(Object? session) {
+    if (session is _QueueOperationToken) {
+      return _isQueueOperationValid(session);
+    }
+    return _activeSession == session;
+  }
 
   Stream<
     ({
@@ -270,8 +289,28 @@ abstract class _MediaPlayerBase extends ChangeNotifier {
       unawaited(subscription.cancel());
     }
     _subscriptions.clear();
-    unawaited(_player.dispose());
+    _playerDispose = _disposeAudioPlayer();
+    unawaited(_playerDispose);
     super.dispose();
+  }
+
+  Future<void> _disposeAudioPlayer() async {
+    try {
+      await _player.dispose();
+    } catch (e, s) {
+      AppLogger.error(
+        'playback',
+        'Could not close the audio player',
+        error: e,
+        stackTrace: s,
+      );
+    }
+  }
+
+  /// Stops timers and waits for the audio player to close.
+  Future<void> close() async {
+    dispose();
+    await (_playerDispose ?? Future<void>.value());
   }
 
   // Implemented by the feature part files.
@@ -314,5 +353,9 @@ abstract class _MediaPlayerBase extends ChangeNotifier {
     int maxContinuations = 50,
     Object? session,
   });
-  Future<void> _addSongListToQueue(List songs, {bool isNext = false});
+  Future<void> _addSongListToQueue(
+    List songs, {
+    bool isNext = false,
+    Object? session,
+  });
 }

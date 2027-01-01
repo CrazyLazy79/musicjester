@@ -78,10 +78,15 @@ modules:
             url: https://code.videolan.org/videolan/libplacebo.git
             tag: v7.387.0
             commit: 275f7dea27924cdd34ab2e6c20e448b6bc4fab65
-  # Flutter 3.50.3 SDK as a module. There is no Flutter SDK extension on
+  # Flutter 3.50.4 SDK as a module. There is no Flutter SDK extension on
   # Flathub, so the SDK and its Linux engine files are pinned here.
-  - flutter-sdk-3.50.3.json
+  - flutter-sdk-3.50.4.json
+  # The app is x86_64 only. audiotags ships an x86-64 only prebuilt
+  # libaudiotags.so, so arm64 builds cannot work. flatpak/flathub.json also
+  # tells Flathub to build only x86_64.
   - name: music-jester
+    only-arches:
+      - x86_64
     buildsystem: simple
     build-options:
       arch:
@@ -103,7 +108,7 @@ modules:
       - sh -c 'D=$(echo "$PUB_CACHE"/hosted/pub.dev/audiotags-*/linux); cp audiotags-linux.tar.gz "$D"/ && tar -xzf audiotags-linux.tar.gz -C "$D"'
       - flutter build linux --release --no-pub
       - cp -a ${BUNDLE_PATH}/bundle/. /app/bin/
-      - sh -c 'V=$(grep "^version:" pubspec.yaml | cut -d" " -f2 | cut -d+ -f1); sed -i "s|<release version=\"[^\"]*\"|<release version=\"$V\"|" flatpak/app.musicjester.MusicJester.metainfo.xml'
+      - sh -c 'V=$(grep "^version:" pubspec.yaml | cut -d" " -f2 | cut -d+ -f1); D=$(date -u +%F); sed -i "s|<release version=\"[^\"]*\" date=\"[^\"]*\"|<release version=\"$V\" date=\"$D\"|" flatpak/app.musicjester.MusicJester.metainfo.xml'
       - install -Dm644 flatpak/app.musicjester.MusicJester.desktop /app/share/applications/${FLATPAK_ID}.desktop
       - install -Dm644 flatpak/app.musicjester.MusicJester.metainfo.xml /app/share/metainfo/${FLATPAK_ID}.metainfo.xml
       - install -Dm644 assets/images/icon_512.png /app/share/icons/hicolor/512x512/apps/${FLATPAK_ID}.png

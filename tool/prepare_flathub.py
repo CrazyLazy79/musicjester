@@ -9,8 +9,10 @@ It writes dist/flathub/ with:
 - app.musicjester.MusicJester.yml: the manifest, with the app source changed
   from a local folder to a pinned git tag of this repository
 - app.musicjester.MusicJester.metainfo.xml and the desktop file
-- flutter-sdk-<version>.json, pubspec-sources.json and shared-modules/
+- flutter-sdk-<version>.json, pubspec-sources.json, patches/ and shared-modules/
   (Flatpak needs these files next to the manifest in the Flathub repo)
+- flathub.json, which limits the app to x86_64 because the prebuilt audiotags
+  library is x86_64 only
 
 Then copy that folder into a branch of your flathub/flathub fork and open a
 pull request. Update the tag by running this script again for each release.
@@ -32,6 +34,28 @@ def git(*args):
     return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True).strip()
 
 
+def apply_git_source(manifest, tag, commit):
+    """Replaces the local folder source with a pinned git source.
+
+    Build commands keep their flatpak/ paths: the git source is the
+    repository root, and the metadata files stay in its flatpak/ folder.
+    """
+    source_pattern = re.compile(
+        r"      - type: dir\n        path: \.\.\n        skip:\n(?:          - [^\n]+\n)+",
+        re.M,
+    )
+    git_source = (
+        "      - type: git\n"
+        f"        url: {REPO_URL}\n"
+        f"        tag: {tag}\n"
+        f"        commit: {commit}\n"
+    )
+    manifest, count = source_pattern.subn(git_source, manifest, count=1)
+    if count != 1:
+        raise ValueError("Could not find the folder source in the Flatpak manifest")
+    return manifest
+
+
 def main():
     version = re.search(
         r"^version:\s*([^+\s]+)", (ROOT / "pubspec.yaml").read_text(), re.M
@@ -48,21 +72,10 @@ def main():
     out.mkdir(parents=True)
 
     manifest = (FLATPAK / f"{APP_ID}.yml").read_text()
-    source_pattern = re.compile(
-        r"      - type: dir\n        path: \.\.\n        skip:\n(?:          - [^\n]+\n)+",
-        re.M,
-    )
-    git_source = (
-        "      - type: git\n"
-        f"        url: {REPO_URL}\n"
-        f"        tag: {tag}\n"
-        f"        commit: {commit}\n"
-    )
-    manifest, count = source_pattern.subn(git_source, manifest, count=1)
-    if count != 1:
-        raise SystemExit("Could not find the folder source in the Flatpak manifest")
-    for name in (f"{APP_ID}.metainfo.xml", f"{APP_ID}.desktop"):
-        manifest = manifest.replace(f"flatpak/{name}", name)
+    try:
+        manifest = apply_git_source(manifest, tag, commit)
+    except ValueError as error:
+        raise SystemExit(str(error))
     (out / f"{APP_ID}.yml").write_text(manifest)
 
     for name in (f"{APP_ID}.metainfo.xml", f"{APP_ID}.desktop"):
@@ -70,7 +83,10 @@ def main():
     for pattern in ("flutter-sdk-*.json", "pubspec-sources.json"):
         for path in FLATPAK.glob(pattern):
             shutil.copy2(path, out / path.name)
+    shutil.copytree(FLATPAK / "patches", out / "patches")
     shutil.copytree(FLATPAK / "shared-modules", out / "shared-modules")
+    if (FLATPAK / "flathub.json").is_file():
+        shutil.copy2(FLATPAK / "flathub.json", out / "flathub.json")
 
     try:
         import yaml

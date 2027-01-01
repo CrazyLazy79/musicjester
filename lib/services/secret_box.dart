@@ -14,7 +14,9 @@ import 'os_key_store.dart';
 /// bytes (encrypt), and a second HMAC checks that nobody changed them.
 /// The key is kept in its own file, apart from the saved login.
 class SecretBox {
-  SecretBox(List<int> key) : _key = List<int>.unmodifiable(key) {
+  SecretBox(List<int> key, {bool persistent = true})
+    : _key = List<int>.unmodifiable(key),
+      _persistent = persistent {
     if (key.length < 32) {
       throw ArgumentError('The encryption key must be 32 bytes.');
     }
@@ -25,11 +27,19 @@ class SecretBox {
   static const int _macLength = 32;
 
   final List<int> _key;
+  final bool _persistent;
+
+  /// False when this box uses a temporary in-memory key that cannot be used
+  /// after the app closes.
+  bool get canPersist => _persistent;
 
   /// Makes a new SecretBox with a random key.
-  factory SecretBox.generate() {
+  factory SecretBox.generate({bool persistent = true}) {
     final random = Random.secure();
-    return SecretBox(List<int>.generate(32, (_) => random.nextInt(256)));
+    return SecretBox(
+      List<int>.generate(32, (_) => random.nextInt(256)),
+      persistent: persistent,
+    );
   }
 
   /// Loads the device key from the system keyring when possible, or from
@@ -47,9 +57,28 @@ class SecretBox {
     final dir = supportDirectory ?? await getApplicationSupportDirectory();
     final keyFile = File(p.join(dir.path, 'remote_key.bin'));
     final store = keyStore ?? SecretServiceKeyStore();
-    final stored = await store.read();
-    if (stored != null && stored.length >= 32) {
-      return SecretBox(stored.sublist(0, 32));
+    final read = await store.readResult();
+    if (read.status == TokenKeyStatus.found) {
+      final stored = read.key;
+      if (stored != null && stored.length >= 32) {
+        return SecretBox(stored.sublist(0, 32));
+      }
+      // A short or broken value is treated like a missing key. The next
+      // write replaces it.
+    }
+    if (read.status == TokenKeyStatus.unavailable) {
+      // The keyring may hold a key that is temporarily unreadable. Do not
+      // write or replace a key file, and do not treat its key as durable:
+      // the keyring key wins when it unlocks. Callers must defer secret
+      // migration and durable writes.
+      if (await keyFile.exists()) {
+        return _loadFromFile(
+          keyFile,
+          create: false,
+          persistent: false,
+        );
+      }
+      return SecretBox.generate(persistent: false);
     }
     if (await keyFile.exists()) {
       final box = await _loadFromFile(keyFile);
@@ -69,10 +98,23 @@ class SecretBox {
     return box;
   }
 
-  static Future<SecretBox> _loadFromFile(File keyFile) async {
+  static Future<SecretBox> _loadFromFile(
+    File keyFile, {
+    bool create = true,
+    bool persistent = true,
+  }) async {
     if (await keyFile.exists()) {
-      final bytes = await keyFile.readAsBytes();
-      if (bytes.length >= 32) return SecretBox(bytes.sublist(0, 32));
+      try {
+        final bytes = await keyFile.readAsBytes();
+        if (bytes.length >= 32) {
+          return SecretBox(bytes.sublist(0, 32), persistent: persistent);
+        }
+      } catch (_) {
+        // Treat an unreadable file like a missing key below.
+      }
+      if (!create) return SecretBox.generate(persistent: false);
+    } else if (!create) {
+      return SecretBox.generate(persistent: false);
     }
     final box = SecretBox.generate();
     await _writeKeyFile(keyFile, box._key);
@@ -81,13 +123,27 @@ class SecretBox {
 
   static Future<void> _writeKeyFile(File keyFile, List<int> key) async {
     await keyFile.parent.create(recursive: true);
-    await keyFile.writeAsBytes(key, flush: true);
+    final temp = File(
+      '${keyFile.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
+    );
     try {
-      if (!Platform.isWindows) {
-        await Process.run('chmod', ['600', keyFile.path]);
+      await temp.writeAsBytes(key, flush: true);
+      try {
+        if (!Platform.isWindows) {
+          await Process.run('chmod', ['600', temp.path]);
+        }
+      } catch (_) {
+        // Best effort. Some file systems do not support permissions.
       }
+      if (Platform.isWindows && await keyFile.exists()) {
+        await keyFile.delete();
+      }
+      await temp.rename(keyFile.path);
     } catch (_) {
-      // Best effort. Some file systems do not support permissions.
+      try {
+        if (await temp.exists()) await temp.delete();
+      } catch (_) {}
+      rethrow;
     }
   }
 

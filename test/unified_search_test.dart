@@ -369,6 +369,26 @@ void main() {
       expect(result.map((s) => s['videoId']), ['local:2']);
     });
 
+    test('keeps a local untagged track with the same title as a download', () {
+      final local = [
+        {
+          'videoId': 'local:1',
+          'title': 'Hello',
+          'filePath': '/music/hello_local.mp3',
+        },
+      ];
+      final downloads = [
+        {
+          'videoId': 'yt-1',
+          'title': 'Hello',
+          'artist': 'Adele',
+          'path': '/music/hello_download.m4a',
+        },
+      ];
+      final result = deduplicateLocalSongs(local, downloads);
+      expect(result.map((s) => s['videoId']), ['local:1']);
+    });
+
     test('matches by file path when the tags differ', () {
       final local = [
         {

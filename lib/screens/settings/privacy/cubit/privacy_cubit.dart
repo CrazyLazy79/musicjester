@@ -1,5 +1,6 @@
 import 'package:bloc/bloc.dart';
 import 'package:get_it/get_it.dart';
+import 'package:gyawun/services/app_logger.dart';
 import 'package:gyawun/services/settings_manager.dart';
 
 import '../../../../services/history_manager.dart';
@@ -15,6 +16,7 @@ class PrivacyCubit extends Cubit<PrivacyState> {
   }
 
   void _load() {
+    if (isClosed) return;
     emit(
       state.copyWith(
         playbackHistory: _settingsManager.playbackHistory,
@@ -24,26 +26,53 @@ class PrivacyCubit extends Cubit<PrivacyState> {
   }
 
   void togglePlaybackHistory(bool value) {
+    if (isClosed) return;
     _settingsManager.playbackHistory = value;
     emit(state.copyWith(playbackHistory: value));
   }
 
   void toggleSearchHistory(bool value) {
+    if (isClosed) return;
     _settingsManager.searchHistory = value;
     emit(state.copyWith(searchHistory: value));
   }
 
   Future<void> clearPlaybackHistory() async {
-    await _historyManager.songs.clear();
+    if (isClosed) return;
+    try {
+      await _historyManager.songs.clear();
+    } catch (e, s) {
+      AppLogger.error(
+        'privacy',
+        'Could not clear playback history',
+        error: e,
+        stackTrace: s,
+      );
+      return;
+    }
+    if (isClosed) return;
     emit(state.copyWith(lastAction: PrivacyAction.playbackDeleted));
   }
 
   Future<void> clearSearchHistory() async {
-    await _historyManager.searches.clear();
+    if (isClosed) return;
+    try {
+      await _historyManager.searches.clear();
+    } catch (e, s) {
+      AppLogger.error(
+        'privacy',
+        'Could not clear search history',
+        error: e,
+        stackTrace: s,
+      );
+      return;
+    }
+    if (isClosed) return;
     emit(state.copyWith(lastAction: PrivacyAction.searchDeleted));
   }
 
   void consumeAction() {
+    if (isClosed) return;
     emit(state.copyWith(lastAction: null));
   }
 }

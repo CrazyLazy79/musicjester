@@ -93,6 +93,28 @@ void main() {
       expect(calls, 1);
     });
 
+    test('times out and retries when a stream stalls', () async {
+      final stalled = StreamController<List<int>>();
+      var calls = 0;
+
+      final bytes = await DownloadTransfer.downloadWithRetry(
+        totalBytes: 2,
+        maxAttempts: 2,
+        retryDelay: Duration.zero,
+        inactivityTimeout: const Duration(milliseconds: 25),
+        ensureActive: () {},
+        openStream: (start, end) {
+          calls++;
+          if (calls == 1) return stalled.stream;
+          return Stream.value(<int>[1, 2]);
+        },
+      );
+
+      expect(calls, 2);
+      expect(bytes, [1, 2]);
+      await stalled.close();
+    });
+
     test('does not retry after a cancel', () async {
       var active = true;
       var calls = 0;
@@ -158,10 +180,7 @@ void main() {
         isRetryableDownloadError(Exception('Last.fm request failed (503)')),
         true,
       );
-      expect(
-        isRetryableDownloadError(Exception('HTTP failed: 404')),
-        false,
-      );
+      expect(isRetryableDownloadError(Exception('HTTP failed: 404')), false);
     });
 
     test('rejects a non-positive total size', () async {
@@ -266,6 +285,28 @@ void main() {
 
       expect(await file.exists(), true);
       expect(await file.readAsBytes(), data);
+    });
+
+    test('does not delete or overwrite an existing target file', () async {
+      final file = File('${tempDir.path}/existing.m4a');
+      await file.writeAsBytes([7, 7, 7]);
+
+      await expectLater(
+        DownloadTransfer.saveVerifiedFile(
+          file: file,
+          data: [1, 2, 3],
+          writeTags: (file) async {},
+        ),
+        throwsA(isA<FileSystemException>()),
+      );
+
+      expect(await file.readAsBytes(), [7, 7, 7]);
+      final leftovers = tempDir
+          .listSync()
+          .whereType<File>()
+          .where((item) => item.path.contains('.tmp'))
+          .toList();
+      expect(leftovers, isEmpty);
     });
   });
 

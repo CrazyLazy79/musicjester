@@ -88,13 +88,13 @@ class _PlaylistView extends StatelessWidget {
       onTap: (ctx, song) {
         BottomMessage.showText(
           ctx,
-          song['error'] ?? 'Download failed. Tap the retry button.',
+          song['error'] ?? S.of(ctx).Download_Failed_Try_Again,
         );
       },
       onLongPress: (ctx, song) {
         BottomMessage.showText(
           ctx,
-          song['error'] ?? 'Download failed. Tap the retry button.',
+          song['error'] ?? S.of(ctx).Download_Failed_Try_Again,
         );
       },
       icon: FluentIcons.arrow_circle_down_24_regular,

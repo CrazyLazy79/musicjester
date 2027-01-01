@@ -144,8 +144,7 @@ void main() {
   Future<MediaPlayer> openPlayer() async {
     final player = MediaPlayer();
     addTearDown(() async {
-      player.dispose();
-      await player.player.dispose();
+      await player.close();
     });
     await player.initialized;
     return player;

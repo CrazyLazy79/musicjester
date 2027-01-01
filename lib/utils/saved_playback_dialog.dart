@@ -52,13 +52,12 @@ Future<void> showSavedPlaybackPicker(
                           icon: const Icon(Icons.delete_outline),
                           onPressed: () async {
                             await player.forgetSavedPlayback(saved);
+                            if (!dialogContext.mounted) return;
                             final remaining = startup
                                 ? player.pendingSavedPlaybacks
                                 : player.savedPlaybacks;
                             if (remaining.isEmpty) {
-                              if (dialogContext.mounted) {
-                                Navigator.pop(dialogContext);
-                              }
+                              Navigator.pop(dialogContext);
                               return;
                             }
                             setState(() {});

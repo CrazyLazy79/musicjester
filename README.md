@@ -95,7 +95,7 @@ Direct downloads for the latest release ([v2.0.18-jester11](https://github.com/C
 
 ## 🛠️ Building from Source
 
-Music Jester uses Flutter 3.50.3. The Android build uses AGP 9.1.1, Gradle 9.3.1, Kotlin 2.2.20 and Android SDK platform 36. The Linux build needs the GTK 3 and mpv development packages.
+Music Jester uses Flutter 3.50.4. The Android build uses AGP 9.1.1, Gradle 9.3.1, Kotlin 2.2.20 and Android SDK platform 37. The Linux build needs the GTK 3 and mpv development packages.
 
 ```bash
 # Install dependencies

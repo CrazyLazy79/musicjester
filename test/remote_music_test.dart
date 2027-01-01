@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gyawun/services/playback_state.dart';
 import 'package:gyawun/services/remote_music_service.dart';
 import 'package:gyawun/services/secret_box.dart';
+import 'package:gyawun/services/settings_manager.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -116,6 +117,125 @@ void main() {
     final saved = box.get('TOKEN') as String;
     expect(saved.startsWith(SecretBox.versionPrefix), true);
     expect(saved.contains('old-plain-token'), false);
+  });
+
+  test('keeps an unreadable encrypted login during a keyring outage', () async {
+    final key = SecretBox(List<int>.filled(32, 5));
+    final service = await RemoteMusicService.create(
+      client: MockClient((request) async {
+        if (request.url.path == '/rest/ping.view') {
+          return http.Response('', 404);
+        }
+        return jsonResponse({
+          'User': {'Id': 'u1'},
+          'AccessToken': 'tok-keep-1',
+        });
+      }),
+      secretBox: key,
+    );
+    await service.connect(
+      serverUrl: 'https://jelly.test',
+      username: 'u',
+      password: 'p',
+    );
+    final box = Hive.box(RemoteMusicService.boxName);
+    final saved = box.get('TOKEN') as String;
+    expect(saved.startsWith(SecretBox.versionPrefix), true);
+
+    await Hive.close();
+    Hive.init('${tempDir.path}/hive');
+    final outage = await RemoteMusicService.create(
+      client: MockClient((_) async => http.Response('', 404)),
+      secretBox: SecretBox.generate(persistent: false),
+    );
+    expect(outage.isLoggedIn, false);
+    expect(Hive.box(RemoteMusicService.boxName).get('TOKEN'), saved);
+
+    await Hive.close();
+    Hive.init('${tempDir.path}/hive');
+    final restored = await RemoteMusicService.create(
+      client: MockClient((_) async => http.Response('', 404)),
+      secretBox: key,
+    );
+    expect(restored.isLoggedIn, true);
+    expect(restored.streamUrlForTrack('t'), contains('tok-keep-1'));
+  });
+
+  test(
+    'saves a new login token in readable form during a keyring outage',
+    () async {
+      final outage = await RemoteMusicService.create(
+        client: MockClient((request) async {
+          if (request.url.path == '/rest/ping.view') {
+            return http.Response('', 404);
+          }
+          return jsonResponse({
+            'User': {'Id': 'u1'},
+            'AccessToken': 'tok-outage-2',
+          });
+        }),
+        secretBox: SecretBox.generate(persistent: false),
+      );
+      await outage.connect(
+        serverUrl: 'https://jelly.test',
+        username: 'u',
+        password: 'p',
+      );
+      final box = Hive.box(RemoteMusicService.boxName);
+      final saved = box.get('TOKEN') as String;
+      expect(saved, 'tok-outage-2');
+      expect(saved.startsWith(SecretBox.versionPrefix), false);
+
+      await Hive.close();
+      Hive.init('${tempDir.path}/hive');
+      final key = SecretBox(List<int>.filled(32, 8));
+      final restored = await RemoteMusicService.create(
+        client: MockClient((_) async => http.Response('', 404)),
+        secretBox: key,
+      );
+      expect(restored.isLoggedIn, true);
+      expect(restored.streamUrlForTrack('t'), contains('tok-outage-2'));
+      final reopenedBox = Hive.box(RemoteMusicService.boxName);
+      for (var i = 0; i < 20; i++) {
+        final now = reopenedBox.get('TOKEN') as String?;
+        if (now != null && now.startsWith(SecretBox.versionPrefix)) break;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      final migrated = reopenedBox.get('TOKEN') as String;
+      expect(migrated.startsWith(SecretBox.versionPrefix), true);
+      expect(key.decrypt(migrated), 'tok-outage-2');
+    },
+  );
+
+  test('settings and remote music encrypt with the same secret box', () async {
+    final key = SecretBox(List<int>.filled(32, 9));
+    final settings = await SettingsManager.create(secretBox: key);
+    final service = await RemoteMusicService.create(
+      client: MockClient((request) async {
+        if (request.url.path == '/rest/ping.view') {
+          return http.Response('', 404);
+        }
+        return jsonResponse({
+          'User': {'Id': 'u1'},
+          'AccessToken': 'tok-shared',
+        });
+      }),
+      secretBox: settings.secretBox,
+    );
+    await service.connect(
+      serverUrl: 'https://jelly.test',
+      username: 'u',
+      password: 'p',
+    );
+    settings.setLastFmApiKeys(apiKey: 'api-key', apiSecret: 'lastfm-secret');
+
+    final remoteSaved =
+        Hive.box(RemoteMusicService.boxName).get('TOKEN') as String;
+    final lastFmSaved =
+        Hive.box('SETTINGS').get('LASTFM_API_SECRET_ENC') as String;
+
+    expect(key.decrypt(remoteSaved), 'tok-shared');
+    expect(key.decrypt(lastFmSaved), 'lastfm-secret');
   });
 
   test('drops a saved login that cannot be decrypted', () async {

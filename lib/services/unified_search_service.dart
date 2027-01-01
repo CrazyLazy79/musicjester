@@ -7,6 +7,8 @@ import 'package:gyawun/services/network_status.dart';
 import 'package:gyawun/services/remote_music_service.dart';
 import 'package:yt_music/ytmusic.dart';
 
+import '../utils/song_identity.dart';
+
 /// Shown in a section when the device is offline and the source was skipped.
 const String offlineSkippedMessage = 'Skipped while offline.';
 
@@ -393,14 +395,6 @@ String _songArtist(Map song) {
   return '';
 }
 
-String _songAlbum(Map song) {
-  final direct = _normalizeText(song['albumName']);
-  if (direct.isNotEmpty) return direct;
-  final album = song['album'];
-  if (album is Map) return _normalizeText(album['name']);
-  return _normalizeText(album);
-}
-
 Set<String> _songPaths(Map song) {
   final paths = <String>{};
   for (final key in const ['filePath', 'path']) {
@@ -411,6 +405,11 @@ Set<String> _songPaths(Map song) {
 }
 
 bool _sameSong(Map local, Map download) {
+  final localId = songIdentity(local);
+  final downloadId = songIdentity(download);
+  if (localId != null && downloadId != null && localId == downloadId) {
+    return true;
+  }
   final localPaths = _songPaths(local);
   final downloadPaths = _songPaths(download);
   if (localPaths.isNotEmpty &&
@@ -423,21 +422,10 @@ bool _sameSong(Map local, Map download) {
   if (localTitle.isEmpty || localTitle != downloadTitle) return false;
   final localArtist = _songArtist(local);
   final downloadArtist = _songArtist(download);
-  if (localArtist.isNotEmpty &&
-      downloadArtist.isNotEmpty &&
-      localArtist != downloadArtist) {
-    return false;
-  }
-  if (localArtist.isEmpty && downloadArtist.isEmpty) {
-    final localAlbum = _songAlbum(local);
-    final downloadAlbum = _songAlbum(download);
-    if (localAlbum.isNotEmpty &&
-        downloadAlbum.isNotEmpty &&
-        localAlbum != downloadAlbum) {
-      return false;
-    }
-  }
-  return true;
+  // A title alone is not enough. A local file with no artist tag must stay
+  // visible even when a download has the same title.
+  if (localArtist.isEmpty || downloadArtist.isEmpty) return false;
+  return localArtist == downloadArtist;
 }
 
 /// Removes local file results that are the same song as a downloaded result.

@@ -12,7 +12,6 @@ import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 import 'youtube_clients.dart';
 
 final YoutubeExplode ytExplode = YoutubeExplode();
-String? audioStreamServerUrl;
 
 final Map<String, ({AudioOnlyStreamInfo stream, DateTime time})>
 _audioStreamCache = {};
@@ -23,6 +22,9 @@ const int prefetchPrefixBytes = 1024 * 1024;
 
 /// How many prefetched songs are kept in memory.
 const int maxPrefetchedSongs = 4;
+
+/// How many resolved stream addresses are kept in memory.
+const int maxCachedAudioStreams = 32;
 
 /// First bytes of upcoming songs, keyed by song and quality.
 final Map<String, List<int>> _prefetchedAudio = {};
@@ -71,6 +73,18 @@ Future<AudioOnlyStreamInfo> _loadAudioStream(
     throw Exception('No audio stream available for this video.');
   }
   _audioStreamCache[key] = (stream: audioStream, time: DateTime.now());
+  while (_audioStreamCache.length > maxCachedAudioStreams) {
+    String? oldestKey;
+    DateTime? oldestTime;
+    for (final entry in _audioStreamCache.entries) {
+      if (oldestTime == null || entry.value.time.isBefore(oldestTime)) {
+        oldestTime = entry.value.time;
+        oldestKey = entry.key;
+      }
+    }
+    if (oldestKey == null) break;
+    _audioStreamCache.remove(oldestKey);
+  }
   return audioStream;
 }
 
@@ -120,7 +134,9 @@ Future<void> _prefetchAudioUncached(
       _prefetchedAudio.remove(_prefetchedAudio.keys.first);
     }
   } catch (_) {
-    // Prefetch is optional. Normal playback will fetch the stream.
+    // Prefetch is optional. Drop the failed address so playback resolves a
+    // fresh one instead of retrying the same dead URL.
+    invalidateAudioStream(videoId, quality: quality);
   }
 }
 
@@ -146,10 +162,40 @@ List<int>? prefetchedAudioSlice(
   );
 }
 
+/// Forgets one resolved stream address and its prefetched bytes.
+///
+/// Returns true when an entry was removed. When [quality] is null, both high
+/// and low quality entries are removed.
+bool invalidateAudioStream(String videoId, {String? quality}) {
+  final qualities = quality == null
+      ? const ['high', 'low']
+      : [_qualityKey(quality)];
+  var removed = false;
+  for (final item in qualities) {
+    final key = _streamKey(videoId, item);
+    if (_audioStreamCache.remove(key) != null) removed = true;
+    if (_prefetchedAudio.remove(key) != null) removed = true;
+  }
+  return removed;
+}
+
 /// Forgets resolved stream addresses and prefetched bytes.
 void clearAudioStreamCaches() {
   _audioStreamCache.clear();
   _prefetchedAudio.clear();
+}
+
+Stream<List<int>> _invalidateOnError(
+  Stream<List<int>> stream,
+  String videoId,
+  String quality,
+) async* {
+  try {
+    yield* stream;
+  } catch (_) {
+    invalidateAudioStream(videoId, quality: quality);
+    rethrow;
+  }
 }
 
 Future<String> resolveAudioUrl(
@@ -188,6 +234,9 @@ Stream<List<int>> streamAudioBytes(
         remaining = 0;
       }
     }
+    if (remaining > 0) {
+      throw Exception('YouTube stream ended $remaining bytes early.');
+    }
   } finally {
     client.close();
   }
@@ -212,7 +261,11 @@ class YouTubeAudioSource extends StreamAudioSource {
         end = audioStream.size.totalBytes;
       }
 
-      final stream = streamAudioBytes(audioStream, start, end);
+      final stream = _invalidateOnError(
+        streamAudioBytes(audioStream, start, end),
+        videoId,
+        quality,
+      );
       return StreamAudioResponse(
         sourceLength: audioStream.size.totalBytes,
         contentLength: end - start,
@@ -221,8 +274,27 @@ class YouTubeAudioSource extends StreamAudioSource {
         contentType: audioStream.codec.mimeType,
       );
     } catch (e) {
+      invalidateAudioStream(videoId, quality: quality);
       throw Exception('Failed to load audio: $e');
     }
+  }
+}
+
+/// A running local audio server. Call [close] to stop it and free its port.
+class AudioStreamServer {
+  AudioStreamServer._(this._server, this.url, this.path);
+
+  final HttpServer _server;
+  final Uri url;
+  final String path;
+  bool _closed = false;
+
+  bool get isClosed => _closed;
+
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    await _server.close(force: true);
   }
 }
 
@@ -230,30 +302,30 @@ class YouTubeAudioSource extends StreamAudioSource {
 ///
 /// Clients must pass 'id' and 'quality' as URL query parameters.
 /// The server binds to a random available port.
-/// Returns the base URL for the streaming endpoint.
-Future<String> createAudioStreamServer() async {
+/// Returns the running server. Close it when it is no longer needed.
+Future<AudioStreamServer> createAudioStreamServer() async {
   // Bind to a random port (port 0) on the loopback interface.
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  final random = math.Random.secure();
+  final token = List.generate(
+    24,
+    (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ).join();
 
-  // Listen for requests and dispatch them to the handler
-  server.listen((HttpRequest request) {
-    // Pass only the request object to the handler
-    handleAudioRequest(request);
-  });
-
-  // Construct the base streaming URL
+  // The token in the path stops other local apps and web pages from using
+  // this server as a free YouTube audio proxy.
   final host = server.address.host;
   final port = server.port;
-  final url = 'http://$host:$port/audio';
-  audioStreamServerUrl = url;
+  final path = '/audio/$token';
+  final url = Uri.parse('http://$host:$port$path');
+
+  // Listen for requests and dispatch them to the handler.
+  server.listen((request) => handleAudioRequest(request, expectedPath: path));
 
   debugPrint(
-    'Generic streaming server started on $url. Use ?id=...&quality=... to stream.',
+    'Local audio server started on http://$host:$port/audio with a private token.',
   );
-
-  // You would typically return the server instance here too, if you needed
-  // to close it later (e.g., return {'server': server, 'url': url})
-  return url;
+  return AudioStreamServer._(server, url, path);
 }
 
 // ----------------------------------------------------------------------------
@@ -273,12 +345,16 @@ Stream<List<int>> _prefetchedThenRemote(
   }
 }
 
-Future<void> handleAudioRequest(HttpRequest request) async {
+Future<void> handleAudioRequest(
+  HttpRequest request, {
+  String expectedPath = '/audio',
+}) async {
   final response = request.response;
   final isHead = request.method == 'HEAD';
 
-  // 1. Check the path and extract parameters from URL query
-  if (request.uri.path != '/audio') {
+  // 1. Check the path and extract parameters from URL query.
+  // The server passes the path with its private token.
+  if (request.uri.path != expectedPath) {
     response.statusCode = HttpStatus.notFound;
     response.write('404 Not Found');
     await response.close();
@@ -373,12 +449,7 @@ Future<void> handleAudioRequest(HttpRequest request) async {
     final prefetched = prefetchedAudioSlice(videoId, quality, start, end);
     final Stream<List<int>> stream;
     if (prefetched != null && prefetched.isNotEmpty) {
-      stream = _prefetchedThenRemote(
-        prefetched,
-        audioStreamInfo,
-        start,
-        end,
-      );
+      stream = _prefetchedThenRemote(prefetched, audioStreamInfo, start, end);
     } else {
       stream = streamAudioBytes(audioStreamInfo, start, end + 1);
     }
@@ -405,6 +476,7 @@ Future<void> handleAudioRequest(HttpRequest request) async {
       '[$videoId] Served ${isPartial ? 'partial' : 'full'} stream: bytes $start-$end',
     );
   } catch (e) {
+    invalidateAudioStream(videoId, quality: quality);
     debugPrint('Error serving audio for ID $videoId: $e');
     try {
       response.statusCode = HttpStatus.internalServerError;

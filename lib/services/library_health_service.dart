@@ -4,6 +4,7 @@ import 'package:get_it/get_it.dart';
 import 'package:gyawun/services/download_manager.dart';
 import 'package:gyawun/services/library.dart';
 import 'package:gyawun/services/local_music_service.dart';
+import 'package:gyawun/utils/song_identity.dart';
 import 'package:gyawun/utils/song_source.dart';
 
 typedef LibraryFileExists = Future<bool> Function(String path);
@@ -406,10 +407,8 @@ class LibraryHealthService {
 
   /// Stable identity for one playlist song entry.
   static String songIdentityKey(Map<dynamic, dynamic> song) {
-    final videoId = song['videoId']?.toString() ?? '';
-    if (videoId.isNotEmpty) return 'id:$videoId';
-    final path = song['filePath']?.toString() ?? song['path']?.toString() ?? '';
-    if (path.isNotEmpty) return 'path:${_normalize(path)}';
+    final identity = songIdentity(song);
+    if (identity != null) return identity;
     return 'title:${_normalize(song['title'])}|${_normalize(_artistText(song))}';
   }
 

@@ -99,4 +99,82 @@ void main() {
     );
     expect(updates, isEmpty);
   });
+
+  test('fixes a record whose videoId differs from its key', () async {
+    await manager.setDownloads({
+      'key-id': {
+        'videoId': 'other-id',
+        'title': 'Song',
+        'status': 'FAILED',
+      },
+    });
+    await manager.reInit();
+
+    expect(manager.getDownload('key-id')!['videoId'], 'key-id');
+  });
+
+  test('does not link a file name that appears twice in the folder', () async {
+    final folder = Directory('${tempDir.path}/Duplicates');
+    await Directory('${folder.path}/A').create(recursive: true);
+    await Directory('${folder.path}/B').create(recursive: true);
+    await File('${folder.path}/A/Dup.m4a').writeAsBytes([1]);
+    await File('${folder.path}/B/Dup.m4a').writeAsBytes([2]);
+    await manager.setDownloads({
+      'dup': {'videoId': 'dup', 'title': 'Dup', 'status': 'DELETED'},
+    });
+    await manager.reInit();
+
+    final updates = await manager.findRelinkUpdates(folder.path);
+    expect(updates, isEmpty);
+  });
+
+  test('does not link two songs to the same file', () async {
+    final folder = Directory('${tempDir.path}/Shared');
+    await folder.create(recursive: true);
+    await File('${folder.path}/Same.m4a').writeAsBytes([1]);
+    await manager.setDownloads({
+      'one': {'videoId': 'one', 'title': 'Same', 'status': 'DELETED'},
+      'two': {'videoId': 'two', 'title': 'Same', 'status': 'DELETED'},
+    });
+    await manager.reInit();
+
+    final updates = await manager.findRelinkUpdates(folder.path);
+    expect(updates, isEmpty);
+  });
+
+  test('applyRelinkUpdates keeps changes made after the scan', () async {
+    final folder = Directory('${tempDir.path}/Stale');
+    await folder.create(recursive: true);
+    final file = File('${folder.path}/Song.m4a');
+    await file.writeAsBytes([1]);
+    await manager.setDownloads({
+      'song': {
+        'videoId': 'song',
+        'title': 'Song',
+        'status': 'DELETED',
+        'playlists': {
+          'P1': {'title': 'Old'},
+        },
+      },
+    });
+    await manager.reInit();
+
+    final updates = await manager.findRelinkUpdates(folder.path);
+    expect(updates.length, 1);
+    final stored = Map<String, dynamic>.from(
+      manager.getDownload('song') as Map,
+    );
+    stored['playlists'] = {
+      'P1': {'title': 'New'},
+      'P2': {'title': 'Added'},
+    };
+    await Hive.box('DOWNLOADS').put('song', stored);
+
+    final applied = await manager.applyRelinkUpdates(updates);
+    expect(applied, 1);
+    final after = manager.getDownload('song')!;
+    expect(after['status'], 'DOWNLOADED');
+    expect(after['path'], file.path);
+    expect((after['playlists'] as Map)['P2']['title'], 'Added');
+  });
 }

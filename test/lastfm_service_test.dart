@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gyawun/services/lastfm_service.dart';
 
@@ -100,6 +104,123 @@ void main() {
       );
       expect(
         LastFmService.shouldScrobble(positionSeconds: 240, durationSeconds: 0),
+        true,
+      );
+    });
+  });
+
+  group('Last.fm API response errors', () {
+    test(
+      'HTTP 200 JSON temporary errors keep their code and are retryable',
+      () {
+        for (final code in const [11, 16, 29]) {
+          expect(
+            () => LastFmService.decodeLastFmResponse(
+              200,
+              jsonEncode({'error': code, 'message': 'Try again later'}),
+            ),
+            throwsA(
+              isA<LastFmApiException>()
+                  .having((error) => error.code, 'code', code)
+                  .having(
+                    (error) => LastFmService.isRetryableError(error),
+                    'retryable',
+                    true,
+                  ),
+            ),
+          );
+        }
+      },
+    );
+
+    test('permanent HTTP 200 JSON errors are not retryable', () {
+      expect(
+        () => LastFmService.decodeLastFmResponse(
+          200,
+          jsonEncode({'error': 9, 'message': 'Invalid session key'}),
+        ),
+        throwsA(
+          isA<LastFmApiException>().having(
+            (error) => LastFmService.isRetryableError(error),
+            'retryable',
+            false,
+          ),
+        ),
+      );
+    });
+
+    test('network, TLS and IO errors are retryable', () {
+      expect(LastFmService.isRetryableError(HandshakeException('TLS failed')), true);
+      expect(LastFmService.isRetryableError(const SocketException('closed')), true);
+      expect(LastFmService.isRetryableError(TimeoutException('slow')), true);
+    });
+
+    test('keeps queued scrobbles on session errors, drops bad entries', () {
+      expect(
+        LastFmService.shouldRemovePendingOnError(
+          const LastFmApiException(code: 9, message: 'Invalid session key'),
+        ),
+        false,
+      );
+      for (final code in const [4, 10, 13, 26]) {
+        expect(
+          LastFmService.shouldRemovePendingOnError(
+            LastFmApiException(code: code, message: 'Session error'),
+          ),
+          false,
+          reason: 'error $code affects the whole session',
+        );
+      }
+      expect(
+        LastFmService.shouldRemovePendingOnError(
+          const LastFmApiException(code: 6, message: 'Invalid parameters'),
+        ),
+        true,
+      );
+      expect(
+        LastFmService.shouldRemovePendingOnError(
+          const LastFmApiException(code: 16, message: 'Temporary error'),
+        ),
+        false,
+      );
+      expect(
+        LastFmService.shouldRemovePendingOnError(const LastFmHttpException(500)),
+        false,
+      );
+      expect(
+        LastFmService.shouldRemovePendingOnError(const LastFmHttpException(400)),
+        false,
+      );
+      expect(
+        LastFmService.shouldRemovePendingOnError(
+          HandshakeException('TLS failed'),
+        ),
+        false,
+      );
+    });
+
+    test('error code 8 is retryable', () {
+      expect(
+        LastFmService.isRetryableError(
+          const LastFmApiException(code: 8, message: 'Operation failed'),
+        ),
+        true,
+      );
+    });
+
+    test('HTTP status errors classify temporary and permanent failures', () {
+      for (final code in const [408, 429, 500, 503]) {
+        final error = LastFmHttpException(code);
+        expect(LastFmService.isRetryableError(error), true);
+      }
+      for (final code in const [400, 403, 404]) {
+        final error = LastFmHttpException(code);
+        expect(LastFmService.isRetryableError(error), false);
+      }
+      expect(
+        LastFmService.isRetryableError(
+          Exception('Last.fm API error (16): Temporary error'),
+        ),
         true,
       );
     });

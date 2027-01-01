@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
@@ -23,7 +24,7 @@ class SystemCheckService {
   static Future<List<SystemCheckResult>> run() async {
     return [
       await _checkNetwork(),
-      await _checkStreamServer(),
+      await checkStreamServer(),
       await _checkStorage(),
       await _checkSettings(),
     ];
@@ -52,33 +53,43 @@ class SystemCheckService {
     }
   }
 
-  static Future<SystemCheckResult> _checkStreamServer() async {
-    final url = audioStreamServerUrl;
-    if (url == null) {
+  @visibleForTesting
+  static Future<SystemCheckResult> checkStreamServer({
+    Future<void> Function(Uri uri)? probe,
+  }) async {
+    final server = GetIt.I.isRegistered<AudioStreamServer>()
+        ? GetIt.I<AudioStreamServer>()
+        : null;
+    if (server == null || server.isClosed) {
       return const SystemCheckResult(
         'Stream server',
         false,
         'The local audio server did not start.',
       );
     }
+    final uri = server.url;
     try {
-      final uri = Uri.parse(url);
-      final socket = await Socket.connect(
-        uri.host,
-        uri.port,
-        timeout: const Duration(seconds: 3),
-      );
-      socket.destroy();
+      if (probe != null) {
+        await probe(uri);
+      } else {
+        final socket = await Socket.connect(
+          uri.host,
+          uri.port,
+          timeout: const Duration(seconds: 3),
+        );
+        socket.destroy();
+      }
       return SystemCheckResult(
         'Stream server',
         true,
         'Local audio server answers on port ${uri.port}.',
       );
     } catch (_) {
+      final address = '${uri.scheme}://${uri.host}:${uri.port}';
       return SystemCheckResult(
         'Stream server',
         false,
-        'Cannot reach the local audio server at $url.',
+        'Cannot reach the local audio server at $address.',
       );
     }
   }

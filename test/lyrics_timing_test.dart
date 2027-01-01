@@ -10,8 +10,9 @@ import 'package:gyawun/services/lyrics_timing.dart';
 class _FakeSource implements LyricProgressSource {
   _FakeSource(this.position);
 
-  final StreamController<void> _changes =
-      StreamController<void>.broadcast(sync: true);
+  final StreamController<void> _changes = StreamController<void>.broadcast(
+    sync: true,
+  );
 
   @override
   Duration position;
@@ -33,6 +34,11 @@ void main() {
       expect(normalizeLyricsOffsetMs(-260), -500);
       expect(normalizeLyricsOffsetMs(60000), maxLyricsOffsetMs);
       expect(normalizeLyricsOffsetMs(-60000), minLyricsOffsetMs);
+      expect(normalizeLyricsOffsetMs(double.nan), 0);
+      expect(normalizeLyricsOffsetMs(double.infinity), 0);
+      expect(normalizeLyricsOffsetMs(1e308), maxLyricsOffsetMs);
+      expect(normalizeLyricsOffsetMs(-1e308), minLyricsOffsetMs);
+      expect(normalizeLyricsOffsetMs(9223372036854775807), maxLyricsOffsetMs);
     });
 
     test('adjusts by half a second per step', () {
@@ -55,6 +61,8 @@ void main() {
         'song-b': -250,
         'zero': 0,
         'broken': 'fast',
+        'nan': double.nan,
+        'inf': double.infinity,
         '': 500,
         7: 500,
       });
@@ -65,7 +73,8 @@ void main() {
   });
 
   group('synced lyrics highlight', () {
-    const lrc = '[00:00.00]First line\n'
+    const lrc =
+        '[00:00.00]First line\n'
         '[00:05.00]Second line\n'
         '[00:10.00]Third line';
 
@@ -107,10 +116,7 @@ void main() {
 
     test('uses a bright active style that differs from other lines', () {
       expect(syncedLyricsPreset.activeTextStyle.color, const Color(0xFFFFFFFF));
-      expect(
-        syncedLyricsPreset.activeTextStyle.fontWeight,
-        FontWeight.w800,
-      );
+      expect(syncedLyricsPreset.activeTextStyle.fontWeight, FontWeight.w800);
       expect(
         syncedLyricsPreset.activeTextStyle.color,
         isNot(syncedLyricsPreset.textStyle.color),
@@ -125,9 +131,11 @@ void main() {
   group('SyncedLyricsView', () {
     testWidgets('tapping a lyric line seeks to its line time', (tester) async {
       final controller = LyricController();
-      controller.load('[00:00.00]First line\n'
-          '[00:05.00]Second line\n'
-          '[00:10.00]Third line');
+      controller.load(
+        '[00:00.00]First line\n'
+        '[00:05.00]Second line\n'
+        '[00:10.00]Third line',
+      );
       // A positive offset shows the lyrics earlier, so line 2 at 5 s is
       // reached by seeking to 4 s.
       controller.timeOffset = const Duration(seconds: 1);

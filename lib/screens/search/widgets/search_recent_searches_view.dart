@@ -42,6 +42,7 @@ class _RecentSearchesView extends StatelessWidget {
                   tooltip: S.of(context).Clear_Recent_Searches,
                   onPressed: () async {
                     await context.read<SearchCubit>().clearRecentSearches();
+                    if (!context.mounted) return;
                     onChanged();
                   },
                   icon: const Icon(Icons.delete_sweep_outlined, size: 20),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lyric/flutter_lyric.dart';
 import 'package:get_it/get_it.dart';
+import 'package:gyawun/generated/l10n.dart';
 import 'package:gyawun/services/lyrics.dart';
 import 'package:gyawun/services/lyrics_timing.dart';
 import 'package:gyawun/services/media_player.dart';
@@ -60,8 +61,9 @@ class _LyricsBoxState extends State<LyricsBox> {
   int _offsetMs = 0;
   int _requestId = 0;
 
-  SettingsManager? get _settings =>
-      GetIt.I.isRegistered<SettingsManager>() ? GetIt.I<SettingsManager>() : null;
+  SettingsManager? get _settings => GetIt.I.isRegistered<SettingsManager>()
+      ? GetIt.I<SettingsManager>()
+      : null;
 
   @override
   void initState() {
@@ -80,6 +82,7 @@ class _LyricsBoxState extends State<LyricsBox> {
     final player = GetIt.I<MediaPlayer>();
     player.progressBarState.removeListener(_progressListener);
     controller.clear();
+    _fetchLyricsFuture = null;
     _requestId++;
 
     if (player.progressBarState.value.total.inSeconds > 0) {
@@ -117,6 +120,8 @@ class _LyricsBoxState extends State<LyricsBox> {
     if (widget.currentSong != oldWidget.currentSong) {
       _offsetMs = _settings?.lyricsOffsetFor(widget.currentSong.id) ?? 0;
       controller.timeOffset = Duration(milliseconds: _offsetMs);
+      _lyricsLoaded = false;
+      _updateWakelock();
       _initFetchLyrics();
     }
   }
@@ -138,6 +143,7 @@ class _LyricsBoxState extends State<LyricsBox> {
       _fetchLyricsFuture = future;
       _lyricsLoaded = false;
     });
+    _updateWakelock();
     controller.clear();
     future
         .then((lyrics) {
@@ -196,6 +202,7 @@ class _LyricsBoxState extends State<LyricsBox> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = S.of(context);
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Center(
@@ -208,13 +215,13 @@ class _LyricsBoxState extends State<LyricsBox> {
                     builder: (context, snapshot) {
                       if (snapshot.hasData) {
                         if (snapshot.data == null) {
-                          return const Text('No Lyrics');
+                          return Text(l10n.No_Lyrics);
                         }
                         if (snapshot.data!['success'] == false) {
                           return Text(
                             snapshot.data!['offline'] == true
-                                ? 'You are offline. No saved lyrics for this song.'
-                                : 'No Lyrics',
+                                ? l10n.No_Saved_Lyrics_Offline
+                                : l10n.No_Lyrics,
                           );
                         }
                         final lyrics = snapshot.data!;
@@ -238,14 +245,14 @@ class _LyricsBoxState extends State<LyricsBox> {
                         return SingleChildScrollView(
                           child: Center(
                             child: Text(
-                              lyrics['plainLyrics'] ?? "No Lyrics",
+                              lyrics['plainLyrics'] ?? l10n.No_Lyrics,
                               textAlign: TextAlign.center,
                             ),
                           ),
                         );
                       }
                       if (snapshot.hasError) {
-                        return const Text('No Lyrics');
+                        return Text(l10n.No_Lyrics);
                       }
                       return const ExpressiveLoadingIndicator();
                     },

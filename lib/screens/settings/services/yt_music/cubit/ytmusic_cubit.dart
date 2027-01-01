@@ -31,7 +31,7 @@ class YTMusicCubit extends Cubit<YTMusicState> {
           downloadQuality: GetIt.I<SettingsManager>().downloadQuality,
           translateLyrics: GetIt.I<SettingsManager>().translateLyrics,
           personalisedContent: GetIt.I<SettingsManager>().personalisedContent,
-          visitorId: GetIt.I<SettingsManager>().visitorId!,
+          visitorId: GetIt.I<SettingsManager>().visitorId ?? '',
         ),
       ) {
     _settingsManager = GetIt.I<SettingsManager>();

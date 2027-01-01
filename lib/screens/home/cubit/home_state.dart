@@ -10,10 +10,7 @@ final class HomeLoading extends HomeState {
 }
 
 final class HomeError extends HomeState {
-  final String message;
-  const HomeError([
-    this.message = 'Could not load this page. Check your connection and try again.',
-  ]);
+  const HomeError();
 }
 
 final class HomeSuccess extends HomeState {

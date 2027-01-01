@@ -11,76 +11,168 @@ mixin _MediaPlayerQueue on _MediaPlayerBase {
     bool isNext = false,
     int maxContinuations = 50,
     Object? session,
-  }) => _fetchAndQueueSongsPage(
-    videoId: videoId,
-    playlistId: playlistId,
-    params: params,
-    radio: radio,
-    shuffle: shuffle,
-    isNext: isNext,
-    maxContinuations: maxContinuations,
-    session: session,
-  );
+  }) async {
+    final songs = await _fetchSongsPage(
+      videoId: videoId,
+      playlistId: playlistId,
+      params: params,
+      radio: radio,
+      shuffle: shuffle,
+    );
+    if (!_isSessionValid(session)) return [];
+    final contents = songs['contents'];
+    if (contents is! List) return [];
+    final continuation = songs['continuation'];
+    if (continuation is String &&
+        continuation.isNotEmpty &&
+        contents.isNotEmpty &&
+        maxContinuations > 0) {
+      // Start later pages only after the caller has put the first page in the
+      // queue, so the pages always keep their order.
+      final key = session ?? this;
+      _pendingContinuations
+          .putIfAbsent(key, () => [])
+          .add(
+            (int? insertAt) => _loadContinuationPages(
+              videoId: videoId,
+              playlistId: playlistId,
+              params: params,
+              radio: radio,
+              shuffle: shuffle,
+              isNext: isNext,
+              continuation: continuation,
+              insertAt: insertAt,
+              maxContinuations: maxContinuations,
+              session: session,
+            ),
+          );
+    }
+    return contents;
+  }
 
-  Future<List> _fetchAndQueueSongsPage({
+  Future<Map> _fetchSongsPage({
     String? videoId,
     String? playlistId,
     String continuation = '',
     String? params,
     bool radio = false,
     bool shuffle = false,
-    bool isNext = false,
-    int offset = 0,
-    int maxContinuations = 50, // playlist and albums with up to 24 * 51 songs
+  }) => GetIt.I<YTMusic>().getNextSongList(
+    videoId: videoId,
+    playlistId: playlistId,
+    continuation: continuation,
+    params: params,
+    radio: radio,
+    shuffle: shuffle,
+  );
+
+  /// Loads later playlist pages one at a time, in order, without blocking the
+  /// first page from playing.
+  Future<void> _loadContinuationPages({
+    String? videoId,
+    String? playlistId,
+    String? params,
+    required bool radio,
+    required bool shuffle,
+    required bool isNext,
+    required String continuation,
+    required int? insertAt,
+    required int maxContinuations,
     Object? session,
   }) async {
-    Map songs = await GetIt.I<YTMusic>().getNextSongList(
-      videoId: videoId,
-      playlistId: playlistId,
-      continuation: continuation,
-      params: params,
-      radio: radio,
-      shuffle: shuffle,
-    );
-    if (!_isSessionValid(session)) return [];
-    if (songs["continuation"] != null && maxContinuations > 0) {
-      final newOffset = offset + songs["contents"].length as int;
-      _fetchAndQueueSongsPage(
-        continuation: songs["continuation"],
-        isNext: isNext,
-        offset: newOffset,
-        maxContinuations: maxContinuations - 1,
-        session: session,
-      ).then((s) async {
-        if (!_isSessionValid(session)) return;
-        await _addSongListToQueuePage(s, isNext: isNext, offset: newOffset);
-      });
+    var nextContinuation = continuation;
+    var nextInsertAt = insertAt;
+    var remaining = maxContinuations;
+    while (remaining > 0 && _isSessionValid(session)) {
+      final Map page;
+      try {
+        page = await _fetchSongsPage(
+          videoId: videoId,
+          playlistId: playlistId,
+          continuation: nextContinuation,
+          params: params,
+          radio: radio,
+          shuffle: shuffle,
+        );
+      } catch (e, s) {
+        AppLogger.error(
+          'playback',
+          'Could not load the next playlist page',
+          error: e,
+          stackTrace: s,
+        );
+        return;
+      }
+      if (!_isSessionValid(session)) return;
+      final contents = page['contents'];
+      if (contents is! List || contents.isEmpty) return;
+      try {
+        final next = await _addSongListToQueuePage(
+          contents,
+          isNext: isNext,
+          insertAt: nextInsertAt,
+          session: session,
+        );
+        if (next != null) nextInsertAt = next;
+      } catch (e, s) {
+        AppLogger.error(
+          'playback',
+          'Could not add the next playlist page to the queue',
+          error: e,
+          stackTrace: s,
+        );
+        return;
+      }
+      if (!_isSessionValid(session)) return;
+      final next = page['continuation'];
+      if (next is! String || next.isEmpty) return;
+      nextContinuation = next;
+      remaining--;
     }
-    return songs["contents"];
   }
 
   @override
-  Future<void> _addSongListToQueue(List songs, {bool isNext = false}) =>
-      _addSongListToQueuePage(songs, isNext: isNext);
-
-  Future<void> _addSongListToQueuePage(
+  Future<void> _addSongListToQueue(
     List songs, {
     bool isNext = false,
-    int offset = 0,
+    Object? session,
   }) async {
-    if (songs.isEmpty) return;
+    await _addSongListToQueuePage(songs, isNext: isNext, session: session);
+  }
+
+  /// Adds one page of songs and returns the insert position for the next
+  /// page when [isNext] is true, so later pages stay after the earlier ones
+  /// even if the current song changes while they load.
+  Future<int?> _addSongListToQueuePage(
+    List songs, {
+    bool isNext = false,
+    int? insertAt,
+    Object? session,
+  }) async {
+    if (songs.isEmpty) return null;
+    if (session != null && !_isSessionValid(session)) return null;
 
     // Convert your song objects into AudioSources
     final newSources = await _getAudioSources(songs);
+    // The user may have started another queue while sources were loading.
+    if (session != null && !_isSessionValid(session)) return null;
 
+    int? nextInsertAt;
     // Current queue length
     final queueLength = _player.sequence.length;
     if (queueLength > 0) {
       if (isNext) {
-        // Insert immediately after the current index
-        final currentIndex = _player.currentIndex ?? -1;
-        int insertIndex = (currentIndex + offset + 1).clamp(0, queueLength);
+        // Insert after the current song on the first page, and after the
+        // earlier pages on the later pages.
+        final int insertIndex;
+        if (insertAt != null) {
+          insertIndex = insertAt.clamp(0, queueLength);
+        } else {
+          final currentIndex = _player.currentIndex ?? -1;
+          insertIndex = (currentIndex + 1).clamp(0, queueLength);
+        }
         await _player.insertAudioSources(insertIndex, newSources);
+        nextInsertAt = insertIndex + newSources.length;
       } else {
         // Append to the end
         await _player.addAudioSources(newSources);
@@ -88,7 +180,18 @@ mixin _MediaPlayerQueue on _MediaPlayerBase {
     } else {
       // If queue is empty, just set audio sources
       await _player.setAudioSources(newSources);
+      if (isNext) nextInsertAt = newSources.length;
     }
+    if (session != null && !_isSessionValid(session)) return nextInsertAt;
+    final pending = _pendingContinuations.remove(session ?? this);
+    if (pending != null) {
+      for (final start in pending) {
+        if (session == null || _isSessionValid(session)) {
+          unawaited(start(nextInsertAt));
+        }
+      }
+    }
+    return nextInsertAt;
   }
 
   @override
@@ -110,7 +213,7 @@ mixin _MediaPlayerQueue on _MediaPlayerBase {
           if (!_isSessionValid(session)) return;
           if (songs.isNotEmpty) songs.removeAt(0);
           await _player.clearAudioSources();
-          await _addSongListToQueue(songs);
+          await _addSongListToQueue(songs, session: session);
           await _player.play();
         } catch (e, s) {
           AppLogger.error(

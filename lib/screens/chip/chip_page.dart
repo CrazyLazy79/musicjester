@@ -5,6 +5,7 @@ import 'package:gyawun/core/widgets/internet_guard.dart';
 import 'package:gyawun/core/utils/service_locator.dart';
 import 'package:gyawun/screens/chip/cubit/chip_cubit.dart';
 import 'package:gyawun/core/widgets/section_item.dart';
+import 'package:gyawun/generated/l10n.dart';
 import 'package:loading_indicator_m3e/loading_indicator_m3e.dart';
 
 class ChipPage extends StatelessWidget {
@@ -22,7 +23,8 @@ class ChipPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) =>
-          ChipCubit(sl(), endpoint: endpoint, searchQuery: searchQuery)..fetch(),
+          ChipCubit(sl(), endpoint: endpoint, searchQuery: searchQuery)
+            ..fetch(),
       child: _ChipPage(title: title),
     );
   }
@@ -47,7 +49,13 @@ class _ChipPage extends StatelessWidget {
               switch (state) {
                 case ChipLoading():
                   return Center(child: LoadingIndicatorM3E());
-                case ChipError():
+                case ChipError(:final type):
+                  final message = switch (type) {
+                    ChipErrorType.nothingToShow =>
+                      S.of(context).Nothing_To_Show_Here,
+                    ChipErrorType.page => S.of(context).Could_Not_Load_Page,
+                    ChipErrorType.genre => S.of(context).Could_Not_Load_Genre,
+                  };
                   return Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
@@ -56,11 +64,11 @@ class _ChipPage extends StatelessWidget {
                         children: [
                           const Icon(Icons.error_outline, size: 48),
                           const SizedBox(height: 12),
-                          Text(state.message, textAlign: TextAlign.center),
+                          Text(message, textAlign: TextAlign.center),
                           const SizedBox(height: 16),
                           FilledButton(
                             onPressed: () => context.read<ChipCubit>().fetch(),
-                            child: const Text('Retry'),
+                            child: Text(S.of(context).Retry),
                           ),
                         ],
                       ),

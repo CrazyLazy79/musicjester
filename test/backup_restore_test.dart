@@ -356,8 +356,9 @@ void main() {
     'restore removes old files only when new downloads do not use them',
     () async {
       final env = await createEnv();
-      final oldFile = File('${tempDir.path}/old-download.m4a');
-      final keptFile = File('${tempDir.path}/kept-download.m4a');
+      final oldFile = File('${env.storage.musicPath}/old-download.m4a');
+      final keptFile = File('${env.storage.musicPath}/kept-download.m4a');
+      await Directory(env.storage.musicPath).create(recursive: true);
       await oldFile.writeAsBytes([1, 2, 3]);
       await keptFile.writeAsBytes([4, 5, 6]);
       await env.downloads.setDownloads({
@@ -392,6 +393,40 @@ void main() {
       expect(env.downloads.downloads.keys, ['new-download']);
     },
   );
+
+  test('restore refuses download paths outside the music folder', () async {
+    final env = await createEnv();
+    final outside = File('${tempDir.path}/private-document.txt');
+    await outside.writeAsString('do not delete me');
+    await env.downloads.setDownloads({
+      'old-outside': {
+        'videoId': 'old-outside',
+        'title': 'Old outside',
+        'status': 'DOWNLOADED',
+        'path': outside.path,
+      },
+    });
+
+    final restored = await env.storage.applyBackup({
+      'downloads': {
+        'new-outside': {
+          'videoId': 'new-outside',
+          'title': 'New outside',
+          'status': 'DOWNLOADED',
+          'path': outside.path,
+        },
+      },
+    });
+
+    expect(restored, isTrue);
+    expect(env.downloads.getDownload('new-outside')!['status'], 'DELETED');
+    expect(
+      env.downloads.getDownload('new-outside')!.containsKey('path'),
+      false,
+    );
+    expect(await outside.exists(), isTrue);
+    expect(await outside.readAsString(), 'do not delete me');
+  });
 
   test('does not include private keys in a backup', () async {
     final settings = await SettingsManager.create();

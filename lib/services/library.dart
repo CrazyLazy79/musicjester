@@ -1,7 +1,10 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:yt_music/ytmusic.dart';
+
+import '../utils/song_identity.dart';
 
 class LibraryService extends ChangeNotifier {
   final Box _box;
@@ -97,12 +100,25 @@ class LibraryService extends ChangeNotifier {
     return id;
   }
 
+  static bool _isYouTubeHost(String host) {
+    final lower = host.toLowerCase();
+    return lower == 'youtube.com' || lower.endsWith('.youtube.com');
+  }
+
   Future<String> importPlaylist(String playlistUrl) async {
     try {
       Uri uri = Uri.parse(playlistUrl);
       String? playlistId = uri.queryParameters['list'];
-      if (!uri.host.contains('youtube.com') || playlistId == null) {
+      final scheme = uri.scheme.toLowerCase();
+      if ((scheme != 'http' && scheme != 'https') ||
+          !_isYouTubeHost(uri.host) ||
+          playlistId == null ||
+          playlistId.trim().isEmpty) {
         return 'Invalid Url';
+      }
+      String id = playlistId;
+      if (_playlists[id] != null) {
+        return 'Playlist is already added';
       }
       String browseId = playlistId.startsWith("VL")
           ? playlistId
@@ -110,21 +126,14 @@ class LibraryService extends ChangeNotifier {
       Map<String, dynamic> playlist = await GetIt.I<YTMusic>().importPlaylist(
         browseId,
       );
-      String id = playlistId;
-      if (_playlists[id] != null) {
-        await _box.delete(id);
-        notifyListeners();
-        return 'Playlist is already added';
-      } else {
-        await _box.put(id, {
-          ...playlist,
-          'iconId': 'musicNoteList',
-          'isPredefined': true,
-          'createdAt': DateTime.now().millisecondsSinceEpoch,
-        });
-        notifyListeners();
-        return 'Added to Library';
-      }
+      await _box.put(id, {
+        ...playlist,
+        'iconId': 'musicNoteList',
+        'isPredefined': true,
+        'createdAt': DateTime.now().millisecondsSinceEpoch,
+      });
+      notifyListeners();
+      return 'Added to Library';
     } catch (e) {
       return "Error importing playlist";
     }
@@ -176,11 +185,19 @@ class LibraryService extends ChangeNotifier {
     }
   }
 
+  static bool _sameSong(Map song, Map item) {
+    final left = songIdentity(song);
+    final right = songIdentity(item);
+    if (left != null && right != null) return left == right;
+    if (left != null || right != null) return false;
+    return const DeepCollectionEquality().equals(song, item);
+  }
+
   Future<String> addToPlaylist({required Map item, required String key}) async {
     Map? playlist = await _box.get(key);
     if (playlist == null) return 'Playlist does not exist';
     List songs = playlist['songs'] ?? [];
-    if (songs.contains(item)) {
+    if (songs.any((song) => song is Map && _sameSong(song, item))) {
       return 'Already present in Playlist';
     }
     songs.add(item);
@@ -197,7 +214,11 @@ class LibraryService extends ChangeNotifier {
     Map? playlist = await _box.get(playlistId);
     if (playlist == null) return 'Playlist does not exist';
     List songs = playlist['songs'] ?? [];
-    if (songs.remove(item)) {
+    final index = songs.indexWhere(
+      (song) => song is Map && _sameSong(song, item),
+    );
+    if (index >= 0) {
+      songs.removeAt(index);
       playlist['songs'] = songs;
       await _box.put(playlistId, playlist);
       notifyListeners();

@@ -12,23 +12,55 @@ class DownloadingSongTile extends StatelessWidget {
   final Map song;
   @override
   Widget build(BuildContext context) {
-    List thumbnails = song['thumbnails'];
+    final rawThumbnails = song['thumbnails'];
+    final thumbnails = rawThumbnails is List
+        ? rawThumbnails.whereType<Map>().toList(growable: false)
+        : const <Map>[];
+    final wideThumbnails = thumbnails
+        .where((thumbnail) {
+          final width = thumbnail['width'];
+          return width is num && width >= 50;
+        })
+        .toList(growable: false);
+    final preferredThumbnails = wideThumbnails.isNotEmpty
+        ? wideThumbnails
+        : thumbnails;
+    final thumbnailUrl = preferredThumbnails.isEmpty
+        ? null
+        : preferredThumbnails.first['url'];
+    final imageUrl = thumbnailUrl is String && thumbnailUrl.isNotEmpty
+        ? thumbnailUrl
+        : null;
+    final aspectRatio = song['aspectRatio'];
     double height =
-        (song['aspectRatio'] != null ? 50 / song['aspectRatio'] : 50)
-            .toDouble();
-    final notifier =
-        GetIt.I<DownloadManager>().getProgressNotifier(song['videoId']);
+        aspectRatio is num && aspectRatio.isFinite && aspectRatio > 0
+        ? (50 / aspectRatio).toDouble()
+        : 50.0;
+    if (!height.isFinite || height <= 0) height = 50;
+    final notifier = GetIt.I<DownloadManager>().getProgressNotifier(
+      song['videoId'],
+    );
     return AdaptiveListTile(
       title: Text(song['title'] ?? "", maxLines: 1),
       leading: ClipRRect(
         borderRadius: BorderRadius.circular(3),
-        child: CachedNetworkImage(
-          imageUrl:
-              thumbnails.where((el) => el['width'] >= 50).toList().first['url'],
-          height: height,
-          width: 50,
-          fit: BoxFit.cover,
-        ),
+        child: imageUrl != null
+            ? CachedNetworkImage(
+                imageUrl: imageUrl,
+                height: height,
+                width: 50,
+                fit: BoxFit.cover,
+                errorWidget: (context, url, error) => SizedBox(
+                  height: height,
+                  width: 50,
+                  child: const Icon(Icons.music_note),
+                ),
+              )
+            : SizedBox(
+                height: height,
+                width: 50,
+                child: const Icon(Icons.music_note),
+              ),
       ),
       subtitle: (notifier != null)
           ? ValueListenableBuilder(
@@ -36,23 +68,21 @@ class DownloadingSongTile extends StatelessWidget {
               builder: (context, progress, child) => LinearProgressIndicator(
                 value: progress,
                 color: Theme.of(context).primaryColor,
-                backgroundColor: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.3),
+                backgroundColor: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.3),
               ),
             )
           : LinearProgressIndicator(
               value: 0.0,
               color: Theme.of(context).primaryColor,
-              backgroundColor: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.3),
+              backgroundColor: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.3),
             ),
       trailing: song['status'] == 'DOWNLOADING'
           ? IconButton(
-              tooltip: 'Pause download',
+              tooltip: S.of(context).Pause_Download,
               onPressed: () async {
                 await GetIt.I<DownloadManager>().pauseDownload(song['videoId']);
               },
@@ -60,7 +90,7 @@ class DownloadingSongTile extends StatelessWidget {
             )
           : song['status'] == 'PAUSED'
           ? IconButton(
-              tooltip: 'Resume download',
+              tooltip: S.of(context).Resume_Download,
               onPressed: () async {
                 await GetIt.I<DownloadManager>().resumeDownload(song);
               },

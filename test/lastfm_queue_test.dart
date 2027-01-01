@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -96,16 +97,13 @@ void main() {
     });
 
     test('builds request params from saved entries', () {
-      final params = LastFmService.pendingEntryParams(
-        {
-          'artist': 'Cher',
-          'title': 'Believe',
-          'album': 'Believe',
-          'duration': 239,
-          'timestamp': 1700000000,
-        },
-        'session-key',
-      );
+      final params = LastFmService.pendingEntryParams({
+        'artist': 'Cher',
+        'title': 'Believe',
+        'album': 'Believe',
+        'duration': 239,
+        'timestamp': 1700000000,
+      }, 'session-key');
       expect(params, isNotNull);
       expect(params!['method'], 'track.scrobble');
       expect(params['timestamp'], '1700000000');
@@ -118,19 +116,47 @@ void main() {
         isNull,
       );
       expect(
-        LastFmService.pendingEntryParams(
-          {'artist': 'A', 'title': 'B', 'timestamp': 'bad'},
-          'key',
-        ),
+        LastFmService.pendingEntryParams({
+          'artist': 'A',
+          'title': 'B',
+          'timestamp': 'bad',
+        }, 'key'),
         isNull,
       );
-      final sparse = LastFmService.pendingEntryParams(
-        {'artist': 'A', 'title': 'B', 'timestamp': 1, 'album': '', 'duration': 0},
-        'key',
-      );
+      final sparse = LastFmService.pendingEntryParams({
+        'artist': 'A',
+        'title': 'B',
+        'timestamp': 1,
+        'album': '',
+        'duration': 0,
+      }, 'key');
       expect(sparse!.containsKey('album'), false);
       expect(sparse.containsKey('duration'), false);
     });
+
+    test(
+      'keeps a scrobble when Last.fm returns HTTP 200 temporary error',
+      () async {
+        final queue = LastFmQueue(persist: (_) async {});
+        await queue.add(artist: 'Artist', title: 'Track');
+
+        final sent = await queue.flush((entry) async {
+          try {
+            LastFmService.decodeLastFmResponse(
+              200,
+              jsonEncode({'error': 16, 'message': 'Temporary error'}),
+            );
+            return true;
+          } catch (error) {
+            return !LastFmService.isRetryableError(error);
+          }
+        });
+
+        expect(sent, 0);
+        expect(queue.length, 1);
+        expect(queue.entries.single['title'], 'Track');
+      },
+    );
 
     test('detects retryable Last.fm errors', () {
       expect(LastFmService.isRetryableError(TimeoutException('slow')), true);
@@ -138,7 +164,10 @@ void main() {
         LastFmService.isRetryableError(const SocketException('offline')),
         true,
       );
-      expect(LastFmService.isRetryableError(http.ClientException('down')), true);
+      expect(
+        LastFmService.isRetryableError(http.ClientException('down')),
+        true,
+      );
       expect(
         LastFmService.isRetryableError(
           Exception('Last.fm request failed (503)'),

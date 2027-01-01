@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+import 'package:gyawun/generated/l10n.dart';
 import 'package:gyawun/services/media_player.dart';
 
 class PlayPauseButton extends StatefulWidget {
@@ -45,7 +46,7 @@ class _PlayPauseButtonState extends State<PlayPauseButton>
         }
         return Semantics(
           button: true,
-          label: isPlaying ? 'Pause' : 'Play',
+          label: isPlaying ? S.of(context).Pause : S.of(context).Play,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {

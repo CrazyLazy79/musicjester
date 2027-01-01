@@ -50,7 +50,7 @@ Flatpak SHA-256:
 
 ## Windows (64-bit)
 
-**Installer (recommended):** [Download the Windows installer](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester11/music-jester-v2.0.18-jester11-windows-x64-setup.exe) and run it. It installs Music Jester for your user, adds a Start Menu shortcut and an entry in **Apps & features** for removal. The installer is unsigned, so Windows SmartScreen may show a warning. Signing is not set up yet, and tagged releases now fail until SignPath is configured. See [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md` for the signing steps and [Code signing policy](CODE_SIGNING_POLICY.md).
+**Installer (recommended):** [Download the Windows installer](https://github.com/CrazyLazy79/musicjester/releases/download/v2.0.18-jester11/music-jester-v2.0.18-jester11-windows-x64-setup.exe) and run it. It installs Music Jester for your user, adds a Start Menu shortcut and an entry in **Apps & features** for removal. This installer is unsigned, so Windows SmartScreen may show a warning. Tagged releases require a Windows installer signed through SignPath. Existing releases stay unsigned while SignPath setup is pending. See [Windows code signing](BUILD.md#windows-code-signing) in `BUILD.md` for the signing steps and [Code signing policy](CODE_SIGNING_POLICY.md).
 
 Windows installer SHA-256:
 `f7b83e5083b85cf2f41c88b71bff065bbe4205233d123bfa1e931c0264c8c2d9`
@@ -87,8 +87,8 @@ and go to Settings > Backup and storage > Migrate from Gyawun.
 
 ## Build Android from source
 
-Use Flutter 3.50.3, Android Gradle Plugin 9.1.1, Gradle 9.3.1 and
-Kotlin 2.2.20. The Android SDK must have platform 36 and build-tools 36.0.0.
+Use Flutter 3.50.4, Android Gradle Plugin 9.1.1, Gradle 9.3.1 and
+Kotlin 2.2.20. The Android SDK must have platform 37 and build-tools 36.0.0.
 
 ```sh
 flutter pub get
@@ -105,7 +105,7 @@ FLUTTER_BIN=/path/to/flutter/bin/flutter bash tool/build_android.sh
 ```
 
 `tool/patch_plugins.sh` patches these plugins in the pub cache for AGP 9:
-`file_picker 11.0.3`, `audio_session 0.2.4`, `audiotags 1.4.5`,
+`android_file_picker 2.4.1`, `audio_session 0.2.4`, `audiotags 1.4.5`,
 `dynamic_color 1.9.0` and `receive_sharing_intent`. It also raises the
 `media_kit` network timeout from 5 to 30 seconds for the Linux build.
 

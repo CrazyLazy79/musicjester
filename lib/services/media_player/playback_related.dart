@@ -25,7 +25,7 @@ mixin _MediaPlayerRelatedPlayback on _MediaPlayerBase {
       );
       if (!_isSessionValid(session)) return;
       if (songs.isNotEmpty) songs.removeAt(0);
-      await _addSongListToQueue(songs);
+      await _addSongListToQueue(songs, session: session);
       if (!_isSessionValid(session)) return;
       await _player.play();
     } catch (e, s) {
@@ -54,7 +54,7 @@ mixin _MediaPlayerRelatedPlayback on _MediaPlayerBase {
       if (shuffle && songs.length > 1) {
         songs = List.of(songs)..shuffle();
       }
-      await _addSongListToQueue(songs);
+      await _addSongListToQueue(songs, session: session);
       if (!_isSessionValid(session)) return;
       await _player.play();
     } catch (e, s) {
@@ -72,6 +72,8 @@ mixin _MediaPlayerRelatedPlayback on _MediaPlayerBase {
   }
 
   Future<void> stop() async {
+    _playbackGeneration++;
+    _pendingContinuations.clear();
     _clearPendingRetries();
     _activeSession = null;
     _activeQueueId.value = null;

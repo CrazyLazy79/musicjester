@@ -34,6 +34,23 @@ import 'package:gyawun/screens/shell/app_shell.dart';
 import 'package:gyawun/services/bottom_message.dart';
 import 'package:gyawun/services/remote_music_service.dart';
 
+/// Returns the extra arguments as a map. Bad or missing data gives an empty
+/// map, so a restore or back/forward action cannot throw in a build method.
+Map<String, dynamic> routeExtraMap(Object? extra) =>
+    extra is Map ? Map<String, dynamic>.from(extra) : const <String, dynamic>{};
+
+Map<String, dynamic>? routeExtraMapArg(Object? extra, String key) {
+  if (extra is! Map) return null;
+  final value = extra[key];
+  return value is Map ? Map<String, dynamic>.from(value) : null;
+}
+
+String? routeExtraString(Object? extra, String key) {
+  if (extra is! Map) return null;
+  final value = extra[key];
+  return value is String && value.isNotEmpty ? value : null;
+}
+
 GoRouter router = GoRouter(
   navigatorKey: appNavigatorKey,
   initialLocation: '/',
@@ -55,7 +72,7 @@ GoRouter router = GoRouter(
         GoRoute(
           path: '/player',
           pageBuilder: (context, state) {
-            final videoId = state.extra as String?;
+            final videoId = state.extra is String ? state.extra as String : null;
             return CustomTransitionPage(
               key: state.pageKey,
               child: PlayerPage(videoId: videoId),
@@ -88,22 +105,31 @@ List<StatefulShellBranch> branches = [
           routes: [
             GoRoute(
               path: 'chip',
+              redirect: (context, state) =>
+                  routeExtraMapArg(state.extra, 'endpoint') == null ? '/' : null,
               builder: (context, state) {
-                Map<String, dynamic> args = state.extra as Map<String, dynamic>;
+                final args = routeExtraMap(state.extra);
+                final title = args['title'];
+                final searchQuery = args['searchQuery'];
                 return ChipPage(
-                  title: args['title'] ?? '',
-                  endpoint: args['endpoint'] ?? {},
-                  searchQuery: args['searchQuery'] as String?,
+                  title: title is String ? title : '',
+                  endpoint:
+                      routeExtraMapArg(state.extra, 'endpoint') ?? {},
+                  searchQuery: searchQuery is String ? searchQuery : null,
                 );
               },
             ),
             GoRoute(
               path: 'browse',
+              redirect: (context, state) =>
+                  routeExtraMapArg(state.extra, 'endpoint') == null ? '/' : null,
               builder: (context, state) {
-                final args = state.extra as Map<String, dynamic>? ?? {};
+                final args = routeExtraMap(state.extra);
+                final isMore = args['isMore'];
                 return BrowsePage(
-                  endpoint: args['endpoint'] as Map<String, dynamic>,
-                  isMore: args['isMore'] as bool? ?? false,
+                  endpoint:
+                      routeExtraMapArg(state.extra, 'endpoint') ?? {},
+                  isMore: isMore is bool ? isMore : false,
                 );
               },
             ),
@@ -129,11 +155,17 @@ List<StatefulShellBranch> branches = [
           routes: [
             GoRoute(
               path: 'download_playlist',
+              redirect: (context, state) =>
+                  routeExtraString(state.extra, 'playlistId') == null
+                  ? '/library/downloads'
+                  : null,
               builder: (context, state) {
-                final args = state.extra as Map<String, dynamic>;
-                return DownloadPlaylistPage(
-                  playlistId: args['playlistId'] as String,
+                final playlistId = routeExtraString(
+                  state.extra,
+                  'playlistId',
                 );
+                if (playlistId == null) return const SizedBox.shrink();
+                return DownloadPlaylistPage(playlistId: playlistId);
               },
             ),
             GoRoute(
@@ -160,22 +192,33 @@ List<StatefulShellBranch> branches = [
           routes: [
             GoRoute(
               path: 'album',
+              redirect: (context, state) =>
+                  state.extra is RemoteAlbum ? null : '/library/remote',
               builder: (context, state) {
-                final album = state.extra as RemoteAlbum;
+                final album = state.extra;
+                if (album is! RemoteAlbum) return const SizedBox.shrink();
                 return RemoteAlbumPage(album: album);
               },
             ),
             GoRoute(
               path: 'artist',
+              redirect: (context, state) =>
+                  state.extra is RemoteArtist ? null : '/library/remote',
               builder: (context, state) {
-                final artist = state.extra as RemoteArtist;
+                final artist = state.extra;
+                if (artist is! RemoteArtist) return const SizedBox.shrink();
                 return RemoteArtistPage(artist: artist);
               },
             ),
             GoRoute(
               path: 'playlist',
+              redirect: (context, state) =>
+                  state.extra is RemotePlaylist ? null : '/library/remote',
               builder: (context, state) {
-                final playlist = state.extra as RemotePlaylist;
+                final playlist = state.extra;
+                if (playlist is! RemotePlaylist) {
+                  return const SizedBox.shrink();
+                }
                 return RemotePlaylistPage(playlist: playlist);
               },
             ),
@@ -191,11 +234,17 @@ List<StatefulShellBranch> branches = [
         ),
         GoRoute(
           path: 'playlist_details',
+          redirect: (context, state) =>
+              routeExtraString(state.extra, 'playlistkey') == null
+              ? '/library'
+              : null,
           builder: (context, state) {
-            final args = state.extra as Map<String, dynamic>;
-            return PlaylistDetailsPage(
-              playlistkey: args['playlistkey'] as String,
+            final playlistkey = routeExtraString(
+              state.extra,
+              'playlistkey',
             );
+            if (playlistkey == null) return const SizedBox.shrink();
+            return PlaylistDetailsPage(playlistkey: playlistkey);
           },
         ),
       ],
@@ -262,20 +311,38 @@ class MyPageView extends StatefulWidget {
 }
 
 class MyPageViewState extends State<MyPageView> {
-  final PageController controller = PageController(initialPage: 0);
+  late PageController controller;
+
+  int get _startPage {
+    if (widget.children.isEmpty) return 0;
+    return widget.currentIndex.clamp(0, widget.children.length - 1);
+  }
 
   @override
   void initState() {
     super.initState();
+    controller = PageController(initialPage: _startPage);
   }
 
   @override
   void didUpdateWidget(covariant MyPageView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.currentIndex != widget.currentIndex) {
-      controller.animateToPage(widget.currentIndex,
-          duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+      final page = _startPage;
+      if (controller.hasClients) {
+        controller.animateToPage(page,
+            duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+      } else {
+        controller.dispose();
+        controller = PageController(initialPage: page);
+      }
     }
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
   }
 
   @override

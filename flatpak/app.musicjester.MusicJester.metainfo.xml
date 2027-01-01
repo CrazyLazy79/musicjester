@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>app.musicjester.MusicJester</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>GPL-3.0-or-later</project_license>
+  <project_license>GPL-3.0-only</project_license>
   <name>Music Jester</name>
   <summary>Music player for YouTube Music, radio and local files</summary>
   <developer id="app.musicjester">
@@ -25,7 +25,7 @@
   </categories>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="2.0.18-jester8" date="2026-12-30"/>
+    <release version="2.0.18-jester11" date="2026-12-31"/>
   </releases>
   <screenshots>
     <screenshot type="default">

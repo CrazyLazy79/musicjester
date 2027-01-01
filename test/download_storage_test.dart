@@ -1,29 +1,47 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:gyawun/services/download_manager.dart';
 import 'package:gyawun/services/download_utils.dart';
+import 'package:gyawun/services/file_storage.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+
+class _FakeFileStorage implements FileStorage {
+  _FakeFileStorage(this.musicPath);
+
+  @override
+  final String musicPath;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late Directory tempDir;
+  late Directory musicDir;
   late DownloadManager manager;
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('mj-storage-test');
+    musicDir = Directory('${tempDir.path}/Music');
+    await musicDir.create(recursive: true);
+    await GetIt.I.reset();
+    GetIt.I.registerSingleton<FileStorage>(_FakeFileStorage(musicDir.path));
     Hive.init(tempDir.path);
     manager = await DownloadManager.create();
   });
 
   tearDown(() async {
     await Hive.close();
+    await GetIt.I.reset();
     if (await tempDir.exists()) await tempDir.delete(recursive: true);
   });
 
   Future<File> makeFile(String name, int bytes) async {
-    final file = File('${tempDir.path}/$name');
+    final file = File('${musicDir.path}/$name');
     await file.writeAsBytes(List<int>.filled(bytes, 1));
     return file;
   }
@@ -113,6 +131,100 @@ void main() {
     expect(await keep.exists(), isTrue);
     expect(manager.downloadsNotifier.value.length, 1);
     expect(await manager.totalDownloadedBytes(), 30);
+  });
+
+  test('does not delete download files outside the music folder', () async {
+    final outside = File('${tempDir.path}/outside.m4a');
+    await outside.writeAsBytes([1, 2, 3]);
+    await manager.setDownloads({
+      'outside': {
+        'videoId': 'outside',
+        'title': 'Outside',
+        'status': 'DOWNLOADED',
+        'path': outside.path,
+        'playlists': {
+          DownloadManager.songsPlaylistId: {
+            'id': DownloadManager.songsPlaylistId,
+          },
+        },
+      },
+    });
+
+    await manager.deleteDownloads(['outside']);
+
+    expect(manager.getDownload('outside'), isNull);
+    expect(await outside.exists(), isTrue);
+  });
+
+  test('deleteSong handles missing and malformed records', () async {
+    expect(await manager.deleteSong(key: 'missing'), 'Song not found.');
+
+    await manager.setDownloads({
+      'legacy': {
+        'videoId': 'legacy',
+        'title': 'Legacy record',
+        'status': 'DELETED',
+      },
+    });
+
+    await manager.deleteSong(key: 'legacy');
+    expect(manager.getDownload('legacy'), isNull);
+  });
+
+  test('deleteSong does not report success for a playlist it is not in',
+      () async {
+    final file = await makeFile('keep.m4a', 10);
+    await manager.setDownloads({
+      'keep': {
+        'videoId': 'keep',
+        'title': 'Keep',
+        'status': 'DOWNLOADED',
+        'path': file.path,
+        'playlists': {
+          DownloadManager.songsPlaylistId: {
+            'id': DownloadManager.songsPlaylistId,
+          },
+        },
+      },
+    });
+    await manager.reInit();
+
+    final result = await manager.deleteSong(key: 'keep', playlistId: 'other');
+
+    expect(result, isNot('Song deleted successfully.'));
+    expect(manager.getDownload('keep'), isNotNull);
+    expect(await file.exists(), isTrue);
+  });
+
+  test('does not delete a symlinked file outside the music folder', () async {
+    if (Platform.isWindows) return;
+    final outside = File('${tempDir.path}/outside.m4a');
+    await outside.writeAsBytes([1, 2, 3]);
+    final link = Link('${musicDir.path}/link.m4a');
+    try {
+      await link.create(outside.path);
+    } on FileSystemException {
+      return;
+    }
+    await manager.setDownloads({
+      'linked': {
+        'videoId': 'linked',
+        'title': 'Linked',
+        'status': 'DOWNLOADED',
+        'path': link.path,
+        'playlists': {
+          DownloadManager.songsPlaylistId: {
+            'id': DownloadManager.songsPlaylistId,
+          },
+        },
+      },
+    });
+    await manager.reInit();
+
+    await manager.deleteDownloads(['linked']);
+
+    expect(manager.getDownload('linked'), isNull);
+    expect(await outside.exists(), isTrue);
   });
 
   test('formats download sizes in a short form', () {

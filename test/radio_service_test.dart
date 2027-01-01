@@ -5,6 +5,23 @@ import 'package:gyawun/services/radio_service.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+class _TrackingClient extends http.BaseClient {
+  bool closed = false;
+  int closeCalls = 0;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    throw UnimplementedError();
+  }
+
+  @override
+  void close() {
+    closeCalls++;
+    closed = true;
+    super.close();
+  }
+}
+
 void main() {
   Map<String, dynamic> stationJson({
     String uuid = 'abc-123',
@@ -12,6 +29,7 @@ void main() {
     String url = 'http://stream.example.com/jazz',
     String urlResolved = '',
     String favicon = 'https://example.com/icon.png',
+    String homepage = 'https://example.com',
     String country = 'Germany',
     String language = 'german,english',
     String tags = 'jazz, smooth jazz, ,lounge',
@@ -30,7 +48,7 @@ void main() {
       'codec': codec,
       'bitrate': bitrate,
       'clickcount': 42,
-      'homepage': 'https://example.com',
+      'homepage': homepage,
     };
   }
 
@@ -69,6 +87,25 @@ void main() {
       expect(stations.map((station) => station.uuid), ['good']);
     });
 
+    test('accepts only http and https stream URLs', () {
+      final stations = RadioService.parseStations([
+        stationJson(uuid: 'file-url', url: 'file:///etc/passwd'),
+        stationJson(uuid: 'script-url', url: 'javascript:alert(1)'),
+        stationJson(
+          uuid: 'fallback-url',
+          url: 'http://plain.example.com/live',
+          urlResolved: 'ftp://bad.example.com/live',
+        ),
+        stationJson(uuid: 'https-url', url: 'https://secure.example.com/live'),
+      ]);
+      expect(stations.map((station) => station.uuid), [
+        'fallback-url',
+        'https-url',
+      ]);
+      expect(stations.first.url, 'http://plain.example.com/live');
+      expect(stations.last.url, 'https://secure.example.com/live');
+    });
+
     test('rejects an answer that is not a list', () {
       expect(
         () => RadioService.parseStations({'error': 'nope'}),
@@ -102,6 +139,18 @@ void main() {
       expect(song.containsKey('thumbnails'), false);
       expect(song['subtitle'], 'Germany • jazz, smooth jazz, lounge');
     });
+
+    test('clears homepage and favicon values that are not http URLs', () {
+      final station = RadioService.parseStations([
+        stationJson(
+          homepage: 'javascript:alert(1)',
+          favicon: 'file:///etc/passwd',
+        ),
+      ]).single;
+      expect(station.homepage, '');
+      expect(station.favicon, '');
+      expect(station.toSong().containsKey('thumbnails'), false);
+    });
   });
 
   group('Radio Browser filter options', () {
@@ -118,6 +167,18 @@ void main() {
   });
 
   group('Radio Browser requests', () {
+    test('dispose closes the HTTP client once', () {
+      final client = _TrackingClient();
+      final service = RadioService(
+        baseUrl: 'https://radio.test',
+        client: client,
+      );
+      service.dispose();
+      service.dispose();
+      expect(client.closed, true);
+      expect(client.closeCalls, 1);
+    });
+
     test('sends the chosen country, genre and language filters', () async {
       late Uri requestedUri;
       late Map<String, String> requestedHeaders;
@@ -219,9 +280,7 @@ void main() {
         service.searchStations(),
         throwsA(
           predicate(
-            (error) =>
-                error is RadioException &&
-                error.message.contains('503'),
+            (error) => error is RadioException && error.message.contains('503'),
             'radio error with status code',
           ),
         ),

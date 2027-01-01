@@ -44,10 +44,18 @@ class _HomePageState extends State<_HomePage> {
   }
 
   Future<void> _scrollListener() async {
-    if (_scrollController.position.pixels ==
-        _scrollController.position.maxScrollExtent) {
+    if (!mounted || !_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent) {
       await context.read<HomeCubit>().fetchNext();
     }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_scrollListener);
+    _scrollController.dispose();
+    super.dispose();
   }
 
   @override
@@ -116,11 +124,14 @@ class _HomePageState extends State<_HomePage> {
                         children: [
                           const Icon(Icons.error_outline, size: 48),
                           const SizedBox(height: 12),
-                          Text(state.message, textAlign: TextAlign.center),
+                          Text(
+                            S.of(context).Could_Not_Load_Page,
+                            textAlign: TextAlign.center,
+                          ),
                           const SizedBox(height: 16),
                           FilledButton(
                             onPressed: () => context.read<HomeCubit>().fetch(),
-                            child: const Text('Retry'),
+                            child: Text(S.of(context).Retry),
                           ),
                         ],
                       ),

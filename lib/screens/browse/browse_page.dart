@@ -18,6 +18,16 @@ import '../../utils/bottom_modals.dart';
 import '../../utils/enhanced_image.dart';
 import '../../utils/extensions.dart';
 
+List<String> _browseThumbnailUrls(dynamic thumbnails) {
+  if (thumbnails is! List) return const [];
+  return thumbnails
+      .whereType<Map>()
+      .map((thumbnail) => thumbnail['url'])
+      .whereType<String>()
+      .where((url) => url.isNotEmpty)
+      .toList(growable: false);
+}
+
 class BrowsePage extends StatelessWidget {
   final Map<String, dynamic> endpoint;
   final bool isMore;
@@ -62,10 +72,18 @@ class _BrowsePageState extends State<_BrowsePage> {
   // }
 
   Future<void> _scrollListener() async {
-    if (_scrollController.position.pixels ==
-        _scrollController.position.maxScrollExtent) {
+    if (!mounted || !_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent) {
       await context.read<BrowseCubit>().fetchNext();
     }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_scrollListener);
+    _scrollController.dispose();
+    super.dispose();
   }
 
   void _warmFirstSong(BrowseState state) {
@@ -101,7 +119,24 @@ class _BrowsePageState extends State<_BrowsePage> {
                 body: const Center(child: LoadingIndicatorM3E()),
               );
             case BrowseError():
-              return Center(child: Text(state.message ?? ''));
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.error_outline, size: 48),
+                      const SizedBox(height: 12),
+                      Text(state.message ?? '', textAlign: TextAlign.center),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: () => context.read<BrowseCubit>().fetch(),
+                        child: Text(S.of(context).Retry),
+                      ),
+                    ],
+                  ),
+                ),
+              );
             case BrowseSuccess():
               final isAddedToLibrary =
                   (state.header.containsKey('playlistId') &&
@@ -153,7 +188,9 @@ class _BrowsePageState extends State<_BrowsePage> {
                       constraints: const BoxConstraints(maxWidth: 1000),
                       child: Column(
                         children: [
-                          if (state.header['thumbnails'] != null)
+                          if (_browseThumbnailUrls(
+                            state.header['thumbnails'],
+                          ).isNotEmpty)
                             HeaderWidget(
                               header: {
                                 'endpoint': widget.endpoint,
@@ -211,15 +248,18 @@ class _HeaderWidgetState extends State<HeaderWidget> {
 
   Widget _buildImage(
     BuildContext context,
-    List thumbnails,
+    dynamic thumbnails,
     double maxWidth, {
     bool isRound = false,
   }) {
+    final urls = _browseThumbnailUrls(thumbnails);
+    if (urls.isEmpty) return const SizedBox.shrink();
+    final url = isRound ? urls.first : urls.last;
     return isRound
         ? CircleAvatar(
             backgroundImage: CachedNetworkImageProvider(
               getEnhancedImage(
-                thumbnails.first['url'],
+                url,
                 dp: MediaQuery.of(context).devicePixelRatio,
                 width: 250,
               ),
@@ -231,7 +271,7 @@ class _HeaderWidgetState extends State<HeaderWidget> {
             borderRadius: BorderRadius.circular(8),
             child: CachedNetworkImage(
               imageUrl: getEnhancedImage(
-                thumbnails.last['url'],
+                url,
                 dp: MediaQuery.of(context).devicePixelRatio,
                 width: 250,
               ),
@@ -271,7 +311,7 @@ class _HeaderWidgetState extends State<HeaderWidget> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: ExpandableText(
-                header['description'].split('\n')[0],
+                header['description'].toString().split('\n').first,
                 expandText: S.of(context).Show_More,
                 collapseText: S.of(context).Show_Less,
                 maxLines: isRow ? 3 : 2,
@@ -343,6 +383,9 @@ class _HeaderWidgetState extends State<HeaderWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final hasThumbnails = _browseThumbnailUrls(
+      widget.header['thumbnails'],
+    ).isNotEmpty;
     return SizedBox(
       width: double.maxFinite,
       child: LayoutBuilder(
@@ -350,7 +393,7 @@ class _HeaderWidgetState extends State<HeaderWidget> {
           return constraints.maxWidth > 600
               ? Row(
                   children: [
-                    if (widget.header['thumbnails'] != null)
+                    if (hasThumbnails)
                       _buildImage(
                         context,
                         widget.header['thumbnails'],
@@ -365,16 +408,14 @@ class _HeaderWidgetState extends State<HeaderWidget> {
                 )
               : Column(
                   children: [
-                    if (widget.header['thumbnails'] != null)
+                    if (hasThumbnails)
                       _buildImage(
                         context,
                         widget.header['thumbnails'],
                         constraints.maxWidth,
                         isRound: widget.header['type'] == 'ARTIST',
                       ),
-                    SizedBox(
-                      height: widget.header['thumbnails'] != null ? 4 : 0,
-                    ),
+                    SizedBox(height: hasThumbnails ? 4 : 0),
                     _buildContent(widget.header, context),
                   ],
                 );

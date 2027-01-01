@@ -2,6 +2,54 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dbus/dbus.dart';
+import 'package:flutter/foundation.dart';
+
+/// Only a confirmed missing service or session bus counts as a missing key.
+/// Auth, protocol, timeout and locked/keyring errors stay unavailable so
+/// SecretBox does not create a new file key while the keyring may still hold
+/// the real key.
+@visibleForTesting
+TokenKeyReadResult keyReadErrorResult(Object error) {
+  if (error is DBusServiceUnknownException || error is SocketException) {
+    return TokenKeyReadResult.missing;
+  }
+  return TokenKeyReadResult.unavailable;
+}
+
+/// Returns the first unlocked key item, or throws when a matching item is
+/// only in the locked list. A locked item must not look like a missing key.
+DBusObjectPath? unlockedKeyItem({
+  required List<DBusObjectPath> unlocked,
+  required List<DBusObjectPath> locked,
+}) {
+  if (unlocked.isNotEmpty) return unlocked.first;
+  if (locked.isNotEmpty) {
+    throw StateError('The keyring item is locked.');
+  }
+  return null;
+}
+
+/// The result of looking for the device key in a [TokenKeyStore].
+enum TokenKeyStatus { found, missing, unavailable }
+
+class TokenKeyReadResult {
+  final TokenKeyStatus status;
+  final List<int>? key;
+
+  const TokenKeyReadResult._(this.status, this.key);
+
+  static const TokenKeyReadResult missing = TokenKeyReadResult._(
+    TokenKeyStatus.missing,
+    null,
+  );
+  static const TokenKeyReadResult unavailable = TokenKeyReadResult._(
+    TokenKeyStatus.unavailable,
+    null,
+  );
+
+  factory TokenKeyReadResult.found(List<int> key) =>
+      TokenKeyReadResult._(TokenKeyStatus.found, List<int>.unmodifiable(key));
+}
 
 /// Where the [SecretBox] device key is kept between app starts.
 abstract class TokenKeyStore {
@@ -13,6 +61,17 @@ abstract class TokenKeyStore {
 
   /// Removes the saved key, when there is one.
   Future<void> delete();
+
+  /// Tells a missing key apart from a keyring that cannot be read now.
+  ///
+  /// Stores that do not override this method keep the old behaviour: a null
+  /// result from [read] means that no key is saved.
+  Future<TokenKeyReadResult> readResult() async {
+    final key = await read();
+    return key == null
+        ? TokenKeyReadResult.missing
+        : TokenKeyReadResult.found(key);
+  }
 }
 
 /// Keeps the device key in the freedesktop Secret Service (the system
@@ -46,16 +105,21 @@ class SecretServiceKeyStore implements TokenKeyStore {
   DBusClient? _client;
 
   @override
-  Future<List<int>?> read() {
-    if (!Platform.isLinux) return Future.value(null);
-    return _run(() async {
+  Future<List<int>?> read() async => (await readResult()).key;
+
+  @override
+  Future<TokenKeyReadResult> readResult() {
+    if (!Platform.isLinux) return Future.value(TokenKeyReadResult.missing);
+    return _runRead(() async {
       final client = _connect();
       final session = await _openSession(client);
       final item = await _findItem(client);
-      if (item == null) return null;
+      if (item == null) return TokenKeyReadResult.missing;
       final bytes = await _getSecret(client, item, session);
-      if (bytes == null || bytes.length < 32) return null;
-      return bytes;
+      if (bytes == null || bytes.length < 32) {
+        return TokenKeyReadResult.missing;
+      }
+      return TokenKeyReadResult.found(bytes);
     });
   }
 
@@ -111,8 +175,8 @@ class SecretServiceKeyStore implements TokenKeyStore {
     return _run(() async {
       final client = _connect();
       await _openSession(client);
-      final items = await _searchItems(client);
-      for (final item in items) {
+      final search = await _searchItems(client);
+      for (final item in [...search.unlocked, ...search.locked]) {
         try {
           await DBusRemoteObject(client, name: _busName, path: item).callMethod(
             _itemInterface,
@@ -139,13 +203,29 @@ class SecretServiceKeyStore implements TokenKeyStore {
     } catch (_) {
       return null;
     } finally {
-      final client = _client;
-      _client = null;
-      if (client != null) {
-        try {
-          await client.close();
-        } catch (_) {}
-      }
+      await _closeClient();
+    }
+  }
+
+  Future<TokenKeyReadResult> _runRead(
+    Future<TokenKeyReadResult> Function() action,
+  ) async {
+    try {
+      return await action().timeout(timeout);
+    } catch (error) {
+      return keyReadErrorResult(error);
+    } finally {
+      await _closeClient();
+    }
+  }
+
+  Future<void> _closeClient() async {
+    final client = _client;
+    _client = null;
+    if (client != null) {
+      try {
+        await client.close();
+      } catch (_) {}
     }
   }
 
@@ -162,7 +242,8 @@ class SecretServiceKeyStore implements TokenKeyStore {
     return result.returnValues[1].asObjectPath().value;
   }
 
-  Future<List<DBusObjectPath>> _searchItems(DBusClient client) async {
+  Future<({List<DBusObjectPath> unlocked, List<DBusObjectPath> locked})>
+  _searchItems(DBusClient client) async {
     final result =
         await DBusRemoteObject(
           client,
@@ -175,12 +256,13 @@ class SecretServiceKeyStore implements TokenKeyStore {
           }),
         ], replySignature: DBusSignature('aoao'));
     final unlocked = result.returnValues[0].asObjectPathArray().toList();
-    return unlocked;
+    final locked = result.returnValues[1].asObjectPathArray().toList();
+    return (unlocked: unlocked, locked: locked);
   }
 
   Future<DBusObjectPath?> _findItem(DBusClient client) async {
-    final items = await _searchItems(client);
-    return items.isEmpty ? null : items.first;
+    final search = await _searchItems(client);
+    return unlockedKeyItem(unlocked: search.unlocked, locked: search.locked);
   }
 
   Future<List<int>?> _getSecret(

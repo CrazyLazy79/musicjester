@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:bloc/bloc.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
+import 'package:gyawun/services/app_logger.dart';
 import 'package:gyawun/services/download_manager.dart';
 
 part 'download_playlist_state.dart';
@@ -24,9 +25,9 @@ class DownloadPlaylistCubit extends Cubit<DownloadPlaylistState> {
     _manager.playlistsNotifier.addListener(_listener);
   }
 
-  void load() {
-    _verifyPlaylistIntegrity();
+  Future<void> load() async {
     _emitState();
+    await _verifyPlaylistIntegrity();
   }
 
   void _emitState() {
@@ -49,22 +50,53 @@ class DownloadPlaylistCubit extends Cubit<DownloadPlaylistState> {
   }
 
   Future<void> _verifyPlaylistIntegrity() async {
-    final allPlaylists = _manager.playlistsNotifier.value;
-    final playlist = allPlaylists[playlistId];
-    if (playlist == null) return;
+    try {
+      final allPlaylists = _manager.playlistsNotifier.value;
+      final playlist = allPlaylists[playlistId];
+      if (playlist == null) return;
 
-    final List songs = playlist['songs'] ?? [];
+      final rawSongs = playlist['songs'];
+      if (rawSongs is! List) return;
 
-    for (final song in songs) {
-      final path = song['path'];
-      if (path == null) continue;
+      for (final song in rawSongs) {
+        if (isClosed) return;
+        if (song is! Map) continue;
+        final path = song['path'];
+        if (path is! String || path.isEmpty) continue;
 
-      final exists = await File(path).exists();
-      final status = song['status'];
+        bool exists;
+        try {
+          exists = await File(path).exists();
+        } catch (e) {
+          AppLogger.error(
+            'download',
+            'Could not check downloaded file',
+            error: e,
+          );
+          continue;
+        }
+        if (isClosed) return;
 
-      if (!exists && status == 'DOWNLOADED') {
-        await _manager.updateStatus(song['videoId'], 'DELETED');
+        if (!exists && song['status'] == 'DOWNLOADED') {
+          final videoId = song['videoId'];
+          if (videoId == null) continue;
+          try {
+            await _manager.updateStatus(videoId.toString(), 'DELETED');
+          } catch (e) {
+            AppLogger.error(
+              'download',
+              'Could not mark download as deleted',
+              error: e,
+            );
+          }
+        }
       }
+    } catch (e) {
+      AppLogger.error(
+        'download',
+        'Could not verify playlist integrity',
+        error: e,
+      );
     }
   }
 

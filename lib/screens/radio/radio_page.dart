@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+import 'package:gyawun/generated/l10n.dart';
 import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/core/widgets/genre_chip_row.dart';
 import 'package:gyawun/services/radio_service.dart';
 import 'package:gyawun/utils/adaptive_widgets/adaptive_widgets.dart';
+
+enum _RadioFilter { country, genre, language }
 
 class RadioPage extends StatefulWidget {
   const RadioPage({super.key});
@@ -54,14 +57,14 @@ class _RadioPageState extends State<RadioPage> {
       setState(() {
         _error = e is RadioException
             ? e.message
-            : 'Could not load radio stations. Check your connection.';
+            : S.of(context).Could_Not_Load_Radio;
         _loading = false;
       });
     }
   }
 
   Future<void> _pickFilter({
-    required String title,
+    required _RadioFilter filter,
     required String? current,
     required Future<List<RadioOption>> Function() loadOptions,
     required void Function(String?) apply,
@@ -72,7 +75,7 @@ class _RadioPageState extends State<RadioPage> {
       useSafeArea: true,
       showDragHandle: true,
       builder: (context) => _OptionPickerSheet(
-        title: title,
+        filter: filter,
         selected: current,
         loadOptions: loadOptions,
       ),
@@ -102,10 +105,10 @@ class _RadioPageState extends State<RadioPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Radio'),
+        title: Text(S.of(context).Radio),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: S.of(context).Check_Again,
             icon: const Icon(Icons.refresh),
             onPressed: _loading ? null : _loadStations,
           ),
@@ -133,10 +136,10 @@ class _RadioPageState extends State<RadioPage> {
                     runSpacing: 8,
                     children: [
                       _FilterChip(
-                        label: 'Country',
+                        label: S.of(context).Country,
                         value: _country,
                         onPick: () => _pickFilter(
-                          title: 'Country',
+                          filter: _RadioFilter.country,
                           current: _country,
                           loadOptions: _service.fetchCountries,
                           apply: (value) => _country = value,
@@ -147,10 +150,10 @@ class _RadioPageState extends State<RadioPage> {
                         },
                       ),
                       _FilterChip(
-                        label: 'Genre',
+                        label: S.of(context).Genre,
                         value: _genre,
                         onPick: () => _pickFilter(
-                          title: 'Genre',
+                          filter: _RadioFilter.genre,
                           current: _genre,
                           loadOptions: _service.fetchGenres,
                           apply: (value) => _genre = value,
@@ -161,10 +164,10 @@ class _RadioPageState extends State<RadioPage> {
                         },
                       ),
                       _FilterChip(
-                        label: 'Language',
+                        label: S.of(context).Language,
                         value: _language,
                         onPick: () => _pickFilter(
-                          title: 'Language',
+                          filter: _RadioFilter.language,
                           current: _language,
                           loadOptions: _service.fetchLanguages,
                           apply: (value) => _language = value,
@@ -201,16 +204,17 @@ class _RadioPageState extends State<RadioPage> {
               const SizedBox(height: 12),
               Text(_error!, textAlign: TextAlign.center),
               const SizedBox(height: 16),
-              FilledButton(onPressed: _loadStations, child: const Text('Retry')),
+              FilledButton(
+                onPressed: _loadStations,
+                child: Text(S.of(context).Retry),
+              ),
             ],
           ),
         ),
       );
     }
     if (_stations.isEmpty) {
-      return const Center(
-        child: Text('No stations found for these filters.'),
-      );
+      return Center(child: Text(S.of(context).No_Radio_Stations));
     }
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 12),
@@ -243,7 +247,9 @@ class _FilterChip extends StatelessWidget {
       label: Text(value ?? label, overflow: TextOverflow.ellipsis),
       selected: value != null,
       showCheckmark: false,
-      tooltip: value == null ? 'Filter by ${label.toLowerCase()}' : null,
+      tooltip: value == null
+          ? S.of(context).Filter_By(label.toLowerCase())
+          : null,
       onSelected: (_) => onPick(),
       onDeleted: value == null ? null : onClear,
       deleteIcon: const Icon(Icons.close, size: 18),
@@ -309,7 +315,7 @@ class _StationTile extends StatelessWidget {
               margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               onTap: () => onPressed(station, isCurrent),
               trailing: IconButton(
-                tooltip: playing ? 'Pause' : 'Play',
+                tooltip: playing ? S.of(context).Pause : S.of(context).Play,
                 icon: Icon(playing ? Icons.pause : Icons.play_arrow, size: 28),
                 onPressed: () => onPressed(station, isCurrent),
               ),
@@ -345,12 +351,12 @@ class _StationIcon extends StatelessWidget {
 
 class _OptionPickerSheet extends StatefulWidget {
   const _OptionPickerSheet({
-    required this.title,
+    required this.filter,
     required this.selected,
     required this.loadOptions,
   });
 
-  final String title;
+  final _RadioFilter filter;
   final String? selected;
   final Future<List<RadioOption>> Function() loadOptions;
 
@@ -383,6 +389,22 @@ class _OptionPickerSheetState extends State<_OptionPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = S.of(context);
+    final title = switch (widget.filter) {
+      _RadioFilter.country => l10n.Choose_Country,
+      _RadioFilter.genre => l10n.Choose_Genre,
+      _RadioFilter.language => l10n.Choose_Language,
+    };
+    final anyLabel = switch (widget.filter) {
+      _RadioFilter.country => l10n.Any_Country,
+      _RadioFilter.genre => l10n.Any_Genre,
+      _RadioFilter.language => l10n.Any_Language,
+    };
+    final optionLabel = switch (widget.filter) {
+      _RadioFilter.country => l10n.Country,
+      _RadioFilter.genre => l10n.Genre,
+      _RadioFilter.language => l10n.Language,
+    };
     final height = MediaQuery.sizeOf(context).height * 0.7;
     return SizedBox(
       height: height,
@@ -391,17 +413,14 @@ class _OptionPickerSheetState extends State<_OptionPickerSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Choose ${widget.title.toLowerCase()}',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
+            Text(title, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 12),
             TextField(
               controller: _searchController,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Search',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: S.of(context).Search,
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
               onChanged: (value) =>
@@ -424,13 +443,15 @@ class _OptionPickerSheetState extends State<_OptionPickerSheet> {
                           Text(
                             error is RadioException
                                 ? error.message
-                                : 'Could not load ${widget.title.toLowerCase()} list.',
+                                : l10n.Could_Not_Load_Option_List(
+                                    optionLabel.toLowerCase(),
+                                  ),
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 12),
                           FilledButton(
                             onPressed: _retry,
-                            child: const Text('Retry'),
+                            child: Text(S.of(context).Retry),
                           ),
                         ],
                       ),
@@ -454,7 +475,7 @@ class _OptionPickerSheetState extends State<_OptionPickerSheet> {
                                 : Icons.radio_button_unchecked,
                             size: 20,
                           ),
-                          title: Text('Any ${widget.title.toLowerCase()}'),
+                          title: Text(anyLabel),
                           onTap: () => Navigator.pop(context, ''),
                         );
                       }

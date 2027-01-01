@@ -8,57 +8,63 @@ class ChipCubit extends Cubit<ChipState> {
   final YTMusic _ytMusic;
   final Map<String, dynamic> endpoint;
   final String? searchQuery;
+  int _loadId = 0;
   ChipCubit(this._ytMusic, {required this.endpoint, this.searchQuery})
     : super(ChipLoading());
 
   Future<void> fetch() async {
+    if (isClosed) return;
+    final loadId = ++_loadId;
     emit(const ChipLoading());
     final query = searchQuery?.trim() ?? '';
     try {
       final feed = await _ytMusic.browse(body: endpoint);
+      if (isClosed || loadId != _loadId) return;
       final sections = feed['sections'];
       if (_hasContent(sections)) {
-        _emitSuccess(sections, feed['continuation'] as String?);
-        return;
-      }
-      if (query.isEmpty) {
-        emit(const ChipError('Nothing to show here.'));
-        return;
-      }
-    } catch (_) {
-      if (query.isEmpty) {
-        emit(
-          const ChipError(
-            'Could not load this page. Check your connection and try again.',
-          ),
+        final continuation = feed['continuation'];
+        _emitSuccess(
+          sections as List,
+          continuation is String ? continuation : null,
+          loadId: loadId,
         );
         return;
       }
+      if (query.isEmpty) {
+        emit(const ChipError(ChipErrorType.nothingToShow));
+        return;
+      }
+    } catch (_) {
+      if (isClosed || loadId != _loadId) return;
+      if (query.isEmpty) {
+        emit(const ChipError(ChipErrorType.page));
+        return;
+      }
     }
-    await _loadSearch(query);
+    await _loadSearch(query, loadId);
   }
 
-  Future<void> _loadSearch(String query) async {
+  Future<void> _loadSearch(String query, int loadId) async {
     try {
       final feed = await _ytMusic.search(query);
-      final sections = (feed['sections'] as List? ?? [])
+      if (isClosed || loadId != _loadId) return;
+      final rawSections = feed['sections'];
+      final sections = (rawSections is List ? rawSections : const [])
           .map(
-            (section) =>
-                section is Map ? {...section, 'viewType': 'SINGLE_COLUMN'} : section,
+            (section) => section is Map
+                ? {...section, 'viewType': 'SINGLE_COLUMN'}
+                : section,
           )
           .toList();
       if (_hasContent(sections)) {
-        _emitSuccess(sections, null);
+        _emitSuccess(sections, null, loadId: loadId);
         return;
       }
     } catch (_) {
       // Show a friendly message below.
     }
-    emit(
-      const ChipError(
-        'Could not load this genre. Check your connection and try again.',
-      ),
-    );
+    if (isClosed || loadId != _loadId) return;
+    emit(const ChipError(ChipErrorType.genre));
   }
 
   bool _hasContent(dynamic sections) {
@@ -71,7 +77,12 @@ class ChipCubit extends Cubit<ChipState> {
         );
   }
 
-  void _emitSuccess(List sections, String? continuation) {
+  void _emitSuccess(
+    List sections,
+    String? continuation, {
+    required int loadId,
+  }) {
+    if (isClosed || loadId != _loadId) return;
     emit(
       ChipSuccess(
         sections: sections,
@@ -83,18 +94,29 @@ class ChipCubit extends Cubit<ChipState> {
 
   Future<void> fetchNext() async {
     final current = state;
-    if (current is! ChipSuccess) return;
+    if (isClosed || current is! ChipSuccess) return;
     if (current.loadingMore || current.continuation == null) return;
+    final loadId = _loadId;
     emit(current.copyWith(loadingMore: true));
     try {
       final feed = await _ytMusic.browseContinuation(
         additionalParams: current.continuation!,
       );
-      _emitSuccess(
-        [...current.sections, ...feed['sections'] ?? []],
-        feed['continuation'] as String?,
+      if (isClosed || loadId != _loadId) return;
+      final nextSections = feed['sections'];
+      final rawContinuation = feed['continuation'];
+      emit(
+        ChipSuccess(
+          sections: [
+            ...current.sections,
+            if (nextSections is List) ...nextSections,
+          ],
+          continuation: rawContinuation is String ? rawContinuation : null,
+          loadingMore: false,
+        ),
       );
     } catch (_) {
+      if (isClosed || loadId != _loadId) return;
       emit(current.copyWith(loadingMore: false));
     }
   }

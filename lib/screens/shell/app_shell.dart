@@ -10,7 +10,43 @@ import 'package:gyawun/services/update_service/update_service.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
 import '../../generated/l10n.dart';
+import '../../services/app_logger.dart';
 import 'widgets/bottom_player.dart';
+
+/// Finds a supported YouTube Music link in shared text.
+/// Returns null for unsupported text or links.
+@visibleForTesting
+({String? videoId, String? playlistId})? parseSharedYouTubeTarget(String text) {
+  final match = RegExp(
+    r'https?://(?:www\.)?music\.youtube\.com/\S*',
+    caseSensitive: false,
+  ).firstMatch(text);
+  final rawCandidate = match?.group(0) ?? text.trim();
+  final candidate = rawCandidate.replaceFirst(
+    RegExp(r'''[\s.,;:!?)\]}>"'”’]+$'''),
+    '',
+  );
+  final uri = Uri.tryParse(candidate);
+  if (uri == null ||
+      (uri.scheme != 'http' && uri.scheme != 'https') ||
+      (uri.host != 'music.youtube.com' &&
+          uri.host != 'www.music.youtube.com')) {
+    return null;
+  }
+  final segments = uri.pathSegments;
+  if (segments.isEmpty) return null;
+  if (segments.first == 'watch') {
+    final videoId = uri.queryParameters['v'];
+    if (videoId == null || videoId.isEmpty) return null;
+    return (videoId: videoId, playlistId: null);
+  }
+  if (segments.first == 'playlist') {
+    final id = uri.queryParameters['list'];
+    if (id == null || id.isEmpty) return null;
+    return (videoId: null, playlistId: id);
+  }
+  return null;
+}
 
 class AppShell extends StatefulWidget {
   const AppShell({Key? key, required this.navigationShell})
@@ -31,18 +67,37 @@ class _AppShellState extends State<AppShell> {
       _intentSub = ReceiveSharingIntent.instance.getMediaStream().listen((
         value,
       ) {
+        if (!mounted) return;
         if (value.isNotEmpty) _handleIntent(value.first);
       });
 
-      ReceiveSharingIntent.instance.getInitialMedia().then((value) {
-        if (value.isNotEmpty) _handleIntent(value.first);
-        ReceiveSharingIntent.instance.reset();
-      });
+      _loadInitialIntent();
     }
 
     UpdateService.instance.autoCheck(context);
     if (!Platform.isAndroid && !Platform.isIOS) {
       HardwareKeyboard.instance.addHandler(_onDesktopKey);
+    }
+  }
+
+  Future<void> _loadInitialIntent() async {
+    try {
+      final value = await ReceiveSharingIntent.instance.getInitialMedia();
+      if (!mounted) return;
+      if (value.isNotEmpty) _handleIntent(value.first);
+    } catch (e, s) {
+      AppLogger.error(
+        'share_intent',
+        'Could not read shared media',
+        error: e,
+        stackTrace: s,
+      );
+    } finally {
+      try {
+        await ReceiveSharingIntent.instance.reset();
+      } catch (_) {
+        // Best effort: the platform could be unavailable on this device.
+      }
     }
   }
 
@@ -85,24 +140,22 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _handleIntent(SharedMediaFile value) {
-    if (value.mimeType == 'text/plain' &&
-        value.path.contains('music.youtube.com')) {
-      Uri? uri = Uri.tryParse(value.path);
-      if (uri != null) {
-        if (uri.pathSegments.first == 'watch' &&
-            uri.queryParameters['v'] != null) {
-          context.push('/player', extra: uri.queryParameters['v']);
-        } else if (uri.pathSegments.first == 'playlist' &&
-            uri.queryParameters['list'] != null) {
-          String id = uri.queryParameters['list']!;
-          context.push(
-            '/browse',
-            extra: {
-              'endpoint': {'browseId': id.startsWith('VL') ? id : 'VL$id'},
-            },
-          );
-        }
-      }
+    if (!mounted || value.mimeType != 'text/plain') return;
+    final target = parseSharedYouTubeTarget(value.path);
+    if (target == null) return;
+    final videoId = target.videoId;
+    if (videoId != null) {
+      context.push('/player', extra: videoId);
+      return;
+    }
+    final id = target.playlistId;
+    if (id != null) {
+      context.push(
+        '/browse',
+        extra: {
+          'endpoint': {'browseId': id.startsWith('VL') ? id : 'VL$id'},
+        },
+      );
     }
   }
 
@@ -145,12 +198,12 @@ class _AppShellState extends State<AppShell> {
       _NavDestination(
         icon: FluentIcons.library_24_regular,
         selectedIcon: FluentIcons.library_24_filled,
-        label: 'Library',
+        label: S.of(context).Library,
       ),
-      const _NavDestination(
+      _NavDestination(
         icon: Icons.radio_outlined,
         selectedIcon: Icons.radio,
-        label: 'Radio',
+        label: S.of(context).Radio,
       ),
       _NavDestination(
         icon: FluentIcons.settings_24_regular,

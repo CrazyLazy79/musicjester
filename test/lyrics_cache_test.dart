@@ -8,6 +8,7 @@ import 'package:gyawun/services/network_status.dart';
 class _FakeLyrics extends Lyrics {
   _FakeLyrics({
     super.cacheDirectory,
+    super.maxCacheFiles,
     this.response = const {},
     this.fail = false,
   });
@@ -107,5 +108,40 @@ void main() {
     expect(offline.fetchCalls, 1);
     expect(data['success'], isFalse);
     expect(data['offline'], isTrue);
+  });
+
+  test('ignores bad or missing duration values when it picks lyrics', () {
+    final picked = Lyrics.selectBestLyricsResult([
+      {'duration': 'unknown', 'plainLyrics': 'bad duration'},
+      'not a map',
+      {'duration': 200, 'plainLyrics': 'far'},
+      {'duration': 181, 'plainLyrics': 'near'},
+    ], 180);
+    expect(picked['plainLyrics'], 'near');
+
+    final allBad = Lyrics.selectBestLyricsResult([
+      {'duration': null, 'plainLyrics': 'first'},
+      {'duration': double.nan, 'plainLyrics': 'second'},
+    ], 180);
+    expect(allBad['plainLyrics'], 'first');
+  });
+
+  test('keeps the saved lyrics cache below its file limit', () async {
+    final writer = _FakeLyrics(
+      cacheDirectory: cacheDir,
+      maxCacheFiles: 2,
+      response: response,
+    );
+    for (final id in ['one', 'two', 'three']) {
+      await load(writer, id: id);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    final files = cacheDir.listSync().whereType<File>().toList();
+    expect(files.length, lessThanOrEqualTo(2));
+
+    final reader = _FakeLyrics(cacheDirectory: cacheDir, fail: true);
+    final cached = await load(reader, id: 'three');
+    expect(reader.fetchCalls, 0);
+    expect(cached['syncedLyrics'], response['syncedLyrics']);
   });
 }

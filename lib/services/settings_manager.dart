@@ -1,13 +1,23 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:gyawun/services/country_data.dart';
 import 'package:gyawun/services/crossfade.dart';
 import 'package:gyawun/services/file_storage.dart';
 import 'package:gyawun/services/lyrics_timing.dart';
+import 'package:gyawun/services/secret_box.dart';
+import 'package:gyawun/services/settings_validation.dart';
 import 'package:gyawun/themes/theme_presets.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:path/path.dart' as p;
 
 class SettingsManager extends ChangeNotifier {
   final Box _box;
+  final SecretBox _secretBox;
+  static const String _lastFmSecretBoxKey = 'LASTFM_API_SECRET_ENC';
+  static const String _lastFmSessionBoxKey = 'LASTFM_SESSION_KEY_ENC';
+  static const String _lastFmLegacySecretKey = 'LASTFM_API_SECRET';
+  static const String _lastFmLegacySessionKey = 'LASTFM_SESSION_KEY';
 
   ThemeMode _themeMode = ThemeMode.dark;
   final List<ThemeMode> _themeModes = [
@@ -87,11 +97,15 @@ class SettingsManager extends ChangeNotifier {
   double get loudnessTargetGain => _loudnessTargetGain;
   bool get equalizerEnabled => _equalizerEnabled;
   Map get equalizerParameters => _equalizerParameters;
-  List<double> get equalizerBandsGain =>
-      (equalizerParameters['bands'] as List?)
-          ?.map<double>((e) => (e['gain'] as num).toDouble())
-          .toList() ??
-      [];
+  List<double> get equalizerBandsGain {
+    final bands = _equalizerParameters['bands'];
+    if (bands is! List) return [];
+    return [
+      for (final band in bands)
+        if (band is Map && band['gain'] is num)
+          (band['gain'] as num).toDouble(),
+    ];
+  }
 
   bool get searchHistory => _searchHistory;
 
@@ -119,13 +133,18 @@ class SettingsManager extends ChangeNotifier {
   String get appFolder => _appFolder;
   List<String> get recentFolders => List.unmodifiable(_recentFolders);
 
+  /// The device encryption box shared with other services that save secrets.
+  SecretBox get secretBox => _secretBox;
+
   static const Set<String> privateBackupKeys = {
     'APP_FOLDER',
     'RECENT_FOLDERS',
     'YTMUSIC_AUTH',
     'LASTFM_API_KEY',
     'LASTFM_API_SECRET',
+    'LASTFM_API_SECRET_ENC',
     'LASTFM_SESSION_KEY',
+    'LASTFM_SESSION_KEY_ENC',
     'LASTFM_USERNAME',
     'JAMENDO_CLIENT_ID',
     'YT_VISITOR_ID',
@@ -133,48 +152,165 @@ class SettingsManager extends ChangeNotifier {
   };
 
   Map<String, dynamic> get settingsForBackup {
-    final data = Map<String, dynamic>.from(_box.toMap());
-    data.removeWhere((key, _) => privateBackupKeys.contains(key));
+    final data = <String, dynamic>{};
+    for (final entry in _box.toMap().entries) {
+      final key = entry.key;
+      if (key is String &&
+          !privateBackupKeys.contains(key) &&
+          SettingsValidation.isValidValue(key, entry.value)) {
+        data[key] = entry.value;
+      }
+    }
     return data;
   }
 
-  SettingsManager._(this._box) {
-    _init();
-  }
+  SettingsManager._(this._box, this._secretBox);
 
-  static Future<SettingsManager> create() async {
+  static Future<SettingsManager> create({SecretBox? secretBox}) async {
     final boxName = 'SETTINGS';
     await Hive.openBox(boxName);
-    final instance = SettingsManager._(Hive.box(boxName));
+    final box = Hive.box(boxName);
+    final cipher = await _loadSecretBox(box, secretBox);
+    final instance = SettingsManager._(box, cipher);
+    await instance._migrateSecrets();
+    instance._init();
     return instance;
   }
 
-  void _init() {
-    _themeMode = _themeModes[_box.get('THEME_MODE', defaultValue: 2)];
-    _themePreset = AppThemePreset.fromName(_box.get('THEME_PRESET'));
-    _language = _languages.firstWhere(
-      (language) =>
-          language['value'] == _box.get('LANGUAGE', defaultValue: 'en-IN'),
-    );
-    _autofetchSongs = _box.get('AUTOFETCH_SONGS', defaultValue: true);
-    _accentColor = _box.get('ACCENT_COLOR') != null
-        ? Color(_box.get('ACCENT_COLOR'))
-        : null;
-    _amoledBlack = _box.get('AMOLED_BLACK', defaultValue: true);
-    _dynamicColors = _box.get('DYNAMIC_COLORS', defaultValue: false);
+  static Future<SecretBox> _loadSecretBox(Box box, SecretBox? injected) async {
+    if (injected != null) return injected;
+    try {
+      return await SecretBox.load();
+    } catch (_) {
+      // Tests and unusual setups may not have a platform support folder.
+    }
+    final boxPath = box.path;
+    if (boxPath != null) {
+      try {
+        return await SecretBox.load(
+          file: File(p.join(p.dirname(boxPath), 'remote_key.bin')),
+        );
+      } catch (_) {
+        // Fall back to a temporary key below.
+      }
+    }
+    // Keep one shared box for this run even when no key can be saved.
+    return SecretBox.generate(persistent: false);
+  }
 
-    final savedLocationValue = _box.get('LOCATION');
-    final savedLocation = savedLocationValue is String
-        ? savedLocationValue
-        : null;
+  Future<void> _migrateSecrets() async {
+    final cipher = _secretBox;
+    if (!cipher.canPersist) return;
+    for (final pair in const [
+      (_lastFmLegacySecretKey, _lastFmSecretBoxKey),
+      (_lastFmLegacySessionKey, _lastFmSessionBoxKey),
+    ]) {
+      final legacyKey = pair.$1;
+      final encryptedKey = pair.$2;
+      final legacy = _box.get(legacyKey);
+      if (legacy == null) continue;
+      if (legacy is String && legacy.isNotEmpty) {
+        final existing = _box.get(encryptedKey);
+        final existingPlain = existing is String && existing.isNotEmpty
+            ? cipher.decrypt(existing)
+            : null;
+        if (existingPlain == null) {
+          await _box.put(encryptedKey, cipher.encrypt(legacy));
+        }
+      }
+      await _box.delete(legacyKey);
+    }
+  }
+
+  String? _readSecret(String encryptedKey, String legacyKey) {
+    final encrypted = _box.get(encryptedKey);
+    if (encrypted is String && encrypted.isNotEmpty) {
+      final plain = _secretBox.decrypt(encrypted);
+      if (plain != null) return plain;
+    }
+    final legacy = _box.get(legacyKey);
+    return legacy is String && legacy.isNotEmpty ? legacy : null;
+  }
+
+  void _writeSecret(String encryptedKey, String legacyKey, String? value) {
+    final clean = (value == null || value.isEmpty) ? null : value;
+    final cipher = _secretBox;
+    if (cipher.canPersist) {
+      _box.put(encryptedKey, clean == null ? null : cipher.encrypt(clean));
+      _box.delete(legacyKey);
+    } else {
+      // Keep the secret as a temporary legacy value when the device key
+      // cannot be persisted. The next working startup encrypts it.
+      _box.put(legacyKey, clean);
+      _box.delete(encryptedKey);
+    }
+  }
+
+  static bool _safeBool(Object? value, bool fallback) =>
+      value is bool ? value : fallback;
+
+  static int _safeInt(Object? value, int fallback) {
+    if (value is int) return value;
+    if (value is double && value.isFinite && value == value.roundToDouble()) {
+      return value.toInt();
+    }
+    return fallback;
+  }
+
+  static double _safeDouble(Object? value, double fallback) {
+    if (value is int) return value.toDouble();
+    if (value is double && value.isFinite) return value;
+    return fallback;
+  }
+
+  static String? _safeString(Object? value) => value is String ? value : null;
+
+  static int _safeIndex(Object? value, int length, int fallback) {
+    final index = _safeInt(value, -1);
+    return index >= 0 && index < length ? index : fallback;
+  }
+
+  static Color? _safeColor(Object? value) {
+    if (value is! int) return null;
+    if (value < 0 || value > 0xFFFFFFFF) return null;
+    return Color(value);
+  }
+
+  static Map _sanitizeEqualizerParameters(Object? value) {
+    if (value is! Map) return {};
+    if (value.isEmpty) return {};
+    if (!SettingsValidation.isValidEqualizerParameters(value)) return {};
+    return Map<String, dynamic>.from(value);
+  }
+
+  void _init() {
+    final themeIndex = _safeIndex(
+      _box.get('THEME_MODE'),
+      _themeModes.length,
+      2,
+    );
+    _themeMode = _themeModes[themeIndex];
+    _themePreset = AppThemePreset.fromName(_box.get('THEME_PRESET'));
+    final savedLanguage = _safeString(_box.get('LANGUAGE'));
+    _language = _languages.firstWhere(
+      (language) => language['value'] == (savedLanguage ?? 'en-IN'),
+      orElse: () =>
+          _languages.firstWhere((language) => language['value'] == 'en-IN'),
+    );
+    _autofetchSongs = _safeBool(_box.get('AUTOFETCH_SONGS'), true);
+    _accentColor = _safeColor(_box.get('ACCENT_COLOR'));
+    _amoledBlack = _safeBool(_box.get('AMOLED_BLACK'), true);
+    _dynamicColors = _safeBool(_box.get('DYNAMIC_COLORS'), false);
+
+    final savedLocation = _safeString(_box.get('LOCATION'));
     final hasAutoDetect = _box.containsKey('AUTO_DETECT_COUNTRY');
     _autoDetectCountry = hasAutoDetect
-        ? _box.get('AUTO_DETECT_COUNTRY', defaultValue: false)
+        ? _safeBool(_box.get('AUTO_DETECT_COUNTRY'), false)
         : savedLocation == null;
     if (!hasAutoDetect) {
       _box.put('AUTO_DETECT_COUNTRY', _autoDetectCountry);
     }
-    _countryMusicFirst = _box.get('COUNTRY_MUSIC_FIRST', defaultValue: true);
+    _countryMusicFirst = _safeBool(_box.get('COUNTRY_MUSIC_FIRST'), true);
     final storedLocation = countries.firstWhere(
       (country) => country['value'] == (savedLocation ?? 'IN'),
       orElse: () => countries.firstWhere((country) => country['value'] == 'IN'),
@@ -189,38 +325,56 @@ class SettingsManager extends ChangeNotifier {
     }
 
     _streamingQuality =
-        _audioQualities[_box.get('STREAMING_QUALITY', defaultValue: 0)];
+        _audioQualities[_safeIndex(
+          _box.get('STREAMING_QUALITY'),
+          _audioQualities.length,
+          0,
+        )];
     _downloadQuality =
-        _audioQualities[_box.get('DOWNLOAD_QUALITY', defaultValue: 0)];
-    _skipSilence = _box.get('SKIP_SILENCE', defaultValue: false);
-    _gaplessPlayback = _box.get('GAPLESS_PLAYBACK', defaultValue: true);
-    _playDownloadsFirst = _box.get('PLAY_DOWNLOADS_FIRST', defaultValue: true);
+        _audioQualities[_safeIndex(
+          _box.get('DOWNLOAD_QUALITY'),
+          _audioQualities.length,
+          0,
+        )];
+    _skipSilence = _safeBool(_box.get('SKIP_SILENCE'), false);
+    _gaplessPlayback = _safeBool(_box.get('GAPLESS_PLAYBACK'), true);
+    _playDownloadsFirst = _safeBool(_box.get('PLAY_DOWNLOADS_FIRST'), true);
     _crossfadeSeconds = normalizeCrossfadeSeconds(
-      _box.get('CROSSFADE_SECONDS', defaultValue: 0),
+      _safeInt(_box.get('CROSSFADE_SECONDS'), 0),
     );
     _lyricsOffsets = normalizeLyricsOffsets(_box.get('LYRICS_OFFSETS'));
-    _equalizerEnabled = _box.get('EQUALIZER_ENABLED', defaultValue: false);
-    _loudnessEnabled = _box.get('LOUDNESS_ENABLED', defaultValue: false);
-    _loudnessTargetGain = _box.get('LOUDNESS_TARGET_GAIN', defaultValue: 0.0);
-    _equalizerParameters = _box.get('EQUALIZER_PARAMETERS', defaultValue: {});
-    _searchHistory = _box.get('SEARCH_HISTORY', defaultValue: true);
+    _equalizerEnabled = _safeBool(_box.get('EQUALIZER_ENABLED'), false);
+    _loudnessEnabled = _safeBool(_box.get('LOUDNESS_ENABLED'), false);
+    _loudnessTargetGain = _safeDouble(_box.get('LOUDNESS_TARGET_GAIN'), 0.0)
+        .clamp(
+          SettingsValidation.minLoudnessGain,
+          SettingsValidation.maxLoudnessGain,
+        )
+        .toDouble();
+    _equalizerParameters = _sanitizeEqualizerParameters(
+      _box.get('EQUALIZER_PARAMETERS'),
+    );
+    _searchHistory = _safeBool(_box.get('SEARCH_HISTORY'), true);
     final savedSources = _box.get('SEARCH_SOURCES');
     _savedSearchSources = savedSources is List
         ? savedSources.whereType<String>().toSet()
         : null;
-    _translateLyrics = _box.get('TRANSLATE_LYRICS', defaultValue: false);
-    _playbackHistory = _box.get('PLAYBACK_HISTORY', defaultValue: true);
-    _personalisedContent = _box.get('PERSONALISED_CONTENT', defaultValue: true);
-    _visitorId = _box.get('YT_VISITOR_ID');
-    _apiKey = _box.get('YT_API_KEY');
-    _clientName = _box.get('YT_CLIENT_NAME');
-    _clientVersion = _box.get('YT_CLIENT_VERSION');
-    _lastFmApiKey = _box.get('LASTFM_API_KEY');
-    _lastFmApiSecret = _box.get('LASTFM_API_SECRET');
-    _lastFmSessionKey = _box.get('LASTFM_SESSION_KEY');
-    _lastFmUsername = _box.get('LASTFM_USERNAME');
-    _jamendoClientId = _box.get('JAMENDO_CLIENT_ID');
-    _appFolder = _box.get('APP_FOLDER', defaultValue: FileStorage.defaultPath);
+    _translateLyrics = _safeBool(_box.get('TRANSLATE_LYRICS'), false);
+    _playbackHistory = _safeBool(_box.get('PLAYBACK_HISTORY'), true);
+    _personalisedContent = _safeBool(_box.get('PERSONALISED_CONTENT'), true);
+    _visitorId = _safeString(_box.get('YT_VISITOR_ID'));
+    _apiKey = _safeString(_box.get('YT_API_KEY'));
+    _clientName = _safeString(_box.get('YT_CLIENT_NAME'));
+    _clientVersion = _safeString(_box.get('YT_CLIENT_VERSION'));
+    _lastFmApiKey = _safeString(_box.get('LASTFM_API_KEY'));
+    _lastFmApiSecret = _readSecret(_lastFmSecretBoxKey, _lastFmLegacySecretKey);
+    _lastFmSessionKey = _readSecret(
+      _lastFmSessionBoxKey,
+      _lastFmLegacySessionKey,
+    );
+    _lastFmUsername = _safeString(_box.get('LASTFM_USERNAME'));
+    _jamendoClientId = _safeString(_box.get('JAMENDO_CLIENT_ID'));
+    _appFolder = _safeString(_box.get('APP_FOLDER')) ?? FileStorage.defaultPath;
     final recent = _box.get('RECENT_FOLDERS');
     _recentFolders = recent is List
         ? recent.whereType<String>().where((path) => path.isNotEmpty).toList()
@@ -327,14 +481,14 @@ class SettingsManager extends ChangeNotifier {
 
   void setLastFmApiKeys({required String apiKey, required String apiSecret}) {
     _box.put('LASTFM_API_KEY', apiKey);
-    _box.put('LASTFM_API_SECRET', apiSecret);
+    _writeSecret(_lastFmSecretBoxKey, _lastFmLegacySecretKey, apiSecret);
     _lastFmApiKey = apiKey;
     _lastFmApiSecret = apiSecret;
     notifyListeners();
   }
 
   void setLastFmSession({String? sessionKey, String? username}) {
-    _box.put('LASTFM_SESSION_KEY', sessionKey);
+    _writeSecret(_lastFmSessionBoxKey, _lastFmLegacySessionKey, sessionKey);
     _box.put('LASTFM_USERNAME', username);
     _lastFmSessionKey = sessionKey;
     _lastFmUsername = username;
@@ -458,13 +612,28 @@ class SettingsManager extends ChangeNotifier {
   }
 
   Future<void> setEqualizerParameters(Map value) async {
-    await _box.put('EQUALIZER_PARAMETERS', value);
-    _equalizerParameters = value;
+    final clean = _sanitizeEqualizerParameters(value);
+    await _box.put('EQUALIZER_PARAMETERS', clean);
+    _equalizerParameters = clean;
     notifyListeners();
   }
 
   Future<void> setEqualizerBandsGain(int index, double value) async {
-    _equalizerParameters['bands'][index]['gain'] = value;
+    final bands = _equalizerParameters['bands'];
+    if (bands is! List ||
+        index < 0 ||
+        index >= bands.length ||
+        bands[index] is! Map) {
+      return;
+    }
+    final band = bands[index] as Map;
+    if (band['gain'] is! num || !value.isFinite) return;
+    band['gain'] = value
+        .clamp(
+          SettingsValidation.minEqualizerGain,
+          SettingsValidation.maxEqualizerGain,
+        )
+        .toDouble();
     await _box.put('EQUALIZER_PARAMETERS', _equalizerParameters);
     notifyListeners();
   }
@@ -477,8 +646,15 @@ class SettingsManager extends ChangeNotifier {
   }
 
   set loudnessTargetGain(double value) {
-    _box.put('LOUDNESS_TARGET_GAIN', value);
-    _loudnessTargetGain = value;
+    if (!value.isFinite) return;
+    final safe = value
+        .clamp(
+          SettingsValidation.minLoudnessGain,
+          SettingsValidation.maxLoudnessGain,
+        )
+        .toDouble();
+    _box.put('LOUDNESS_TARGET_GAIN', safe);
+    _loudnessTargetGain = safe;
     notifyListeners();
   }
 
@@ -496,8 +672,26 @@ class SettingsManager extends ChangeNotifier {
   }
 
   Future<void> setSettings(Map value) async {
-    for (final entry in value.entries) {
+    SettingsValidation.validateIncoming(value);
+    final incoming = Map<String, dynamic>.from(value);
+    final legacySecret = incoming.remove(_lastFmLegacySecretKey);
+    final legacySession = incoming.remove(_lastFmLegacySessionKey);
+    for (final entry in incoming.entries) {
       await _box.put(entry.key, entry.value);
+    }
+    if (value.containsKey(_lastFmLegacySecretKey)) {
+      _writeSecret(
+        _lastFmSecretBoxKey,
+        _lastFmLegacySecretKey,
+        legacySecret is String ? legacySecret : null,
+      );
+    }
+    if (value.containsKey(_lastFmLegacySessionKey)) {
+      _writeSecret(
+        _lastFmSessionBoxKey,
+        _lastFmLegacySessionKey,
+        legacySession is String ? legacySession : null,
+      );
     }
     if (value.containsKey('LOCATION') &&
         !value.containsKey('AUTO_DETECT_COUNTRY')) {

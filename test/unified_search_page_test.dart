@@ -164,6 +164,7 @@ class _FakeSettingsManager implements SettingsManager {
 class _FakeSearchHistory implements SearchHistory {
   final List<String> added = [];
   final List<String> saved = [];
+  Completer<void>? clearCompleter;
 
   @override
   Future<void> add(String value) async {
@@ -179,6 +180,8 @@ class _FakeSearchHistory implements SearchHistory {
 
   @override
   Future<void> clear() async {
+    final pending = clearCompleter;
+    if (pending != null) await pending.future;
     saved.clear();
   }
 
@@ -541,6 +544,23 @@ void main() {
       find.text('Search local files, downloads, streaming and remote servers.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('clearing recent searches can finish after the page closes', (
+    tester,
+  ) async {
+    historyManager.searches.saved.add('blue');
+    historyManager.searches.clearCompleter = Completer<void>();
+    await tester.pumpWidget(wrap());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('search-clear-recent')));
+    await tester.pump();
+    await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+    historyManager.searches.clearCompleter!.complete();
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('shows a Downloaded badge on downloaded streaming results', (

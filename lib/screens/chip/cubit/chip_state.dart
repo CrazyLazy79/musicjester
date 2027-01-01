@@ -9,9 +9,11 @@ final class ChipLoading extends ChipState {
   const ChipLoading();
 }
 
+enum ChipErrorType { nothingToShow, page, genre }
+
 final class ChipError extends ChipState {
-  final String message;
-  const ChipError(this.message);
+  final ChipErrorType type;
+  const ChipError(this.type);
 }
 
 final class ChipSuccess extends ChipState {

@@ -467,23 +467,31 @@ BottomModalLayout _addToPlaylist(BuildContext context, Map item) {
         mainAxisSize: MainAxisSize.min,
         children: [
           ...context.read<LibraryService>().userPlaylists.map((key, playlist) {
+            final rawSongs = playlist['songs'];
+            final songs = rawSongs is List ? rawSongs : const [];
+            final songsList = songs.whereType<Map>().toList(growable: false);
+            final thumbnailUrl = _firstModalThumbnailUrl(
+              playlist['thumbnails'],
+            );
             return MapEntry(
               key,
-              playlist['songs']
-                      .map((song) => song["videoId"])
-                      .contains(item["videoId"])
+              songsList.map((song) => song["videoId"]).contains(item["videoId"])
                   ? const SizedBox.shrink()
                   : AdaptiveListTile(
                       dense: true,
-                      title: Text(playlist['title']),
-                      leading: playlist['isPredefined'] == true
+                      title: Text(playlist['title'] ?? ''),
+                      leading:
+                          playlist['isPredefined'] == true &&
+                              thumbnailUrl != null
                           ? ClipRRect(
                               borderRadius: BorderRadius.circular(
                                 playlist['type'] == 'ARTIST' ? 50 : 3,
                               ),
                               child: CachedNetworkImage(
-                                imageUrl: playlist['thumbnails'].first['url']
-                                    .replaceAll('w540-h225', 'w60-h60'),
+                                imageUrl: thumbnailUrl.replaceAll(
+                                  'w540-h225',
+                                  'w60-h60',
+                                ),
                                 height: 50,
                                 width: 50,
                               ),
@@ -520,4 +528,3 @@ BottomModalLayout _addToPlaylist(BuildContext context, Map item) {
     ),
   );
 }
-

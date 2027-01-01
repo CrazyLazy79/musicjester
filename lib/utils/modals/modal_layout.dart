@@ -13,7 +13,6 @@ Widget _playlistActionTile(
     title: Text(title),
     onTap: () async {
       if (confirm != null) {
-        Navigator.pop(context);
         final ok = await Modals.showConfirmBottomModal(
           context,
           message: confirm,
@@ -23,7 +22,7 @@ Widget _playlistActionTile(
       }
       final message = await action(context.read<LibraryService>());
       if (!context.mounted) return;
-      if (confirm == null) Navigator.pop(context);
+      Navigator.pop(context);
       BottomMessage.showText(context, message);
     },
   );

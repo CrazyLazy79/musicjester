@@ -4,15 +4,16 @@
 
 | Tool | Version |
 | --- | --- |
-| Flutter | 3.50.3 (Dart 3.14.3) |
+| Flutter | 3.50.4 (Dart 3.14.4) |
 | Android Gradle Plugin | 9.1.1 |
 | Gradle | 9.3.1 |
 | Kotlin (app) | 2.2.20 |
-| Java | 21 (compile target 17) |
-| Android SDK | platform 36, build-tools 36.0.0 |
+| Java | 17 |
+| Android SDK | platform 37, build-tools 36.0.0 |
 
-`dynamic_color 1.9.0` and `audio_session 0.2.4` keep Kotlin 2.3.20 in
-their own build scripts.
+`dynamic_color 1.9.0` and `audio_session 0.2.4` keep their own Kotlin
+Gradle Plugin version in their build scripts. Android file picking uses
+`file_picker 13.6.3` and `android_file_picker 2.4.1`.
 
 ## Project files
 
@@ -26,11 +27,32 @@ their own build scripts.
 - `android/app/build.gradle.kts`:
   - `namespace = "app.musicjester"`
   - `applicationId = "app.musicjester"`
+  - `compileSdk = 37` (`permission_handler_android 14.2.1` needs SDK 37)
   - top-level `kotlin { compilerOptions { jvmTarget = JVM_17 } }`
   - no `resValue` in `defaultConfig` or flavors.
 - `android/app/src/main/res/values/strings.xml`:
   `<string name="app_name">Music Jester</string>`.
 - `pubspec.yaml`: `dynamic_color: ^1.8.1` (resolves to 1.9.0).
+
+## Dependency constraints
+
+Some direct packages stay at the newest version that works with the current
+stable plugin set:
+
+- `dynamic_color 1.9.0`: `dynamic_color 2.1.0` needs `material_ui 1.0.0`.
+  `m3e_collection 0.3.7` and `m3e_design 0.2.1` still use `dynamic_color`
+  and the old Flutter `ThemeData` types.
+- `audio_service_mpris 0.2.1` (stable): it needs `dbus ^0.7.10`. The beta
+  `audio_service_mpris 1.0.0-beta.4` needs `dbus ^0.8.0` and an explicit
+  `AudioServiceMpris.init` call. This keeps `dbus` at 0.7.15,
+  `connectivity_plus` at 7.3.1 and `wakelock_plus` at 1.8.0. Their newer
+  releases (`connectivity_plus 7.3.2`, `wakelock_plus 1.8.2`) need
+  `dbus ^0.8.0`.
+- `file_picker 13.6.3`: Android file picking uses `android_file_picker 2.4.1`.
+  Folder selection keeps `getDirectoryPath()` because it returns a filesystem
+  path on Android, while `pickDirectory()` returns a `content://` tree URI.
+- `permission_handler 13.1.1`: `permission_handler_android 14.2.1` compiles
+  against Android SDK 37, so the app sets `compileSdk = 37`.
 
 ## Build
 
@@ -56,12 +78,10 @@ the build, and copies the APK to `dist/`.
 The script edits the pub cache. Run it after every `flutter pub get`.
 Delete the pub cache and run it again if the plugin versions change.
 
-- `file_picker 11.0.3` (`android/build.gradle`):
-  Kotlin 1.8.22 -> 2.2.20; AGP 8.5.1 -> 9.1.1; always apply
-  `org.jetbrains.kotlin.android`; always set `kotlinOptions.jvmTarget = 17`.
-  The plugin skips the Kotlin Gradle Plugin on AGP 9 and assumes built-in
-  Kotlin. With `android.builtInKotlin=false` its Kotlin source is not
-  compiled.
+- `android_file_picker 2.4.1` (`android/build.gradle.kts`):
+  AGP 8.5.2 -> 9.1.1; Kotlin Gradle Plugin 1.8.22 -> 2.2.20 in its
+  module buildscript. Its AGP 9 path applies `org.jetbrains.kotlin.android`
+  when `android.builtInKotlin=false`.
 - `audio_session 0.2.4` (`android/build.gradle.kts`):
   AGP 9.0.1 -> 9.1.1; always apply `org.jetbrains.kotlin.android`
   (remove the `agpMajor < 9` guard).
@@ -72,8 +92,8 @@ Delete the pub cache and run it again if the plugin versions change.
   Kotlin 1.9.22 -> 2.2.20; AGP 7.3.1 -> 9.1.1; `compileSdk` 34 -> 36;
   `minSdk` 19 -> 24; add Java 17 and Kotlin 17 targets.
 - `dynamic_color 1.9.0` (`android/build.gradle.kts`):
-  AGP 8.13.1 -> 9.1.1; make sure `id("org.jetbrains.kotlin.android")` is
-  in `plugins`.
+  keep AGP 9.1.1 in its buildscript and make sure
+  `id("org.jetbrains.kotlin.android")` is in `plugins`.
 - `media_kit 1.2.6` (`lib/src/player/native/player/real.dart`):
   `network-timeout` 5 -> 30 seconds. The Linux local stream server can take
   longer than 5 seconds to resolve the first YouTube request.
@@ -82,11 +102,11 @@ Delete the pub cache and run it again if the plugin versions change.
 
 These are the errors that the versions above fix:
 
-1. With AGP 8.11.1 and Flutter 3.50.3:
+1. With AGP 8.11.1 and Flutter 3.50.4:
 
        > 'com.android.build.api.dsl.ApplicationDefaultConfig com.android.build.api.dsl.ApplicationExtension.getDefaultConfig()'
 
-   Flutter 3.50.3's Gradle plugin expects AGP 9.1.1. Use AGP 9.1.1.
+   Flutter 3.50.4's Gradle plugin expects AGP 9.1.1. Use AGP 9.1.1.
 
 2. With AGP 9.1.1 and Gradle 9.1.0:
 
@@ -106,9 +126,9 @@ These are the errors that the versions above fix:
    flavors. Put `app_name` in `strings.xml` instead.
 
 5. Plugin errors the patches prevent:
-   - `file_picker` on AGP 9 without the patch:
-     `cannot find symbol FilePickerPlugin` (its Kotlin source is not
-     compiled).
+   - `android_file_picker` on AGP 9 without the patch:
+     its module buildscript pins AGP 8.5.2 and Kotlin 1.8.22, which do not
+     match the app's AGP 9.1.1 and Kotlin 2.2.20 build.
    - `audiotags`, `receive_sharing_intent` and `audio_session`:
      JVM target mismatch errors. The patch sets Java and Kotlin to 17.
      `kotlin.jvm.target.validation.mode=warning` also keeps the build
@@ -133,13 +153,14 @@ package and adds `vlc` as a dependency.
 
 - Manifest: `flatpak/app.musicjester.MusicJester.yml`.
 - App ID: `app.musicjester.MusicJester`. Runtime: `org.freedesktop.Platform//26.08`.
-- Modules: `mpv` with `libmpv` (plus luajit, libass, uchardet, libplacebo), the Flutter 3.50.3 SDK (`flatpak/flutter-sdk-3.50.3.json`), and the app.
+- Modules: `mpv` with `libmpv` (plus luajit, libass, uchardet, libplacebo), the Flutter 3.50.4 SDK (`flatpak/flutter-sdk-3.50.4.json`), and the app.
 - Flathub has no Flutter SDK extension, so the Flutter SDK is a pinned module that uses the `org.freedesktop.Sdk.Extension.llvm22` extension for clang.
 - `flatpak/pubspec-sources.json` holds all pub packages from `pubspec.lock` and the Flutter tool's `flutter_tools/pubspec.lock` for offline builds.
-- After a dependency change, run `python3 tool/update_flatpak_sources.py`. It rebuilds `pubspec-sources.json` and updates the mimalloc and audiotags URL and SHA-256 in the manifest from the plugin files in the pub cache. Add `--check` to test without writing. It needs PyYAML and the Flutter SDK (`FLUTTER_ROOT` or `flutter` on `PATH`).
+- After a dependency change, run `python3 tool/update_flatpak_sources.py`. It rebuilds `pubspec-sources.json` and updates the mimalloc and audiotags URL and SHA-256 in the manifest from the plugin files in the pub cache. It reads plugin versions from `pubspec.lock`. Add `--check` to test without writing. It needs PyYAML and the Flutter SDK (`FLUTTER_ROOT` or `flutter` on `PATH`).
+- The Flatpak app is x86_64 only. The audiotags package ships an x86-64 only `libaudiotags.so`, so an arm64 build cannot work. The app module has `only-arches: [x86_64]`, and `flatpak/flathub.json` limits the Flathub build to x86_64.
 - The Flatpak app ID is `app.musicjester.MusicJester`. The Linux app (`linux/CMakeLists.txt`) uses the same ID, so the window matches the desktop file (`StartupWMClass`). The Debian package and command are still `music-jester`.
 - This manifest uses a local folder source (`type: dir`, `path: ..`). Flathub needs a `git` source for the app module instead.
-- Flathub submission: run `python3 tool/prepare_flathub.py` after you push the release tag. It writes `dist/flathub/` with a manifest that uses the git tag and commit, plus the metainfo, desktop file, Flutter SDK json, `pubspec-sources.json` and `shared-modules`. Copy that folder into a branch of your `flathub/flathub` fork and open a pull request. Run the script again for each release.
+- Flathub submission: run `python3 tool/prepare_flathub.py` after you push the release tag. It writes `dist/flathub/` with a manifest that uses the git tag and commit, plus the metainfo, desktop file, Flutter SDK json, `patches/`, `pubspec-sources.json`, `flathub.json` and `shared-modules`. Copy that folder into a branch of your `flathub/flathub` fork and open a pull request. Run the script again for each release.
 - The script needs `flatpak-builder` or `org.flatpak.Builder`. It clears `repo/` and writes `dist/music-jester-v<version>-x86_64.flatpak`.
 
 ## Linux smoke test
@@ -148,7 +169,7 @@ package and adds `vlc` as a dependency.
 bash tool/smoke_linux.sh
 ```
 
-`tool/smoke_linux.sh` starts the built Linux app under a virtual display (`Xvfb :98`, no window is shown), waits until the log says `Generic streaming server started`, and then stops the app. It needs the release bundle (`flutter build linux --release`) or a path to an installed binary. The Quality Check workflow runs it in the `linux-smoke` job.
+`tool/smoke_linux.sh` starts the built Linux app under a virtual display (`Xvfb :98`, no window is shown), waits until the log says `Local audio server started`, and then stops the app. It needs the release bundle (`flutter build linux --release`) or a path to an installed binary. The Quality Check workflow runs it in the `linux-smoke` job.
 
 ## Windows build
 
@@ -157,7 +178,7 @@ bash tool/build_windows.sh
 ```
 
 - The Windows runner is in `windows/`. The app is 64-bit (`music-jester.exe`).
-- `tool/build_windows.sh` finds the audiotags plugin in the pub cache, reads its version from the plugin's `CMakeLists.txt`, downloads `windows.tar.gz` and unpacks the DLL before the build.
+- `tool/build_windows.sh` reads the audiotags version from `pubspec.lock`, finds that plugin in the pub cache, downloads `windows.tar.gz` and unpacks the DLL before the build.
 - Zip `build/windows/x64/runner/Release` to share it.
 - Installer: `windows/installer.iss` (Inno Setup 6). Build it after the release build from the source folder:
 
@@ -271,7 +292,7 @@ Inno Setup can also sign during the build with the `SignTool` directive in `wind
 ## Notes
 
 - The build warns that the app and several plugins apply the Kotlin
-  Gradle Plugin. Flutter 3.50.3 builds with this. A future Flutter
+  Gradle Plugin. Flutter 3.50.4 builds with this. A future Flutter
   version may require migration to built-in Kotlin.
 - `tool/patch_plugins.sh` changes files under `~/.pub-cache`. Run it on
   every new machine.
