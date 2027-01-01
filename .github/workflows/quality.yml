@@ -57,7 +57,8 @@ jobs:
         run: bash tool/smoke_linux.sh
       - name: Start virtual audio output
         run: |
-          export XDG_RUNTIME_DIR="/tmp/mj-pulse-runtime-$(id -u)"
+          XDG_RUNTIME_DIR="/tmp/mj-pulse-runtime-$(id -u)"
+          export XDG_RUNTIME_DIR
           mkdir -p "$XDG_RUNTIME_DIR"
           chmod 700 "$XDG_RUNTIME_DIR"
           pulseaudio --start --exit-idle-time=-1
@@ -65,5 +66,6 @@ jobs:
           pactl set-default-sink music_jester_test
       - name: Test MPRIS Stop
         run: |
-          export XDG_RUNTIME_DIR="/tmp/mj-pulse-runtime-$(id -u)"
+          XDG_RUNTIME_DIR="/tmp/mj-pulse-runtime-$(id -u)"
+          export XDG_RUNTIME_DIR
           bash tool/test_mpris_linux.sh
