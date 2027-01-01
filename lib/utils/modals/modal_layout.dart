@@ -70,10 +70,8 @@ BottomModalLayout _favouritesBottomModal(BuildContext context, Map playlist) {
             dense: true,
             title: Text(S.of(context).Download),
             leading: Icon(AdaptiveIcons.download),
-            onTap: () async {
-              Navigator.pop(context);
-              BottomMessage.showText(context, S.of(context).Download_Started);
-              GetIt.I<DownloadManager>().downloadPlaylist(playlist);
+            onTap: () {
+              DownloadActions.startPlaylist(context, playlist);
             },
           ),
         ],

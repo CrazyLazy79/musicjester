@@ -10,6 +10,7 @@ mixin _MediaPlayerRecovery on _MediaPlayerBase {
       await _recoverPlaybackWith(
         songs: queueRetry.songs,
         index: queueRetry.index,
+        initialPosition: queueRetry.position,
       );
       return;
     }
@@ -83,6 +84,7 @@ mixin _MediaPlayerRecovery on _MediaPlayerBase {
   Future<void> _recoverPlaybackWith({
     List<Map<String, dynamic>>? songs,
     int? index,
+    Duration? initialPosition,
   }) async {
     if (_recovering) return;
     _recovering = true;
@@ -92,10 +94,12 @@ mixin _MediaPlayerRecovery on _MediaPlayerBase {
       if (queue == null || queue.isEmpty || trackIndex == null) return;
       if (trackIndex < 0 || trackIndex >= queue.length) return;
       final title = queue[trackIndex]['title']?.toString() ?? 'this track';
+      final resumePosition = initialPosition ?? _player.position;
       if (await NetworkStatus.isOffline()) {
         _pendingQueueRetry = _PendingQueueRetry(
           songs: queue,
           index: trackIndex,
+          position: resumePosition,
         );
         try {
           await _player.pause();
@@ -119,6 +123,7 @@ mixin _MediaPlayerRecovery on _MediaPlayerBase {
                 await _player.setAudioSources(
                   sources,
                   initialIndex: trackIndex,
+                  initialPosition: resumePosition,
                 );
                 if (!_isSessionValid(session)) return;
                 await _player.play();
@@ -135,6 +140,7 @@ mixin _MediaPlayerRecovery on _MediaPlayerBase {
               _pendingQueueRetry = _PendingQueueRetry(
                 songs: queue,
                 index: trackIndex,
+                position: resumePosition,
               );
               return RecoveryAction.stop;
             }

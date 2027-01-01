@@ -28,6 +28,32 @@ class _FakeFileStorage implements FileStorage {
   }
 
   @override
+  Future<Uint8List?> fetchCoverArt(
+    Map song, {
+    Duration timeout = FileStorage.coverFetchTimeout,
+  }) async => null;
+
+  @override
+  Future<File?> saveDownloadedFile(
+    File partFile,
+    Map song, {
+    required int expectedBytes,
+    Uint8List? coverArt,
+    String extension = 'm4a',
+  }) async {
+    if (await partFile.length() != expectedBytes) return null;
+    final base = sanitizeSongFileName(song['title']?.toString() ?? '');
+    var number = 0;
+    late File file;
+    do {
+      final name = number == 0 ? base : '$base($number)';
+      file = File('$musicPath/$name.$extension');
+      number++;
+    } while (await file.exists());
+    return partFile.rename(file.path);
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

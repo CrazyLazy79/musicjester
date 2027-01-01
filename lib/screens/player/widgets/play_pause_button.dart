@@ -50,9 +50,7 @@ class _PlayPauseButtonState extends State<PlayPauseButton>
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {
-              GetIt.I<MediaPlayer>().player.playing
-                  ? GetIt.I<MediaPlayer>().player.pause()
-                  : GetIt.I<MediaPlayer>().player.play();
+              GetIt.I<MediaPlayer>().togglePlayPause();
             },
             child: Container(
               height: 60,

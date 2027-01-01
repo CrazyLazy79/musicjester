@@ -68,6 +68,34 @@ void main() {
     expect(target.songs, hasLength(2));
   });
 
+  test('drops plain http artwork from public hosts', () {
+    final browse = AndroidAutoBrowse();
+    final items = browse.children(
+      parentMediaId: AndroidAutoBrowse.favouritesId,
+      rootId: 'root',
+      favourites: [
+        {
+          'videoId': 'fav3',
+          'title': 'Plain Art',
+          'thumbnails': [
+            {'url': 'http://example.com/fav3.jpg'},
+          ],
+        },
+        {
+          'videoId': 'fav4',
+          'title': 'LAN Art',
+          'thumbnails': [
+            {'url': 'http://192.168.1.5/fav4.jpg'},
+          ],
+        },
+      ],
+      downloads: downloads,
+      playlists: playlists,
+    );
+    expect(items[0].artUri, isNull);
+    expect(items[1].artUri.toString(), 'http://192.168.1.5/fav4.jpg');
+  });
+
   test('playlists list their songs and keep the playlist in the target', () {
     final browse = AndroidAutoBrowse();
     final folders = browse.children(

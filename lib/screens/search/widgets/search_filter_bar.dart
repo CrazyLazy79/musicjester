@@ -1,14 +1,87 @@
 part of '../search_page.dart';
 
+class _SearchTypeBar extends StatefulWidget {
+  const _SearchTypeBar();
+
+  @override
+  State<_SearchTypeBar> createState() => _SearchTypeBarState();
+}
+
+class _SearchTypeBarState extends State<_SearchTypeBar> {
+  String _label(BuildContext context, SearchTypeFilter value) {
+    final s = S.of(context);
+    return switch (value) {
+      SearchTypeFilter.all => s.All_Types,
+      SearchTypeFilter.songs => s.Songs,
+      SearchTypeFilter.artists => s.Artists,
+      SearchTypeFilter.albums => s.Albums,
+      SearchTypeFilter.videos => s.Videos,
+      SearchTypeFilter.downloaded => s.Downloaded,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return BlocBuilder<SearchCubit, SearchState>(
+      builder: (context, state) {
+        final cubit = context.read<SearchCubit>();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 300),
+              child: Tooltip(
+                message: s.Filter_By_Type,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<SearchTypeFilter>(
+                      key: const ValueKey('search-filter-type'),
+                      value: cubit.typeFilter,
+                      isDense: true,
+                      isExpanded: true,
+                      borderRadius: BorderRadius.circular(8),
+                      items: [
+                        for (final option in SearchTypeFilter.values)
+                          DropdownMenuItem<SearchTypeFilter>(
+                            value: option,
+                            child: Text(
+                              _label(context, option),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (option) {
+                        if (option == null) return;
+                        cubit.setTypeFilter(option);
+                        setState(() {});
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _SearchFilterBar extends StatelessWidget {
   const _SearchFilterBar({
     required this.sourceFilter,
-    required this.typeFilter,
     required this.durationFilter,
   });
 
   final SearchSourceFilter sourceFilter;
-  final SearchTypeFilter typeFilter;
   final SearchDurationFilter durationFilter;
 
   Widget _dropdown<T extends Enum>(
@@ -55,16 +128,6 @@ class _SearchFilterBar extends StatelessWidget {
     );
   }
 
-  String _typeLabel(BuildContext context, SearchTypeFilter value) {
-    final s = S.of(context);
-    return switch (value) {
-      SearchTypeFilter.all => s.All_Types,
-      SearchTypeFilter.songs => s.Songs,
-      SearchTypeFilter.videos => s.Videos,
-      SearchTypeFilter.downloaded => s.Downloaded,
-    };
-  }
-
   String _durationLabel(BuildContext context, SearchDurationFilter value) {
     final s = S.of(context);
     return switch (value) {
@@ -100,18 +163,6 @@ class _SearchFilterBar extends StatelessWidget {
                   values: SearchSourceFilter.values,
                   label: (value) => _filterSourceLabel(context, value),
                   onChanged: cubit.setSourceFilter,
-                ),
-              ),
-              SizedBox(
-                width: itemWidth,
-                child: _dropdown<SearchTypeFilter>(
-                  context,
-                  key: const ValueKey('search-filter-type'),
-                  tooltip: s.Filter_By_Type,
-                  value: typeFilter,
-                  values: SearchTypeFilter.values,
-                  label: (value) => _typeLabel(context, value),
-                  onChanged: cubit.setTypeFilter,
                 ),
               ),
               SizedBox(

@@ -51,18 +51,18 @@ class SongTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    double height =
-        (song['aspectRatio'] != null ? 50 / song['aspectRatio'] : 50)
-            .toDouble();
+    double height = 50;
+    final aspectRatio = song['aspectRatio'];
+    if (aspectRatio is num && aspectRatio.isFinite && aspectRatio > 0) {
+      height = (50 / aspectRatio).toDouble();
+    }
     return LibraryTile(
       onTap: () => (onTap ?? _onTap)(context, song),
       onLongPress: () => (onLongPress ?? _onLongPress)(context, song),
       title: Text(
         song['title'] ?? "",
         maxLines: 1,
-        style: Theme.of(
-          context,
-        ).textTheme.bodyMedium?.copyWith(
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
           fontSize: 14,
           fontWeight: FontWeight.w600,
         ),

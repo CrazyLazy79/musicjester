@@ -211,26 +211,46 @@ Stream<List<int>> streamAudioBytes(
   AudioOnlyStreamInfo audioStream,
   int start,
   int end,
-) async* {
+) {
+  return streamAudioRangeBytes(audioStream.url, start, end);
+}
+
+/// Reads bytes [start] to [end] from [url].
+///
+/// A server can ignore the Range header and send the full body with HTTP 200.
+/// In that case skip the leading [start] bytes so the result still starts at
+/// the requested offset. HTTP 206 bodies already start at [start].
+@visibleForTesting
+Stream<List<int>> streamAudioRangeBytes(Uri url, int start, int end) async* {
   if (end <= start) return;
 
   final client = http.Client();
   try {
-    final request = http.Request('GET', audioStream.url);
+    final request = http.Request('GET', url);
     request.headers['Range'] = 'bytes=$start-${end - 1}';
     final response = await client.send(request);
     if (response.statusCode != 200 && response.statusCode != 206) {
       throw Exception('YouTube returned HTTP ${response.statusCode}.');
     }
 
+    var skip = response.statusCode == 200 ? start : 0;
     var remaining = end - start;
     await for (final chunk in response.stream) {
       if (remaining <= 0) break;
-      if (chunk.length <= remaining) {
-        yield chunk;
-        remaining -= chunk.length;
+      var data = chunk;
+      if (skip > 0) {
+        if (data.length <= skip) {
+          skip -= data.length;
+          continue;
+        }
+        data = data.sublist(skip);
+        skip = 0;
+      }
+      if (data.length <= remaining) {
+        yield data;
+        remaining -= data.length;
       } else {
-        yield chunk.sublist(0, remaining);
+        yield data.sublist(0, remaining);
         remaining = 0;
       }
     }

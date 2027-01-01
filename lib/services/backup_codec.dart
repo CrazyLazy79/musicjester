@@ -203,7 +203,13 @@ Future<PreparedBackup?> prepareBackupForRestore(
         return null;
       }
       final videoId = song['videoId'];
-      if (videoId != null && (videoId is! String || videoId.trim().isEmpty)) {
+      if (videoId == null) {
+        // The box key is the authoritative record ID. Fill a missing videoId
+        // from it so restored history entries can be played and removed.
+        song['videoId'] = entry.key;
+      } else if (videoId is! String ||
+          videoId.trim().isEmpty ||
+          videoId != entry.key) {
         return null;
       }
       checked[entry.key] = song;

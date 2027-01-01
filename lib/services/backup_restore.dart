@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 
 import 'app_logger.dart';
@@ -19,12 +20,18 @@ class BackupRestoreService {
   final SongHistory history;
   final DownloadManager downloads;
 
+  /// Test hook: runs after the downloads section is applied so a test can
+  /// force a failure after earlier sections changed.
+  @visibleForTesting
+  final Future<void> Function()? debugAfterDownloads;
+
   const BackupRestoreService({
     required this.settings,
     required this.favourites,
     required this.library,
     required this.history,
     required this.downloads,
+    this.debugAfterDownloads,
   });
 
   Future<bool> applyBackup(Map<String, dynamic> data) async {
@@ -46,6 +53,7 @@ class BackupRestoreService {
       final oldPlaylists = Map<String, dynamic>.from(library.playlists);
       final oldHistory = history.all;
       final oldDownloads = downloads.downloads;
+      var downloadsChanged = false;
 
       try {
         if (prepared.favourites != null) {
@@ -57,11 +65,13 @@ class BackupRestoreService {
         if (prepared.history != null) {
           await history.setHistory(prepared.history!);
         }
-        if (prepared.downloads != null) {
-          await downloads.setDownloads(prepared.downloads!);
-        }
         if (prepared.settings != null) {
-          await settings.setSettings(prepared.settings!);
+          await settings.replacePublicSettings(prepared.settings!);
+        }
+        if (prepared.downloads != null) {
+          downloadsChanged = true;
+          await downloads.setDownloads(prepared.downloads!);
+          await debugAfterDownloads?.call();
         }
       } catch (e) {
         await _rollbackBackup(
@@ -75,6 +85,7 @@ class BackupRestoreService {
           historySnapshot: oldHistory,
           downloads: downloads,
           downloadsSnapshot: oldDownloads,
+          downloadsChanged: downloadsChanged,
         );
         rethrow;
       }
@@ -104,6 +115,7 @@ class BackupRestoreService {
     required Map historySnapshot,
     required DownloadManager downloads,
     required Map downloadsSnapshot,
+    required bool downloadsChanged,
   }) async {
     Future<void> step(String name, Future<void> Function() run) async {
       try {
@@ -125,12 +137,16 @@ class BackupRestoreService {
     await step('playlists', () => library.replacePlaylists(playlistsSnapshot));
     await step('history', () => history.restoreSnapshot(historySnapshot));
     await step(
-      'downloads',
-      () => downloads.restoreDownloadsSnapshot(downloadsSnapshot),
-    );
-    await step(
       'settings',
       () => settings.restoreBackupSnapshot(settingsSnapshot),
     );
+    if (downloadsChanged) {
+      await step('downloads', () async {
+        await downloads.restoreDownloadsSnapshot(downloadsSnapshot);
+        // Restored records may say DOWNLOADING or QUEUED, but the restore
+        // stopped those workers. Normalize them so they are not stuck.
+        await downloads.reInit();
+      });
+    }
   }
 }

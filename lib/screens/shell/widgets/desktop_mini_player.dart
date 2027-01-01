@@ -156,8 +156,7 @@ class DesktopMiniPlayer extends StatelessWidget {
                                 ? S.of(context).Pause
                                 : S.of(context).Play,
                             onPressed: () {
-                              final player = mediaPlayer.player;
-                              player.playing ? player.pause() : player.play();
+                              mediaPlayer.togglePlayPause();
                             },
                             style: IconButton.styleFrom(
                               backgroundColor: theme.colorScheme.primary,

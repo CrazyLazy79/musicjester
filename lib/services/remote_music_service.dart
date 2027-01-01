@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
 
+import '../utils/url_policy.dart';
 import 'secret_box.dart';
 
 part 'remote_service/remote_models.dart';
@@ -137,45 +138,6 @@ class RemoteMusicService extends ChangeNotifier {
     return value;
   }
 
-  /// True for names and addresses on this machine or the local network.
-  /// Plain http:// is accepted only for these.
-  static bool isLocalServerHost(String host) {
-    final h = host.toLowerCase();
-    if (h.isEmpty) return false;
-    if (h == 'localhost' || h.endsWith('.localhost') || h.endsWith('.local')) {
-      return true;
-    }
-    if (h.contains(':')) {
-      if (h == '::1') return true;
-      // Only IPv6 unique local (fc00::/7) and link-local (fe80::/10).
-      final address = InternetAddress.tryParse(h.split('%').first);
-      if (address == null || address.type != InternetAddressType.IPv6) {
-        return false;
-      }
-      final bytes = address.rawAddress;
-      if (bytes.length != 16) return false;
-      final first = bytes[0];
-      final second = bytes[1];
-      if ((first & 0xfe) == 0xfc) return true;
-      return first == 0xfe && (second & 0xc0) == 0x80;
-    }
-    // A single label name such as "navidrome" is usually a LAN machine.
-    if (!h.contains('.')) return true;
-    final parts = h.split('.');
-    if (parts.length != 4) return false;
-    final numbers = <int>[];
-    for (final part in parts) {
-      final n = int.tryParse(part);
-      if (n == null || n < 0 || n > 255) return false;
-      numbers.add(n);
-    }
-    if (numbers[0] == 127 || numbers[0] == 10) return true;
-    if (numbers[0] == 192 && numbers[1] == 168) return true;
-    if (numbers[0] == 172 && numbers[1] >= 16 && numbers[1] <= 31) return true;
-    if (numbers[0] == 169 && numbers[1] == 254) return true;
-    return false;
-  }
-
   /// Adds the current login to cover URLs from a saved queue song.
   /// Saved songs carry no login values and no stream URL.
   Map<String, dynamic> hydrateRemoteSong(Map<String, dynamic> song) {
@@ -240,7 +202,7 @@ class RemoteMusicService extends ChangeNotifier {
     final storedToken = box.get('TOKEN')?.toString();
     if ((kindName == 'subsonic' || kindName == 'jellyfin') &&
         url != null &&
-        url.isNotEmpty &&
+        isSecureOrLocalUrl(url) &&
         storedToken != null &&
         storedToken.isNotEmpty) {
       var token = storedToken;

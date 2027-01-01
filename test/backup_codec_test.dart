@@ -144,6 +144,33 @@ void main() {
       );
     });
 
+    test(
+      'fills a missing history videoId and rejects a mismatched one',
+      () async {
+        Future<PreparedBackup?> prepare(Map<String, dynamic> song) {
+          return prepareBackupForRestore(
+            {
+              'song_history': {'history-id': song},
+            },
+            privateSettingsKeys: const {},
+            fileExists: (_) async => false,
+            isAllowedDownloadPath: (_) => false,
+          );
+        }
+
+        final missing = await prepare({'title': 'Song'});
+        expect(missing, isNotNull);
+        expect(missing!.history!['history-id']['videoId'], 'history-id');
+        expect(
+          await prepare({'videoId': 'history-id', 'title': 'Song'}),
+          isNotNull,
+        );
+        expect(await prepare({'videoId': 'other-id', 'title': 'Song'}), isNull);
+        expect(await prepare({'videoId': '', 'title': 'Song'}), isNull);
+        expect(await prepare({'videoId': 4, 'title': 'Song'}), isNull);
+      },
+    );
+
     test('rejects malformed equalizer settings in a backup', () async {
       Future<PreparedBackup?> prepare(Object? equalizer) {
         return prepareBackupForRestore(

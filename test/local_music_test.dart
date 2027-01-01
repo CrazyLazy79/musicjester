@@ -166,6 +166,32 @@ void main() {
     expect(tagReads, isEmpty, reason: 'restoring must not scan again');
   });
 
+  test('search index reflects scans and a cleared folder', () async {
+    await writeFile('a.mp3', 'one');
+    final tags = <String, LocalTrackInfo?>{
+      'a.mp3': const LocalTrackInfo(title: 'Old Song'),
+    };
+    final service = await createService(tags: tags);
+    addTearDown(service.dispose);
+    await service.scanFolder(musicDir.path);
+    expect(service.searchSongs('old').map((song) => song['title']), [
+      'Old Song',
+    ]);
+    expect(service.searchSongs('old'), hasLength(1));
+
+    await service.clearFolder();
+    expect(service.searchSongs('old'), isEmpty);
+
+    await File('${musicDir.path}/a.mp3').delete();
+    await writeFile('b.mp3', 'two');
+    tags['b.mp3'] = const LocalTrackInfo(title: 'New Song');
+    await service.scanFolder(musicDir.path);
+    expect(service.searchSongs('new').map((song) => song['title']), [
+      'New Song',
+    ]);
+    expect(service.searchSongs('old'), isEmpty);
+  });
+
   test('scanning again refreshes the song list', () async {
     final first = await writeFile('a.mp3', 'one');
     await writeFile('b.mp3', 'two');

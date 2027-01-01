@@ -18,11 +18,7 @@ class AndroidWidgetService {
       try {
         switch (call.arguments) {
           case 'toggle':
-            if (audioPlayer.playing) {
-              await audioPlayer.pause();
-            } else {
-              await audioPlayer.play();
-            }
+            await player.togglePlayPause();
             break;
           case 'previous':
             await audioPlayer.seekToPrevious();

@@ -97,6 +97,23 @@ Delete the pub cache and run it again if the plugin versions change.
 - `media_kit 1.2.6` (`lib/src/player/native/player/real.dart`):
   `network-timeout` 5 -> 30 seconds. The Linux local stream server can take
   longer than 5 seconds to resolve the first YouTube request.
+- `connectivity_plus 7.3.1` (`ConnectivityBroadcastReceiver.java`):
+  send the current network state in `onBlockedStatusChanged` when Android
+  unblocks the app. Without this, the change stream can stay on `[none]`
+  after a network change in the background, so online pages still say there
+  is no connection.
+- `audio_service_mpris 0.2.1` (`lib/audio_service_mpris.dart` and
+  `lib/mpris.dart`): handle the MPRIS `Stop` control by sending the
+  `mprisStop` custom action to the app, report `Stopped` and clear metadata
+  when the handler is idle, and ignore controls while stopped. Without this,
+  `Stop` returns success but does nothing, stale events can show `Paused`
+  after a stop, and controls can wait on a disposed player.
+- `just_audio_background 0.0.1-beta.17` (`lib/just_audio_background.dart`):
+  expose the handler custom event stream to the app, forward the `mprisStop`
+  custom action to it, clear the handler queue and media item on stop, and
+  guard player controls when no player is loaded. Without this, MPRIS Stop
+  cannot reach the app player, and a control after stop can hang on the
+  disposed player.
 
 ## Exact Android build errors
 
@@ -170,6 +187,14 @@ bash tool/smoke_linux.sh
 ```
 
 `tool/smoke_linux.sh` starts the built Linux app under a virtual display (`Xvfb :98`, no window is shown), waits until the log says `Local audio server started`, and then stops the app. It needs the release bundle (`flutter build linux --release`) or a path to an installed binary. The Quality Check workflow runs it in the `linux-smoke` job.
+
+## Linux MPRIS test
+
+```sh
+bash tool/test_mpris_linux.sh
+```
+
+`tool/test_mpris_linux.sh` starts the built app with a private session bus and virtual display, plays a seeded local track, calls MPRIS `Stop`, and checks that `PlaybackStatus` becomes `Stopped`, the position stops, the metadata clears, and controls do not restart playback. It needs the release bundle, `dbus-run-session`, `gdbus`, `Xvfb`, `python3`, Dart from the Flutter SDK and an audio output. The Quality Check workflow runs it in the `linux-smoke` job with a virtual PulseAudio output.
 
 ## Windows build
 
@@ -282,12 +307,39 @@ Inno Setup can also sign during the build with the `SignTool` directive in `wind
   local test server. The default is `https://all.api.radio-browser.info`.
 - Jellyfin and Navidrome (Subsonic) support albums, artists, playlists,
   album search and paged album loading. Plain `http://` server addresses
-  are accepted only for localhost and private LAN addresses. The Android
-  network config allows cleartext because Android cannot list IP ranges;
-  `RemoteMusicService.normalizeServerUrl` enforces the rule for the app.
+  are accepted only for localhost and private LAN addresses. See
+  [Android cleartext policy](#android-cleartext-policy).
 - Remote login tokens are saved encrypted. The 32-byte key is kept in the
   Linux Secret Service keyring when it is available; otherwise it is kept
   in `<app support>/remote_key.bin` with mode 600.
+
+### Android cleartext policy
+
+`android/app/src/main/res/xml/network_security_config.xml` sets
+`cleartextTrafficPermitted="true"` on its base config. This OS-level
+allowance must stay for two reasons:
+
+1. Android's network security config matches host names or single IP
+   addresses. It has no CIDR or address-range rule, so it cannot allow only
+   private LAN addresses (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`,
+   IPv6 unique local and link-local). The user can enter any private
+   server address, so the list cannot be written at build time.
+2. ExoPlayer (used by `just_audio` on Android) reads this policy and blocks
+   plain `http://` when cleartext is off. It must play streams from local
+   `http://` servers and from the app's local stream server on
+   `http://127.0.0.1:<port>`.
+
+The app enforces the real limit in Dart code. Dart's HTTP stack does not
+read the Android network security config. `lib/utils/url_policy.dart`
+(`isSecureOrLocalUrl` and `isLocalServerHost`) allows `https://` for any
+host and plain `http://` only for `localhost`, `.localhost`/`.local` names,
+single-label LAN names, loopback and private IPv4 ranges, and IPv6 loopback,
+unique local and link-local addresses. Server addresses, saved server
+logins, radio stations, stream URLs and cover art use this rule. The
+player, Android Auto, song thumbnails, restored playlists and downloads,
+and cover fetches for file tags reject public `http://` URLs. Artwork from
+restored backups or old saved data cannot load over public `http://`.
+Public `http://` URLs are rejected.
 
 ## Notes
 

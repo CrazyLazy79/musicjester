@@ -7,6 +7,7 @@ import 'package:gyawun/services/playback_state.dart';
 import 'package:gyawun/services/remote_music_service.dart';
 import 'package:gyawun/services/secret_box.dart';
 import 'package:gyawun/services/settings_manager.dart';
+import 'package:gyawun/utils/url_policy.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -255,6 +256,42 @@ void main() {
     expect(service.isLoggedIn, false);
   });
 
+  test(
+    'ignores a saved login that uses plain http for a public host',
+    () async {
+      final box = await Hive.openBox(RemoteMusicService.boxName);
+      await box.putAll({
+        'KIND': 'jellyfin',
+        'URL': 'http://jelly.test',
+        'USERNAME': 'lester',
+        'TOKEN': 'token-public-http',
+      });
+      final service = await createService(
+        client: MockClient((_) async => http.Response('', 404)),
+      );
+      expect(service.isLoggedIn, false);
+      expect(service.serverUrl, isNull);
+    },
+  );
+
+  test('loads a saved login on a local plain http server', () async {
+    final key = SecretBox(List<int>.filled(32, 3));
+    final box = await Hive.openBox(RemoteMusicService.boxName);
+    await box.putAll({
+      'KIND': 'jellyfin',
+      'URL': 'http://192.168.1.5:8096',
+      'USERNAME': 'lester',
+      'TOKEN': key.encrypt('token-local-http'),
+    });
+    final service = await RemoteMusicService.create(
+      client: MockClient((_) async => http.Response('', 404)),
+      secretBox: key,
+    );
+    expect(service.isLoggedIn, true);
+    expect(service.serverUrl, 'http://192.168.1.5:8096');
+    expect(service.streamUrlForTrack('t1'), contains('192.168.1.5:8096'));
+  });
+
   test('redacts tokens in URLs inside log text', () {
     const subsonic =
         'GET https://music.test/rest/stream.view?u=lester&t=abc123&s=salty&id=s1';
@@ -387,33 +424,66 @@ void main() {
     );
   });
 
+  test('accepts https anywhere and plain http only for local hosts', () {
+    expect(isSecureOrLocalUrl('https://music.example.com/a'), true);
+    expect(isSecureOrLocalUrl('http://192.168.1.5:4533'), true);
+    expect(isSecureOrLocalUrl('http://localhost:8096'), true);
+    expect(isSecureOrLocalUrl('http://music.example.com'), false);
+    expect(isSecureOrLocalUrl('http://8.8.8.8'), false);
+    expect(isSecureOrLocalUrl('file:///tmp/song.mp3'), false);
+    expect(isSecureOrLocalUrl('not a url'), false);
+    expect(
+      allowedNetworkUrl(' https://img.test/a.jpg '),
+      'https://img.test/a.jpg',
+    );
+    expect(
+      allowedNetworkUrl('http://192.168.1.5/a.jpg'),
+      'http://192.168.1.5/a.jpg',
+    );
+    expect(allowedNetworkUrl('http://img.test/a.jpg'), '');
+    expect(allowedNetworkUrl(null), '');
+    expect(
+      allowedNetworkUri('https://img.test/a.jpg'),
+      Uri.parse('https://img.test/a.jpg'),
+    );
+    expect(
+      allowedNetworkUri('http://192.168.1.5/a.jpg'),
+      Uri.parse('http://192.168.1.5/a.jpg'),
+    );
+    expect(allowedNetworkUri('http://img.test/a.jpg'), isNull);
+  });
+
   test(
     'accepts only local IPv6 ranges, not names that start with fc or fd',
     () {
-      expect(RemoteMusicService.isLocalServerHost('fcbank.com'), false);
-      expect(RemoteMusicService.isLocalServerHost('fd.example.com'), false);
-      expect(RemoteMusicService.isLocalServerHost('fc00::1'), true);
-      expect(RemoteMusicService.isLocalServerHost('fd12:3456:789a::1'), true);
-      expect(RemoteMusicService.isLocalServerHost('fe80::1'), true);
-      expect(RemoteMusicService.isLocalServerHost('::1'), true);
-      expect(RemoteMusicService.isLocalServerHost('2001:db8::1'), false);
+      expect(isLocalServerHost('fcbank.com'), false);
+      expect(isLocalServerHost('fd.example.com'), false);
+      expect(isLocalServerHost('fc00::1'), true);
+      expect(isLocalServerHost('fd12:3456:789a::1'), true);
+      expect(isLocalServerHost('fe80::1'), true);
+      expect(isLocalServerHost('::1'), true);
+      expect(isLocalServerHost('2001:db8::1'), false);
     },
   );
 
-  test('Android network config allows the same cleartext as the app', () {
-    final config = File(
-      'android/app/src/main/res/xml/network_security_config.xml',
-    ).readAsStringSync();
-    // The app allows plain http for private LAN servers, which Android cannot
-    // list as IP ranges. The OS config must not block what the app accepts.
-    expect(
-      RegExp(
-        r'<base-config[^>]*cleartextTrafficPermitted="true"',
-      ).hasMatch(config),
-      true,
-    );
-    expect(config.contains('cleartextTrafficPermitted="false"'), false);
-  });
+  test(
+    'Android network config keeps the required base cleartext allowance',
+    () {
+      final config = File(
+        'android/app/src/main/res/xml/network_security_config.xml',
+      ).readAsStringSync();
+      // Android cannot limit cleartext to LAN IP ranges, and ExoPlayer needs
+      // cleartext for LAN and loopback streams. Dart code limits public http.
+      expect(
+        RegExp(
+          r'<base-config[^>]*cleartextTrafficPermitted="true"',
+        ).hasMatch(config),
+        true,
+      );
+      expect(config.contains('cleartextTrafficPermitted="false"'), false);
+      expect(config.contains('lib/utils/url_policy.dart'), true);
+    },
+  );
 
   group('Subsonic login', () {
     test('logs in with a salted token and saves the login', () async {
@@ -709,6 +779,8 @@ void main() {
       expect(album.songCount, 2);
       expect(album.year, 2020);
       final coverUri = Uri.parse(album.coverUrl!);
+      expect(coverUri.scheme, 'https');
+      expect(coverUri.host, 'music.test');
       expect(coverUri.path, '/rest/getCoverArt.view');
       expect(coverUri.queryParameters['id'], 'cov-1');
       expect(coverUri.queryParameters['u'], 'lester');

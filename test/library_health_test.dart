@@ -186,6 +186,73 @@ void main() {
   });
 
   test(
+    'does not treat a missing local file as the copy that keeps a download',
+    () async {
+      final service = LibraryHealthService(
+        localSongs: [
+          localSong('1', 'Blue Moon', '/music/gone.mp3', artist: 'The Tests'),
+        ],
+        downloads: [
+          downloadSong(
+            'yt-blue',
+            'Blue Moon',
+            '/music/blue.m4a',
+            artist: 'The Tests',
+          ),
+        ],
+        playlists: const {},
+        fileExists: (path) async => path == '/music/blue.m4a',
+      );
+
+      final report = await service.check();
+      expect(report.duplicateGroups, isEmpty);
+      expect(report.missingLocalFiles.single.title, 'Blue Moon');
+      expect(report.brokenDownloads, isEmpty);
+    },
+  );
+
+  test(
+    'ignores a missing duplicate download when choosing a copy to keep',
+    () async {
+      final service = LibraryHealthService(
+        localSongs: const [],
+        downloads: [
+          downloadSong(
+            'yt-lost',
+            'Blue Moon',
+            '/music/lost.m4a',
+            artist: 'The Tests',
+          ),
+          downloadSong(
+            'yt-good',
+            'Blue Moon',
+            '/music/blue.m4a',
+            artist: 'The Tests',
+          ),
+          downloadSong(
+            'yt-extra',
+            'Blue Moon',
+            '/music/extra.m4a',
+            artist: 'The Tests',
+          ),
+        ],
+        playlists: const {},
+        fileExists: (path) async =>
+            path == '/music/blue.m4a' || path == '/music/extra.m4a',
+      );
+
+      final report = await service.check();
+      expect(report.duplicateGroups, hasLength(1));
+      final group = report.duplicateGroups.single;
+      expect(group.entries.map((entry) => entry.downloadKey).toList(), [
+        'yt-good',
+        'yt-extra',
+      ]);
+      expect(group.downloadKeysToRemove, ['yt-extra']);
+    },
+  );
+
+  test(
     'keeps the first download when every duplicate copy is downloaded',
     () async {
       const group = DuplicateSongGroup(

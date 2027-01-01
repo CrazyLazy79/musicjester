@@ -124,9 +124,15 @@ class SongHistory {
     return value.toInt();
   }
 
-  static Map<String, dynamic> _normalizedEntry(Map raw) {
+  static Map<String, dynamic> _normalizedEntry(Map raw, [String? boxKey]) {
     final entry = <String, dynamic>{};
     raw.forEach((key, value) => entry[key.toString()] = value);
+    final videoId = entry['videoId'];
+    if (boxKey != null &&
+        boxKey.isNotEmpty &&
+        (videoId is! String || videoId.trim().isEmpty)) {
+      entry['videoId'] = boxKey;
+    }
     entry['plays'] = _safeInt(entry['plays']);
     entry['createdAt'] = _safeInt(entry['createdAt']);
     entry['updatedAt'] = _safeInt(entry['updatedAt']);
@@ -134,7 +140,12 @@ class SongHistory {
   }
 
   List<Map<String, dynamic>> getList() {
-    final list = _box.values.whereType<Map>().map(_normalizedEntry).toList();
+    final list = <Map<String, dynamic>>[];
+    for (final item in _box.toMap().entries) {
+      final value = item.value;
+      if (value is! Map) continue;
+      list.add(_normalizedEntry(value, item.key.toString()));
+    }
     list.sort(
       (a, b) => (b['updatedAt'] as int).compareTo(a['updatedAt'] as int),
     );
@@ -175,17 +186,27 @@ class SongHistory {
   }
 
   Future<void> setHistory(Map history) async {
+    final normalized = <String, dynamic>{};
     for (final entry in history.entries) {
       if (entry.key is! String ||
           (entry.key as String).trim().isEmpty ||
           entry.value is! Map) {
         throw ArgumentError('Broken history entry.');
       }
+      final boxKey = entry.key as String;
+      final value = Map<String, dynamic>.from(entry.value as Map);
+      final videoId = value['videoId'];
+      if (videoId == null) {
+        value['videoId'] = boxKey;
+      } else if (videoId is! String ||
+          videoId.trim().isEmpty ||
+          videoId != boxKey) {
+        throw ArgumentError('Broken history entry.');
+      }
+      normalized[boxKey] = _normalizedEntry(value, boxKey);
     }
     await _box.clear();
-    await Future.forEach(history.entries, (entry) async {
-      await _box.put(entry.key, _normalizedEntry(entry.value as Map));
-    });
+    await _box.putAll(normalized);
   }
 
   /// Puts back song history saved with [snapshot] after a failed restore.
@@ -194,7 +215,7 @@ class SongHistory {
     final normalized = <String, dynamic>{
       for (final entry in snapshot.entries)
         entry.key.toString(): entry.value is Map
-            ? _normalizedEntry(entry.value as Map)
+            ? _normalizedEntry(entry.value as Map, entry.key.toString())
             : entry.value,
     };
     await _box.putAll(normalized);

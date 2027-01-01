@@ -236,11 +236,16 @@ class BackupStorageCubit extends Cubit<BackupStorageState> {
       }
 
       if (isClosed) return;
-      final String path = action == 'Save'
-          ? await _fileStorage.saveBackUp(backup)
-          : await _fileStorage.shareBackUp(backup);
-
-      _emitResult(path.isEmpty ? const BackupFailure() : BackupSuccess(path));
+      if (action == 'Save') {
+        final path = await _fileStorage.saveBackUp(backup);
+        _emitResult(path.isEmpty ? const BackupFailure() : BackupSuccess(path));
+      } else {
+        final fileName = await _fileStorage.shareBackUp(backup);
+        // A dismissed share sheet is not a failure.
+        if (fileName != null) {
+          _emitResult(BackupSuccess(fileName));
+        }
+      }
     } catch (e, s) {
       AppLogger.error(
         'backup',

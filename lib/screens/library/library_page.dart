@@ -18,6 +18,7 @@ import 'package:gyawun/services/online_music_service.dart';
 import 'package:gyawun/services/remote_music_service.dart';
 import 'package:gyawun/utils/adaptive_widgets/adaptive_widgets.dart';
 import 'package:gyawun/utils/bottom_modals.dart';
+import 'package:gyawun/utils/url_policy.dart';
 import 'package:gyawun/utils/playlist_icon_widget.dart';
 import 'package:gyawun/utils/playlist_icons.dart';
 import 'package:gyawun/screens/library/cubit/library_cubit.dart';
@@ -348,8 +349,7 @@ class _LibraryBody extends StatelessWidget {
     final thumbnailUrls = rawThumbnails is List
         ? rawThumbnails
               .whereType<Map>()
-              .map((thumbnail) => thumbnail['url'])
-              .whereType<String>()
+              .map((thumbnail) => allowedNetworkUrl(thumbnail['url']))
               .where((url) => url.isNotEmpty)
               .toList(growable: false)
         : const <String>[];

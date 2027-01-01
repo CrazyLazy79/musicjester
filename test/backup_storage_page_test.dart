@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -241,6 +242,23 @@ void main() {
     expect(fakes.downloads.findRelinkCalls, 0);
     expect(find.text('Data successfully restored'), findsOneWidget);
     await drainToast(tester);
+  });
+
+  testWidgets('backup sheet hides Share on Linux', (tester) async {
+    await GetIt.I.reset();
+    _registerFakes();
+    addTearDown(GetIt.I.reset);
+
+    await tester.pumpWidget(_app(const Locale('en')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Backup'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Save'), findsOneWidget);
+    expect(
+      find.text('Share'),
+      Platform.isLinux ? findsNothing : findsOneWidget,
+    );
   });
 
   testWidgets('restore failure shows the failure message', (tester) async {

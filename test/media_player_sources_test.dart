@@ -110,6 +110,21 @@ class _FakeAudioPlayerPlatform extends AudioPlayerPlatform {
     SetShuffleModeRequest request,
   ) async => SetShuffleModeResponse();
 
+  @override
+  Future<ConcatenatingInsertAllResponse> concatenatingInsertAll(
+    ConcatenatingInsertAllRequest request,
+  ) async => ConcatenatingInsertAllResponse();
+
+  @override
+  Future<ConcatenatingRemoveRangeResponse> concatenatingRemoveRange(
+    ConcatenatingRemoveRangeRequest request,
+  ) async => ConcatenatingRemoveRangeResponse();
+
+  @override
+  Future<ConcatenatingMoveResponse> concatenatingMove(
+    ConcatenatingMoveRequest request,
+  ) async => ConcatenatingMoveResponse();
+
   Future<void> close() => _events.close();
 }
 
@@ -135,6 +150,7 @@ void main() {
 
   tearDown(() async {
     NetworkStatus.debugCheck = null;
+    NetworkStatus.debugChanges = null;
     await GetIt.I.reset();
     JustAudioPlatform.instance = previousPlatform;
     await Hive.close();
@@ -171,6 +187,49 @@ void main() {
     expect(
       fakePlatform.loadedUris,
       contains('https://cdn.audius.test/v1/tracks/abc/stream'),
+    );
+  });
+
+  test('plays an online song after offline playback and app resume', () async {
+    NetworkStatus.debugChanges = const Stream.empty();
+    final player = await openPlayer();
+    final offlineFile = File('${tempDir.path}/offline.mp3');
+    await offlineFile.writeAsString('audio');
+    final offlineSong = {
+      'videoId': 'local:offline',
+      'title': 'Offline Song',
+      'local': true,
+      'filePath': offlineFile.path,
+    };
+    NetworkStatus.debugCheck = () async => [ConnectivityResult.none];
+    expect(await player.playSong(offlineSong), PlaySongResult.started);
+
+    final onlineSong = OnlineTrack(
+      source: OnlineSource.audius,
+      id: 'online-after-offline',
+      title: 'Online Song',
+      artist: 'Artist',
+      streamUrl: 'https://cdn.audius.test/v1/tracks/online/stream',
+    ).toSong();
+    // Tapping an online song while offline remembers it for reconnect.
+    expect(await player.playSong(onlineSong), PlaySongResult.failed);
+
+    // The network returns while the app is not active. The change stream
+    // stays stale, so the resume check must trigger the retry.
+    NetworkStatus.debugCheck = () async => [ConnectivityResult.wifi];
+    await NetworkStatus.refreshAfterAppResume();
+
+    for (var i = 0; i < 100; i++) {
+      if (player.currentSongNotifier.value?.id == onlineSong['videoId']) {
+        break;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+
+    expect(player.currentSongNotifier.value?.title, 'Online Song');
+    expect(
+      fakePlatform.loadedUris,
+      contains('https://cdn.audius.test/v1/tracks/online/stream'),
     );
   });
 
@@ -234,5 +293,35 @@ void main() {
     expect(art!.queryParameters['u'], 'lester');
     expect(art.queryParameters['t'], isNotEmpty);
     expect(art.queryParameters['id'], 'c1');
+  });
+
+  test('does not give the player plain http cover art', () async {
+    final player = await openPlayer();
+    final blocked = {
+      'videoId': 'online:audius:art1',
+      'online': 'audius',
+      'streamUrl': 'https://cdn.audius.test/v1/tracks/art1/stream',
+      'title': 'Art Song',
+      'thumbnails': [
+        {'url': 'http://img.test/art.jpg'},
+      ],
+    };
+    await player.playSong(blocked);
+    expect(player.currentSongNotifier.value?.artUri, isNull);
+
+    final local = {
+      'videoId': 'online:audius:art2',
+      'online': 'audius',
+      'streamUrl': 'https://cdn.audius.test/v1/tracks/art2/stream',
+      'title': 'LAN Art Song',
+      'thumbnails': [
+        {'url': 'http://192.168.1.5/art.jpg'},
+      ],
+    };
+    await player.playSong(local);
+    expect(
+      player.currentSongNotifier.value?.artUri?.toString(),
+      'http://192.168.1.5/art.jpg',
+    );
   });
 }

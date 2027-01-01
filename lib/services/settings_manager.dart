@@ -671,11 +671,30 @@ class SettingsManager extends ChangeNotifier {
     }
   }
 
-  Future<void> setSettings(Map value) async {
+  /// Updates only the settings that are present in [value].
+  Future<void> setSettings(Map value) =>
+      _applySettings(value, replacePublic: false);
+
+  /// Replaces all public settings with [value] for a backup restore.
+  Future<void> replacePublicSettings(Map value) =>
+      _applySettings(value, replacePublic: true);
+
+  Future<void> _applySettings(Map value, {required bool replacePublic}) async {
     SettingsValidation.validateIncoming(value);
     final incoming = Map<String, dynamic>.from(value);
     final legacySecret = incoming.remove(_lastFmLegacySecretKey);
     final legacySession = incoming.remove(_lastFmLegacySessionKey);
+    // A restore resets known public keys that the backup does not include so
+    // they return to their defaults. Keep private keys and unknown runtime
+    // keys untouched.
+    if (replacePublic) {
+      for (final key in SettingsValidation.knownKeys) {
+        if (privateBackupKeys.contains(key)) continue;
+        if (!incoming.containsKey(key)) {
+          await _box.delete(key);
+        }
+      }
+    }
     for (final entry in incoming.entries) {
       await _box.put(entry.key, entry.value);
     }

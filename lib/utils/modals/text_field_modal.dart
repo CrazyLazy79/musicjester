@@ -4,8 +4,8 @@ String? _firstModalThumbnailUrl(dynamic thumbnails) {
   if (thumbnails is! List) return null;
   for (final thumbnail in thumbnails) {
     if (thumbnail is! Map) continue;
-    final url = thumbnail['url'];
-    if (url is String && url.isNotEmpty) return url;
+    final url = allowedNetworkUrl(thumbnail['url']);
+    if (url.isNotEmpty) return url;
   }
   return null;
 }
@@ -364,9 +364,8 @@ BottomModalLayout _songBottomModal(BuildContext context, Map song) {
             title: Text(S.of(context).Download),
             leading: Icon(AdaptiveIcons.download),
             onTap: () {
+              DownloadActions.startSong(context, song, showStarted: true);
               Navigator.pop(context);
-              BottomMessage.showText(context, S.of(context).Download_Started);
-              GetIt.I<DownloadManager>().downloadSong(song);
             },
           ),
           AdaptiveListTile(
@@ -507,10 +506,8 @@ BottomModalLayout _playlistBottomModal(BuildContext context, Map playlist) {
             dense: true,
             title: Text(S.of(context).Download),
             leading: Icon(AdaptiveIcons.download),
-            onTap: () async {
-              Navigator.pop(context);
-              BottomMessage.showText(context, S.of(context).Download_Started);
-              GetIt.I<DownloadManager>().downloadPlaylist(playlist);
+            onTap: () {
+              DownloadActions.startPlaylist(context, playlist);
             },
           ),
           if (playlist['isPredefined'] == false) ...[

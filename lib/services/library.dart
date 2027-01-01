@@ -242,6 +242,24 @@ class LibraryService extends ChangeNotifier {
     return 'Playlist duplicated';
   }
 
+  static String _artistSortValue(Object? song) {
+    if (song is! Map) return '';
+    for (final key in const ['artist', 'artistName']) {
+      final value = song[key];
+      if (value is String && value.trim().isNotEmpty) return value;
+    }
+    final artists = song['artists'];
+    if (artists is List) {
+      for (final artist in artists) {
+        final name = artist is Map ? artist['name'] : artist;
+        if (name is String && name.trim().isNotEmpty) return name;
+      }
+    } else if (artists is String && artists.trim().isNotEmpty) {
+      return artists;
+    }
+    return '';
+  }
+
   Future<String> sortPlaylist(String playlistId, {String by = 'title'}) async {
     Map? playlist = await _box.get(playlistId);
     if (playlist == null) return 'Playlist does not exist';
@@ -250,11 +268,11 @@ class LibraryService extends ChangeNotifier {
       final String left;
       final String right;
       if (by == 'artist') {
-        left = (a['artist'] ?? a['artists']?.first?['name'] ?? '').toString();
-        right = (b['artist'] ?? b['artists']?.first?['name'] ?? '').toString();
+        left = _artistSortValue(a);
+        right = _artistSortValue(b);
       } else {
-        left = (a['title'] ?? '').toString();
-        right = (b['title'] ?? '').toString();
+        left = (a is Map ? a['title'] ?? '' : '').toString();
+        right = (b is Map ? b['title'] ?? '' : '').toString();
       }
       return left.toLowerCase().compareTo(right.toLowerCase());
     });

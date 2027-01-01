@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
@@ -11,6 +10,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 
 import 'app_logger.dart';
 import 'lastfm_queue.dart';
+import 'network_status.dart';
 import 'settings_manager.dart';
 
 /// An error returned inside a Last.fm JSON response.
@@ -77,14 +77,9 @@ class LastFmService {
 
   void _watchConnectivity() {
     try {
-      _connectivitySub = Connectivity().onConnectivityChanged.listen((
-        dynamic value,
-      ) {
-        final offline =
-            value == ConnectivityResult.none ||
-            (value is List && value.contains(ConnectivityResult.none));
-        if (!offline) unawaited(retryPending());
-      });
+      _connectivitySub = NetworkStatus.onReconnect.listen(
+        (_) => unawaited(retryPending()),
+      );
     } catch (e) {
       AppLogger.error('lastfm', 'Could not watch connectivity', error: e);
     }
@@ -233,6 +228,13 @@ class LastFmService {
     }
     return false;
   }
+
+  /// Tells if a failed scrobble should be saved for a later retry.
+  ///
+  /// Session, network, and server errors can succeed later. A permanent error
+  /// for this one track is dropped.
+  static bool shouldQueueScrobbleOnError(Object error) =>
+      !shouldRemovePendingOnError(error);
 
   /// Reads a Last.fm response body. Last.fm sends many errors as HTTP 200 with
   /// an `error` code in the JSON body. Keep that code so callers can tell
@@ -387,8 +389,8 @@ class LastFmService {
       if (pendingCount.value > 0) unawaited(retryPending());
     } catch (e) {
       AppLogger.error('lastfm', 'scrobble failed', error: e);
-      // Save again only when the track may upload after a network retry.
-      if (isRetryableError(e)) {
+      // Keep the scrobble unless Last.fm rejected this track for good.
+      if (shouldQueueScrobbleOnError(e)) {
         await _queueScrobble(
           artist: artist,
           title: title,

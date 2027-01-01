@@ -212,8 +212,14 @@ mixin _MediaPlayerQueue on _MediaPlayerBase {
           );
           if (!_isSessionValid(session)) return;
           if (songs.isNotEmpty) songs.removeAt(0);
+          if (songs.isEmpty) return;
+          // Load the new songs before clearing the finished queue.
+          final newSources = await _getAudioSources(songs);
+          if (!_isSessionValid(session)) return;
+          if (newSources.isEmpty) return;
           await _player.clearAudioSources();
-          await _addSongListToQueue(songs, session: session);
+          await _player.setAudioSources(newSources);
+          if (!_isSessionValid(session)) return;
           await _player.play();
         } catch (e, s) {
           AppLogger.error(

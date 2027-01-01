@@ -1028,6 +1028,56 @@ class S {
     );
   }
 
+  /// `Already in Downloads: {path}`
+  String Already_In_Downloads(Object path) {
+    return Intl.message(
+      'Already in Downloads: $path',
+      name: 'Already_In_Downloads',
+      desc: '',
+      args: [path],
+    );
+  }
+
+  /// `Already in Local files: {path}`
+  String Already_In_Local_Files(Object path) {
+    return Intl.message(
+      'Already in Local files: $path',
+      name: 'Already_In_Local_Files',
+      desc: '',
+      args: [path],
+    );
+  }
+
+  /// `This song is already downloading in Downloads.`
+  String get Already_Downloading {
+    return Intl.message(
+      'This song is already downloading in Downloads.',
+      name: 'Already_Downloading',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No new downloads. Already in Downloads or Local files: {count}`
+  String No_New_Downloads_Already_Owned(Object count) {
+    return Intl.message(
+      'No new downloads. Already in Downloads or Local files: $count',
+      name: 'No_New_Downloads_Already_Owned',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Download started. Already in Downloads or Local files: {count}`
+  String Download_Started_Already_Owned(Object count) {
+    return Intl.message(
+      'Download started. Already in Downloads or Local files: $count',
+      name: 'Download_Started_Already_Owned',
+      desc: '',
+      args: [count],
+    );
+  }
+
   /// `Restoring Missing Songs...`
   String get Restoring_Missing_Songs {
     return Intl.message(

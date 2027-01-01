@@ -159,6 +159,7 @@ class _RemoteMusicPageState extends State<RemoteMusicPage> {
         _tab = 0;
         _albums = const [];
         _hasMoreAlbums = false;
+        _loadingMoreAlbums = false;
         _artists = const [];
         _artistsLoaded = false;
         _artistsError = null;
@@ -188,6 +189,7 @@ class _RemoteMusicPageState extends State<RemoteMusicPage> {
     if (!mounted) return;
     setState(() {
       _loadingAlbums = true;
+      _loadingMoreAlbums = false;
       _error = null;
     });
     try {

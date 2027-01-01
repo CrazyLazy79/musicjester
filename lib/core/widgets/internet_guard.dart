@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 
 import 'package:gyawun/generated/l10n.dart';
+import 'package:gyawun/services/network_status.dart';
 import 'package:gyawun/themes/colors.dart';
 import 'package:gyawun/utils/adaptive_widgets/buttons.dart';
 import 'package:gyawun/utils/adaptive_widgets/icons.dart';
@@ -13,33 +14,49 @@ class InternetGuard extends StatefulWidget {
   final VoidCallback? onConnectivityRestored;
   final Connectivity? connectivity;
 
+  /// How often to check connectivity while offline. Null turns the timer off.
+  final Duration? offlineRecheckInterval;
+
   const InternetGuard({
     super.key,
     required this.child,
     this.onConnectivityRestored,
     this.connectivity,
+    this.offlineRecheckInterval = const Duration(seconds: 5),
   });
 
   @override
   State<InternetGuard> createState() => _InternetGuardState();
 }
 
-class _InternetGuardState extends State<InternetGuard> {
+class _InternetGuardState extends State<InternetGuard>
+    with WidgetsBindingObserver {
   late final Connectivity _connectivity;
 
   bool _isOnline = true;
-  bool _wasOffline = false;
   StreamSubscription? _subscription;
+  Timer? _offlineRecheck;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _connectivity = widget.connectivity ?? Connectivity();
     _initConnectivity();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_retry());
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _offlineRecheck?.cancel();
+    _offlineRecheck = null;
     _subscription?.cancel();
     _subscription = null;
     super.dispose();
@@ -65,20 +82,29 @@ class _InternetGuardState extends State<InternetGuard> {
     final bool online = !_isOffline(value);
     if (online == _isOnline) return;
 
-    var restored = false;
+    final restored = online && !_isOnline;
     setState(() {
-      if (!online) {
-        _wasOffline = true;
-      }
-      if (online && _wasOffline) {
-        _wasOffline = false;
-        restored = true;
-      }
       _isOnline = online;
     });
     if (restored) {
+      NetworkStatus.notifyReconnected();
       widget.onConnectivityRestored?.call();
     }
+    _updateOfflineRecheck();
+  }
+
+  /// While the offline screen is visible, check again now and then in case
+  /// the platform change stream misses the network return.
+  void _updateOfflineRecheck() {
+    final interval = widget.offlineRecheckInterval;
+    if (interval == null || _isOnline) {
+      _offlineRecheck?.cancel();
+      _offlineRecheck = null;
+      return;
+    }
+    _offlineRecheck ??= Timer.periodic(interval, (_) {
+      unawaited(_retry());
+    });
   }
 
   bool _isOffline(dynamic value) {
@@ -87,7 +113,7 @@ class _InternetGuardState extends State<InternetGuard> {
     }
 
     if (value is List<ConnectivityResult>) {
-      return value.contains(ConnectivityResult.none);
+      return isOfflineResults(value);
     }
 
     return true;

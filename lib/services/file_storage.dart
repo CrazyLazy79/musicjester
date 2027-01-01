@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:audiotags/audiotags.dart';
 import 'package:file_picker/file_picker.dart';
@@ -13,6 +14,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../utils/desktop_file_picker.dart';
 import '../utils/enhanced_image.dart';
+import '../utils/url_policy.dart';
 import 'backup_restore.dart';
 import 'download_manager.dart';
 import 'favourites_manager.dart';
@@ -24,10 +26,15 @@ import 'settings_manager.dart';
 class FileStorage {
   static const String defaultPath = '';
   static const int maxFileNameBytes = 255;
+  static const Duration coverFetchTimeout = Duration(seconds: 8);
   static final Set<String> _reservedMusicPaths = {};
   static final Set<String> _reservedBackupPaths = {};
   late StoragePaths _storagePaths;
   Directory? _defaultDirectory;
+
+  /// Test hook: replaces the Linux application support folder lookup.
+  static Future<Directory> Function()? debugApplicationSupportDirectory;
+
   FileStorage._();
 
   String get musicPath => _storagePaths.musicPath;
@@ -191,21 +198,85 @@ class FileStorage {
     }
   }
 
-  Future<String> shareBackUp(Map data) async {
-    String timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-    String fileName = '${timestamp}_backup.json';
+  /// Shares a backup and returns its file name on success.
+  ///
+  /// Returns null when the user dismisses the share sheet. Throws when sharing
+  /// is not available on the platform.
+  Future<String?> shareBackUp(Map data) async {
+    final timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+    final fileName = '${timestamp}_backup.json';
+    final params = ShareParams(
+      files: [
+        XFile.fromData(utf8.encode(jsonEncode(data)), mimeType: 'text/plain'),
+      ],
+      fileNameOverrides: [fileName],
+    );
+    final result = await SharePlus.instance.share(params);
+    if (result.status == ShareResultStatus.success) return fileName;
+    if (result.status == ShareResultStatus.dismissed) return null;
+    throw StateError('Sharing backups is not available.');
+  }
+
+  String _coverUrlForSong(Map song) {
+    final thumbnails = song['thumbnails'];
+    final firstThumbnail = thumbnails is List && thumbnails.isNotEmpty
+        ? thumbnails.first
+        : null;
+    final imageUrl = firstThumbnail is Map
+        ? firstThumbnail['url']?.toString()
+        : null;
+    if (imageUrl == null) return '';
+    return allowedNetworkUrl(getEnhancedImage(imageUrl));
+  }
+
+  /// Fetches cover art with a timeout. Returns null when it cannot be loaded.
+  Future<Uint8List?> fetchCoverArt(
+    Map song, {
+    Duration timeout = coverFetchTimeout,
+  }) async {
+    final coverUrl = _coverUrlForSong(song);
+    if (coverUrl.isEmpty) return null;
+    final client = Client();
     try {
-      final params = ShareParams(
-        files: [
-          XFile.fromData(utf8.encode(jsonEncode(data)), mimeType: 'text/plain'),
-        ],
-        fileNameOverrides: [fileName],
-      );
-      ShareResult result = await SharePlus.instance.share(params);
-      return result.raw;
-    } catch (e) {
-      rethrow;
+      final Response res = await client
+          .get(Uri.parse(coverUrl))
+          .timeout(timeout);
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        return res.bodyBytes;
+      }
+    } catch (_) {
+      // A missing cover must not stop the download.
+    } finally {
+      client.close();
     }
+    return null;
+  }
+
+  Tag _songTag(Map song, Uint8List? pictureBytes) {
+    final artists = song['artists'];
+    final album = song['album'];
+    return Tag(
+      title: song['title']?.toString(),
+      trackArtist: artists is List
+          ? artists
+                .map(
+                  (artist) => artist is Map
+                      ? artist['name']?.toString()
+                      : artist?.toString(),
+                )
+                .whereType<String>()
+                .join(',')
+          : null,
+      album: album is Map ? album['name']?.toString() : null,
+      pictures: pictureBytes == null || pictureBytes.isEmpty
+          ? <Picture>[]
+          : [
+              Picture(
+                bytes: pictureBytes,
+                pictureType: PictureType.coverFront,
+              ),
+            ],
+    );
   }
 
   Future<File?> saveMusic(List<int> data, Map song, {extension = 'm4a'}) async {
@@ -238,51 +309,78 @@ class FileStorage {
         file: file,
         data: data,
         writeTags: (file) async {
-          final thumbnails = song['thumbnails'];
-          final firstThumbnail = thumbnails is List && thumbnails.isNotEmpty
-              ? thumbnails.first
-              : null;
-          final imageUrl = firstThumbnail is Map
-              ? firstThumbnail['url']?.toString()
-              : null;
-          Uint8List? pictureBytes;
-          if (imageUrl != null && imageUrl.isNotEmpty) {
-            final Response res = await get(
-              Uri.parse(getEnhancedImage(imageUrl)),
-            );
-            if (res.statusCode >= 200 && res.statusCode < 300) {
-              pictureBytes = res.bodyBytes;
-            }
-          }
-          final artists = song['artists'];
-          final album = song['album'];
-          Tag tag = Tag(
-            title: song['title']?.toString(),
-            trackArtist: artists is List
-                ? artists
-                      .map(
-                        (artist) => artist is Map
-                            ? artist['name']?.toString()
-                            : artist?.toString(),
-                      )
-                      .whereType<String>()
-                      .join(',')
-                : null,
-            album: album is Map ? album['name']?.toString() : null,
-            pictures: pictureBytes == null || pictureBytes.isEmpty
-                ? <Picture>[]
-                : [
-                    Picture(
-                      bytes: pictureBytes,
-                      pictureType: PictureType.coverFront,
-                    ),
-                  ],
-          );
-          await AudioTags.write(file.path, tag);
+          final pictureBytes = await fetchCoverArt(song);
+          await AudioTags.write(file.path, _songTag(song, pictureBytes));
         },
       );
       return file;
     } catch (e) {
+      return null;
+    } finally {
+      _reservedMusicPaths.remove(reservedKey);
+    }
+  }
+
+  /// Moves a completed part file into the music folder and adds tags.
+  ///
+  /// The audio bytes are not written again. [coverArt] can be fetched while
+  /// the audio downloads. If writing tags fails and the file is still valid
+  /// audio, the file is kept without tags.
+  Future<File?> saveDownloadedFile(
+    File partFile,
+    Map song, {
+    required int expectedBytes,
+    Uint8List? coverArt,
+    String extension = 'm4a',
+  }) async {
+    final title = song['title']?.toString() ?? '';
+    if (!(await requestPermissions())) return null;
+    Directory directory = await _getDirectory(_storagePaths.musicPath);
+    File? file;
+    var number = 0;
+    while (file == null) {
+      final name = musicFileName(
+        title,
+        extension: extension,
+        number: number,
+      );
+      final candidate = File(path.join(directory.path, name));
+      final key = path.normalize(path.absolute(candidate.path));
+      if (!_reservedMusicPaths.contains(key) && !candidate.existsSync()) {
+        _reservedMusicPaths.add(key);
+        file = candidate;
+      } else {
+        number++;
+      }
+    }
+    final reservedKey = path.normalize(path.absolute(file.path));
+    final token =
+        '${DateTime.now().microsecondsSinceEpoch}_${math.Random().nextInt(1 << 32)}';
+    final temp = File(
+      path.join(
+        directory.path,
+        '.mj_tmp_$token${path.extension(file.path)}',
+      ),
+    );
+    try {
+      final actual = await partFile.length();
+      if (actual != expectedBytes) return null;
+      await partFile.rename(temp.path);
+      try {
+        await AudioTags.write(temp.path, _songTag(song, coverArt));
+      } catch (_) {
+        // Keep the file only if it is still valid audio without new tags.
+        await DownloadTransfer.verifyAudioHeader(temp);
+      }
+      if (await file.exists()) {
+        throw FileSystemException('Target file already exists', file.path);
+      }
+      await temp.rename(file.path);
+      return file;
+    } catch (_) {
+      try {
+        if (await temp.exists()) await temp.delete();
+      } catch (_) {}
       return null;
     } finally {
       _reservedMusicPaths.remove(reservedKey);
@@ -328,7 +426,15 @@ class FileStorage {
       final base = await getExternalStorageDirectory();
       return Directory(path.join(base!.path, 'Music Jester'));
     }
-    if (Platform.isWindows || Platform.isLinux) {
+    if (Platform.isLinux) {
+      // The app support folder is writable in the Flatpak sandbox. The
+      // Downloads folder is read-only there.
+      final base =
+          await (debugApplicationSupportDirectory?.call() ??
+              getApplicationSupportDirectory());
+      return Directory(path.join(base.path, 'Music Jester'));
+    }
+    if (Platform.isWindows) {
       final downloads = await getDownloadsDirectory();
       final base = downloads ?? await getApplicationDocumentsDirectory();
       return Directory(path.join(base.path, 'Music Jester'));

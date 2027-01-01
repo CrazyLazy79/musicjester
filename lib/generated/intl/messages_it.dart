@@ -20,88 +20,98 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'it';
 
-  static String m0(option) => "Qualsiasi ${option}";
+  static String m0(path) => "Già in Download: ${path}";
 
-  static String m1(count) => "Download danneggiati (${count})";
+  static String m1(path) => "Già in File locali: ${path}";
 
-  static String m2(option) => "Scegli ${option}";
+  static String m2(option) => "Qualsiasi ${option}";
 
-  static String m3(source) =>
+  static String m3(count) => "Download danneggiati (${count})";
+
+  static String m4(option) => "Scegli ${option}";
+
+  static String m5(source) =>
       "Impossibile caricare ${source}. Controlla la connessione.";
 
-  static String m4(option) => "Impossibile caricare l’elenco (${option}).";
+  static String m6(option) => "Impossibile caricare l’elenco (${option}).";
 
-  static String m5(country) => "${country} (automatico)";
+  static String m7(country) => "${country} (automatico)";
 
-  static String m6(count) => "${count} brani scaricati sono stati ricollegati.";
+  static String m8(count) =>
+      "Download avviato. Già in Download o File locali: ${count}";
 
-  static String m7(count) => "Brani duplicati (${count})";
+  static String m9(count) => "${count} brani scaricati sono stati ricollegati.";
 
-  static String m8(label) => "Filtra per ${label}";
+  static String m10(count) => "Brani duplicati (${count})";
 
-  static String m9(count) =>
-      "${count} brani scaricati sono stati trovati in quella cartella.";
-
-  static String m10(count) => "Trovati ${count} problemi.";
-
-  static String m11(count) => "Cartella locale aggiornata. ${count} brani.";
+  static String m11(label) => "Filtra per ${label}";
 
   static String m12(count) =>
+      "${count} brani scaricati sono stati trovati in quella cartella.";
+
+  static String m13(count) => "Trovati ${count} problemi.";
+
+  static String m14(count) => "Cartella locale aggiornata. ${count} brani.";
+
+  static String m15(count) =>
       "${Intl.plural(count, zero: '0 corrispondenze', one: '1 corrispondenza', other: '${count} corrispondenze')}";
 
-  static String m13(count) =>
+  static String m16(count) =>
       "${count} brani scaricati non sono più nella vecchia cartella. Scegli la cartella in cui si trovano ora i file oppure salta questo passaggio e scaricali di nuovo più tardi.";
 
-  static String m14(count) => "File locali mancanti (${count})";
+  static String m17(count) => "File locali mancanti (${count})";
 
-  static String m15(country) => "Musica di ${country}";
+  static String m18(country) => "Musica di ${country}";
 
-  static String m16(country) =>
+  static String m19(country) =>
       "Mostra per prima la musica di ${country} nella schermata iniziale";
 
-  static String m17(source) => "Nessun risultato in ${source}.";
+  static String m20(source) => "Nessun risultato in ${source}.";
 
-  static String m18(source) =>
+  static String m21(source) =>
       "Nessun risultato con questi filtri in ${source}.";
 
-  static String m19(query) => "Nessun brano corrisponde a \"${query}\".";
+  static String m22(count) =>
+      "Nessun nuovo download. Già in Download o File locali: ${count}";
 
-  static String m20(count) => "Playlist con brani mancanti (${count})";
+  static String m23(query) => "Nessun brano corrisponde a \"${query}\".";
 
-  static String m21(count) => "In coda (${count})";
+  static String m24(count) => "Playlist con brani mancanti (${count})";
 
-  static String m22(count) => "Rimuovere ${count} download danneggiati?";
+  static String m25(count) => "In coda (${count})";
 
-  static String m23(count) => "Rimuovere ${count} download duplicati?";
+  static String m26(count) => "Rimuovere ${count} download danneggiati?";
 
-  static String m24(count, playlist) =>
+  static String m27(count) => "Rimuovere ${count} download duplicati?";
+
+  static String m28(count, playlist) =>
       "Rimuovere ${count} brani mancanti da \"${playlist}\"?";
 
-  static String m25(playlist) =>
+  static String m29(playlist) =>
       "Rimuovere 1 brano mancante da \"${playlist}\"?";
 
-  static String m26(count) => "${count} download danneggiati rimossi.";
+  static String m30(count) => "${count} download danneggiati rimossi.";
 
-  static String m27(count) => "${count} download duplicati rimossi.";
+  static String m31(count) => "${count} download duplicati rimossi.";
 
-  static String m28(count) => "Riprova ${count} download non riusciti";
+  static String m32(count) => "Riprova ${count} download non riusciti";
 
-  static String m29(count) =>
+  static String m33(count) =>
       "Nuovo tentativo per ${count} download non riusciti.";
 
-  static String m30(count) => "${count} secondi";
-
-  static String m31(count) =>
-      "${Intl.plural(count, zero: '0 brani', one: '1 brano', other: '${count} brani')}";
-
-  static String m32(count) =>
-      "${Intl.plural(count, zero: 'Nessun brano trovato.', one: '1 brano trovato.', other: '${count} brani trovati.')}";
-
-  static String m33(count) => "${count} brani";
-
-  static String m34(source) => "Attiva ${source} per cercare.";
+  static String m34(count) => "${count} secondi";
 
   static String m35(count) =>
+      "${Intl.plural(count, zero: '0 brani', one: '1 brano', other: '${count} brani')}";
+
+  static String m36(count) =>
+      "${Intl.plural(count, zero: 'Nessun brano trovato.', one: '1 brano trovato.', other: '${count} brani trovati.')}";
+
+  static String m37(count) => "${count} brani";
+
+  static String m38(source) => "Attiva ${source} per cercare.";
+
+  static String m39(count) =>
       "${Intl.plural(count, zero: 'Nessun brano', one: '1 brano', other: '${count} brani')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -123,12 +133,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "Albums": MessageLookupByLibrary.simpleMessage("Album"),
     "All_Sources": MessageLookupByLibrary.simpleMessage("Tutte le fonti"),
     "All_Types": MessageLookupByLibrary.simpleMessage("Tutti i tipi"),
+    "Already_Downloading": MessageLookupByLibrary.simpleMessage(
+      "Questo brano è già in download in Download.",
+    ),
+    "Already_In_Downloads": m0,
+    "Already_In_Local_Files": m1,
     "Amoled_Black": MessageLookupByLibrary.simpleMessage("Nero AMOLED"),
     "Any_Country": MessageLookupByLibrary.simpleMessage("Qualsiasi paese"),
     "Any_Genre": MessageLookupByLibrary.simpleMessage("Qualsiasi genere"),
     "Any_Language": MessageLookupByLibrary.simpleMessage("Qualsiasi lingua"),
     "Any_Length": MessageLookupByLibrary.simpleMessage("Qualsiasi durata"),
-    "Any_Option": m0,
+    "Any_Option": m2,
     "App_Folder": MessageLookupByLibrary.simpleMessage("Cartella App"),
     "App_Info_License_Links": MessageLookupByLibrary.simpleMessage(
       "Info app, licenza e link",
@@ -175,7 +190,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "Battery_Optimisation_title": MessageLookupByLibrary.simpleMessage(
       "Ottimizzazione batteria rilevata",
     ),
-    "Broken_Downloads_Section": m1,
+    "Broken_Downloads_Section": m3,
     "Bug_Report": MessageLookupByLibrary.simpleMessage("Segnala un bug"),
     "Buy_Me_A_Coffee": MessageLookupByLibrary.simpleMessage("Offrimi un caffè"),
     "Cancel": MessageLookupByLibrary.simpleMessage("Annulla"),
@@ -199,7 +214,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "Choose_Local_Folder_First": MessageLookupByLibrary.simpleMessage(
       "Scegli prima una cartella di musica locale.",
     ),
-    "Choose_Option": m2,
+    "Choose_Option": m4,
     "Choose_Streaming_Quality": MessageLookupByLibrary.simpleMessage(
       "Scegli qualità streaming",
     ),
@@ -239,8 +254,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "Could_Not_Load_More": MessageLookupByLibrary.simpleMessage(
       "Impossibile caricare altri elementi.",
     ),
-    "Could_Not_Load_Online": m3,
-    "Could_Not_Load_Option_List": m4,
+    "Could_Not_Load_Online": m5,
+    "Could_Not_Load_Option_List": m6,
     "Could_Not_Load_Page": MessageLookupByLibrary.simpleMessage(
       "Impossibile caricare questa pagina. Controlla la connessione e riprova.",
     ),
@@ -263,7 +278,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Impossibile aggiornare questa impostazione.",
     ),
     "Country": MessageLookupByLibrary.simpleMessage("Paese"),
-    "Country_Automatic": m5,
+    "Country_Automatic": m7,
     "Create": MessageLookupByLibrary.simpleMessage("Crea"),
     "Create_Playlist": MessageLookupByLibrary.simpleMessage("Crea playlist"),
     "Crossfade": MessageLookupByLibrary.simpleMessage("Dissolvenza incrociata"),
@@ -322,11 +337,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "Download_Started": MessageLookupByLibrary.simpleMessage(
       "Download avviato...",
     ),
+    "Download_Started_Already_Owned": m8,
     "Downloaded": MessageLookupByLibrary.simpleMessage("Scaricato"),
-    "Downloaded_Tracks_Linked_Again": m6,
+    "Downloaded_Tracks_Linked_Again": m9,
     "Downloading": MessageLookupByLibrary.simpleMessage("In download"),
     "Downloads": MessageLookupByLibrary.simpleMessage("Download"),
-    "Duplicate_Songs_Section": m7,
+    "Duplicate_Songs_Section": m10,
     "Dynamic_Colors": MessageLookupByLibrary.simpleMessage("Colori dinamici"),
     "Edit": MessageLookupByLibrary.simpleMessage("Modifica"),
     "Edit_Playlist": MessageLookupByLibrary.simpleMessage("Modifica Playlist"),
@@ -351,7 +367,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Richiesta funzionalità",
     ),
     "File_Not_Found": MessageLookupByLibrary.simpleMessage("File non trovato"),
-    "Filter_By": m8,
+    "Filter_By": m11,
     "Filter_By_Length": MessageLookupByLibrary.simpleMessage(
       "Filtra per durata",
     ),
@@ -362,7 +378,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "Find_Downloaded_Files": MessageLookupByLibrary.simpleMessage(
       "Trovare i file scaricati?",
     ),
-    "Found_Downloaded_Files_Message": m9,
+    "Found_Downloaded_Files_Message": m12,
     "Free_Music": MessageLookupByLibrary.simpleMessage("Musica gratuita"),
     "From_3_To_10_Minutes": MessageLookupByLibrary.simpleMessage("3-10 min"),
     "Gapless_Playback": MessageLookupByLibrary.simpleMessage(
@@ -394,7 +410,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "Import": MessageLookupByLibrary.simpleMessage("Importa"),
     "Import_Playlist": MessageLookupByLibrary.simpleMessage("Importa playlist"),
     "In_Progress": MessageLookupByLibrary.simpleMessage("In corso"),
-    "Issues_Found": m10,
+    "Issues_Found": m13,
     "Issues_Found_One": MessageLookupByLibrary.simpleMessage(
       "Trovato 1 problema.",
     ),
@@ -425,7 +441,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "Load_More": MessageLookupByLibrary.simpleMessage("Carica altro"),
     "Local_Files": MessageLookupByLibrary.simpleMessage("File locali"),
-    "Local_Folder_Refreshed": m11,
+    "Local_Folder_Refreshed": m14,
     "Loudness_And_Equalizer": MessageLookupByLibrary.simpleMessage(
       "Volume ed equalizzatore",
     ),
@@ -436,7 +452,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "Made_In_Kashmir": MessageLookupByLibrary.simpleMessage(
       "Realizzato in Kashmir",
     ),
-    "Matches_Count": m12,
+    "Matches_Count": m15,
     "Migrate_From_Gyawun": MessageLookupByLibrary.simpleMessage(
       "Importa da Gyawun",
     ),
@@ -444,8 +460,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Importa preferiti, playlist, cronologia, impostazioni e dati dei download da un backup Gyawun",
     ),
     "Mini_Player": MessageLookupByLibrary.simpleMessage("Mini lettore"),
-    "Missing_Downloaded_Files_Message": m13,
-    "Missing_Local_Files_Section": m14,
+    "Missing_Downloaded_Files_Message": m16,
+    "Missing_Local_Files_Section": m17,
     "Missing_Local_Removed": MessageLookupByLibrary.simpleMessage(
       "Canzone locale mancante rimossa.",
     ),
@@ -454,8 +470,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "More_Options": MessageLookupByLibrary.simpleMessage("Altre opzioni"),
     "Move_From_Gyawun": MessageLookupByLibrary.simpleMessage("Da Gyawun"),
-    "Music_From_Country": m15,
-    "Music_From_Country_First": m16,
+    "Music_From_Country": m18,
+    "Music_From_Country_First": m19,
     "Music_From_Country_First_Generic": MessageLookupByLibrary.simpleMessage(
       "Mostra per prima la musica del tuo paese nella schermata iniziale",
     ),
@@ -477,11 +493,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Nessuna Connessione Internet",
     ),
     "No_Lyrics": MessageLookupByLibrary.simpleMessage("Nessun testo"),
-    "No_Matches_In": m17,
-    "No_Matches_With_Filters": m18,
+    "No_Matches_In": m20,
+    "No_Matches_With_Filters": m21,
     "No_Matching_Downloads": MessageLookupByLibrary.simpleMessage(
       "Non è stato trovato nessun file scaricato corrispondente.",
     ),
+    "No_New_Downloads_Already_Owned": m22,
     "No_Offline_Songs": MessageLookupByLibrary.simpleMessage(
       "Nessun brano scaricato",
     ),
@@ -494,7 +511,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "No_Saved_Lyrics_Offline": MessageLookupByLibrary.simpleMessage(
       "Sei offline. Nessun testo salvato per questo brano.",
     ),
-    "No_Songs_Match": m19,
+    "No_Songs_Match": m23,
     "Not_Now": MessageLookupByLibrary.simpleMessage("Non ora"),
     "Nothing_To_Show_Here": MessageLookupByLibrary.simpleMessage(
       "Niente da mostrare qui.",
@@ -547,14 +564,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Playlist non disponibile",
     ),
     "Playlists": MessageLookupByLibrary.simpleMessage("Playlist"),
-    "Playlists_Missing_Songs_Section": m20,
+    "Playlists_Missing_Songs_Section": m24,
     "Preview_30s": MessageLookupByLibrary.simpleMessage("Anteprima di 30 s"),
     "Previous": MessageLookupByLibrary.simpleMessage("Precedente"),
     "Previous_Song": MessageLookupByLibrary.simpleMessage("Brano precedente"),
     "Privacy": MessageLookupByLibrary.simpleMessage("Privacy"),
     "Progress": MessageLookupByLibrary.simpleMessage("Avanzamento"),
     "Queued": MessageLookupByLibrary.simpleMessage("In coda"),
-    "Queued_Count": m21,
+    "Queued_Count": m25,
     "Radio": MessageLookupByLibrary.simpleMessage("Radio"),
     "Recent_Searches": MessageLookupByLibrary.simpleMessage("Ricerche recenti"),
     "Remote_Servers": MessageLookupByLibrary.simpleMessage("Server remoti"),
@@ -568,12 +585,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "Remove_Broken_Downloads": MessageLookupByLibrary.simpleMessage(
       "Rimuovi download danneggiati",
     ),
-    "Remove_Broken_Downloads_Confirm": m22,
+    "Remove_Broken_Downloads_Confirm": m26,
     "Remove_Copy": MessageLookupByLibrary.simpleMessage("Rimuovi copia"),
     "Remove_Duplicate_Download_Confirm": MessageLookupByLibrary.simpleMessage(
       "Rimuovere 1 download duplicato?",
     ),
-    "Remove_Duplicate_Downloads_Confirm": m23,
+    "Remove_Duplicate_Downloads_Confirm": m27,
     "Remove_From_Favourites": MessageLookupByLibrary.simpleMessage(
       "Rimuovi dai preferiti",
     ),
@@ -587,13 +604,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Sei sicuro di volerlo rimuovere?",
     ),
     "Remove_Missing": MessageLookupByLibrary.simpleMessage("Rimuovi mancanti"),
-    "Remove_Missing_From_Playlist": m24,
+    "Remove_Missing_From_Playlist": m28,
     "Remove_Missing_Local_Confirm": MessageLookupByLibrary.simpleMessage(
       "Rimuovere questa canzone locale mancante dalla cache?",
     ),
-    "Remove_Missing_One_From_Playlist": m25,
-    "Removed_Broken_Downloads": m26,
-    "Removed_Duplicate_Downloads": m27,
+    "Remove_Missing_One_From_Playlist": m29,
+    "Removed_Broken_Downloads": m30,
+    "Removed_Duplicate_Downloads": m31,
     "Removed_One_Broken_Download": MessageLookupByLibrary.simpleMessage(
       "1 download danneggiato rimosso.",
     ),
@@ -633,11 +650,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Riprendi download",
     ),
     "Retry": MessageLookupByLibrary.simpleMessage("Riprova"),
-    "Retry_Failed_Downloads": m28,
+    "Retry_Failed_Downloads": m32,
     "Retry_One_Failed_Download": MessageLookupByLibrary.simpleMessage(
       "Riprova 1 download non riuscito",
     ),
-    "Retrying_Failed_Downloads": m29,
+    "Retrying_Failed_Downloads": m33,
     "Retrying_One_Failed_Download": MessageLookupByLibrary.simpleMessage(
       "Nuovo tentativo per 1 download non riuscito.",
     ),
@@ -668,7 +685,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Impostazioni di ricerca",
     ),
     "Search_Songs": MessageLookupByLibrary.simpleMessage("Cerca brani"),
-    "Seconds_Count": m30,
+    "Seconds_Count": m34,
     "Select_Accent_Color": MessageLookupByLibrary.simpleMessage(
       "Scegli il colore accento",
     ),
@@ -695,8 +712,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Cronologia dei brani",
     ),
     "Songs": MessageLookupByLibrary.simpleMessage("Brani"),
-    "Songs_Count": m31,
-    "Songs_Found": m32,
+    "Songs_Count": m35,
+    "Songs_Found": m36,
     "Songs_Will_Start_Playing_Soon": MessageLookupByLibrary.simpleMessage(
       "La riproduzione dei brani inizierà a breve.",
     ),
@@ -733,13 +750,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Temi, layout e stile visivo",
     ),
     "Top_Results": MessageLookupByLibrary.simpleMessage("Risultati Principali"),
-    "Track_Count": m33,
+    "Track_Count": m37,
     "Track_Count_One": MessageLookupByLibrary.simpleMessage("1 brano"),
     "Translate_Lyrics": MessageLookupByLibrary.simpleMessage("Traduci testi"),
     "Turn_On_Source": MessageLookupByLibrary.simpleMessage(
       "Attiva una fonte per cercare.",
     ),
-    "Turn_On_Source_Name": m34,
+    "Turn_On_Source_Name": m38,
     "Under_3_Minutes": MessageLookupByLibrary.simpleMessage("Meno di 3 min"),
     "Unknown_Title": MessageLookupByLibrary.simpleMessage("Titolo sconosciuto"),
     "Update_Local_Song_List": MessageLookupByLibrary.simpleMessage(
@@ -754,6 +771,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "Window_Effect": MessageLookupByLibrary.simpleMessage("Effetto finestra"),
     "YTMusic": MessageLookupByLibrary.simpleMessage("YTMusic"),
     "Yes": MessageLookupByLibrary.simpleMessage("Sì"),
-    "nSongs": m35,
+    "nSongs": m39,
   };
 }

@@ -72,11 +72,7 @@ class SecretBox {
       // the keyring key wins when it unlocks. Callers must defer secret
       // migration and durable writes.
       if (await keyFile.exists()) {
-        return _loadFromFile(
-          keyFile,
-          create: false,
-          persistent: false,
-        );
+        return _loadFromFile(keyFile, create: false, persistent: false);
       }
       return SecretBox.generate(persistent: false);
     }
@@ -127,16 +123,23 @@ class SecretBox {
       '${keyFile.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
     );
     try {
-      await temp.writeAsBytes(key, flush: true);
-      try {
-        if (!Platform.isWindows) {
-          await Process.run('chmod', ['600', temp.path]);
+      if (Platform.isWindows) {
+        await temp.writeAsBytes(key, flush: true);
+        if (await keyFile.exists()) {
+          await keyFile.delete();
         }
-      } catch (_) {
-        // Best effort. Some file systems do not support permissions.
-      }
-      if (Platform.isWindows && await keyFile.exists()) {
-        await keyFile.delete();
+      } else {
+        // Create the file, restrict its permissions, and only then write the
+        // key bytes. Fail closed if owner-only permissions cannot be set.
+        await temp.create(exclusive: true);
+        final chmod = await Process.run('chmod', ['600', temp.path]);
+        if (chmod.exitCode != 0) {
+          throw FileSystemException(
+            'Could not set owner-only permissions on the key file.',
+            temp.path,
+          );
+        }
+        await temp.writeAsBytes(key, flush: true);
       }
       await temp.rename(keyFile.path);
     } catch (_) {

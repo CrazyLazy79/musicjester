@@ -55,7 +55,10 @@ class ScrobbleTracker {
     if (!GetIt.I.isRegistered<LastFmService>()) return;
 
     updateDuration(totalDuration);
-    final durationSeconds = totalDuration?.inSeconds;
+    final totalSeconds = totalDuration?.inSeconds;
+    final durationSeconds = totalSeconds != null && totalSeconds > 0
+        ? totalSeconds
+        : _nowPlayingDurationSeconds;
     if (!LastFmService.shouldScrobble(
       positionSeconds: position.inSeconds,
       durationSeconds: durationSeconds,

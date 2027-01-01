@@ -124,6 +124,42 @@ void main() {
     expect(settings.savedSearchSources, {'local'});
   });
 
+  test('restore resets public settings missing from the backup', () async {
+    final settings = await SettingsManager.create(secretBox: secretBox);
+    settings.playDownloadsFirst = false;
+    settings.amoledBlack = false;
+    settings.setSearchSources({'local'});
+    settings.setLastFmApiKeys(
+      apiKey: 'private-key',
+      apiSecret: 'private-secret',
+    );
+    await settings.addRecentFolder('/private/folder');
+    final box = Hive.box('SETTINGS');
+    await box.put('UNKNOWN_RUNTIME_KEY', 'keep');
+
+    await settings.replacePublicSettings({'PLAY_DOWNLOADS_FIRST': true});
+
+    expect(settings.playDownloadsFirst, true);
+    expect(settings.amoledBlack, true);
+    expect(settings.savedSearchSources, isNull);
+    expect(settings.lastFmApiKey, 'private-key');
+    expect(settings.lastFmApiSecret, 'private-secret');
+    expect(settings.recentFolders, ['/private/folder']);
+    expect(box.get('UNKNOWN_RUNTIME_KEY'), 'keep');
+  });
+
+  test('updating settings keeps unrelated public settings', () async {
+    final settings = await SettingsManager.create(secretBox: secretBox);
+    settings.amoledBlack = false;
+    settings.setSearchSources({'local'});
+
+    await settings.setSettings({'PLAY_DOWNLOADS_FIRST': true});
+
+    expect(settings.playDownloadsFirst, true);
+    expect(settings.amoledBlack, false);
+    expect(settings.savedSearchSources, {'local'});
+  });
+
   test('backup keeps only valid public settings', () async {
     final box = await Hive.openBox('SETTINGS');
     await box.putAll({

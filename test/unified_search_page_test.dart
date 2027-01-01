@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gyawun/generated/l10n.dart';
 import 'package:gyawun/services/network_status.dart';
 import 'package:gyawun/screens/search/cubit/search_cubit.dart';
@@ -33,7 +34,11 @@ class _FakeYTMusic extends YTMusic {
 
   Map<String, dynamic>? streamingSong;
   Map<String, dynamic>? streamingVideo;
+  Map<String, dynamic>? streamingArtist;
+  Map<String, dynamic>? streamingAlbum;
+  final List<String?> searchFilters = [];
   int searchCalls = 0;
+  Completer<void>? searchGate;
 
   @override
   Future<List<Map<String, dynamic>>> getSearchSuggestions(
@@ -51,10 +56,16 @@ class _FakeYTMusic extends YTMusic {
     String additionalParams = '',
     Map<String, dynamic>? endpoint,
   }) async {
+    final gate = searchGate;
+    if (gate != null) await gate.future;
     searchCalls++;
-    final item = filter == 'videos'
-        ? (streamingVideo ?? streamingSong)
-        : streamingSong;
+    searchFilters.add(filter);
+    final item = switch (filter) {
+      'videos' => streamingVideo ?? streamingSong,
+      'artists' => streamingArtist,
+      'albums' => streamingAlbum,
+      _ => streamingSong,
+    };
     return {
       'sections': [
         if (item != null)
@@ -74,6 +85,10 @@ class _FakeLocalMusicService extends ChangeNotifier
   final List<Map<String, dynamic>> songs;
 
   @override
+  List<Map<String, dynamic>> searchSongs(String query, {int limit = 25}) =>
+      filterSongsByQuery(songs, query, limit: limit);
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -83,6 +98,7 @@ class _FakeDownloadManager implements DownloadManager {
   final List<Map<String, dynamic>> downloadCalls = [];
   final List<Map<String, dynamic>> resumeCalls = [];
   final Map<String, Map> entries = {};
+  DownloadDuplicate? duplicate;
 
   @override
   final ValueNotifier<List<Map>> downloadsNotifier = ValueNotifier([]);
@@ -96,6 +112,21 @@ class _FakeDownloadManager implements DownloadManager {
 
   @override
   List? getDownloadedSongs(String? playlistId) => downloadedSongs;
+
+  @override
+  List<Map<String, dynamic>> searchDownloadedSongs(
+    String query, {
+    int limit = 25,
+  }) => filterSongsByQuery(downloadedSongs, query, limit: limit);
+
+  @override
+  DownloadDuplicate? findDuplicate(Map song) => duplicate;
+
+  @override
+  DownloadDuplicate? findExistingCopy(Map song) =>
+      duplicate != null && duplicate!.kind != DownloadDuplicateKind.downloading
+      ? duplicate
+      : null;
 
   @override
   Future<void> downloadSong(Map song) async {
@@ -365,7 +396,7 @@ void main() {
 
     expect(find.text('Blue Stream'), findsOneWidget);
     expect(find.text('Skipped while offline.'), findsNothing);
-    expect(ytmusic.searchCalls, 2);
+    expect(ytmusic.searchCalls, 4);
   });
 
   testWidgets('filters results by source, type and duration', (tester) async {
@@ -456,6 +487,222 @@ void main() {
     expect(find.text('Blue Song'), findsNothing);
   });
 
+  testWidgets('chooses an artist type before the first search', (tester) async {
+    ytmusic.streamingSong = {
+      'videoId': 'yt-song',
+      'title': 'Blue Song',
+      'subtitle': 'Stream Artist',
+    };
+    ytmusic.streamingArtist = {
+      'title': 'Blue Artist',
+      'type': 'ARTIST',
+      'endpoint': {'browseId': 'UC-blue'},
+    };
+    ytmusic.streamingAlbum = {
+      'title': 'Blue Album',
+      'type': 'ALBUM',
+      'endpoint': {'browseId': 'MPRE-blue'},
+    };
+    await tester.pumpWidget(wrap());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('search-filter-type')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Artists').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Artists'), findsOneWidget);
+
+    await submitSearch(tester, 'blue');
+
+    expect(find.text('Blue Artist'), findsOneWidget);
+    expect(find.text('Blue Song'), findsNothing);
+    expect(find.text('Blue Album'), findsNothing);
+    expect(ytmusic.searchFilters.toSet(), {'artists'});
+  });
+
+  testWidgets('shows finished sources while another source is still loading', (
+    tester,
+  ) async {
+    ytmusic.streamingSong = {
+      'videoId': 'yt-1',
+      'title': 'Blue Stream',
+      'subtitle': 'Stream Artist',
+    };
+    final gate = Completer<void>();
+    ytmusic.searchGate = gate;
+    await tester.pumpWidget(wrap());
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'blue');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Blue Moon'), findsOneWidget);
+    expect(find.text('No matches in Streaming.'), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsWidgets);
+
+    gate.complete();
+    ytmusic.searchGate = null;
+    await tester.pumpAndSettle();
+    expect(find.text('Blue Stream'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
+
+  testWidgets('searches artists and albums and filters them by type', (
+    tester,
+  ) async {
+    ytmusic.streamingSong = {
+      'videoId': 'yt-song',
+      'title': 'Blue Song',
+      'subtitle': 'Stream Artist',
+      'duration_seconds': 120,
+    };
+    ytmusic.streamingArtist = {
+      'title': 'Blue Artist',
+      'subtitle': 'Artist',
+      'type': 'ARTIST',
+      'endpoint': {'browseId': 'UC-blue'},
+    };
+    ytmusic.streamingAlbum = {
+      'title': 'Blue Album',
+      'subtitle': 'Blue Artist • 2020',
+      'endpoint': {'browseId': 'MPRE-blue'},
+    };
+    await tester.pumpWidget(wrap());
+    await tester.pumpAndSettle();
+    await submitSearch(tester, 'blue');
+
+    expect(ytmusic.searchFilters.toSet(), {
+      'songs',
+      'videos',
+      'artists',
+      'albums',
+    });
+    expect(find.text('Blue Song'), findsOneWidget);
+    expect(find.text('Blue Artist'), findsOneWidget);
+    expect(find.text('Blue Album'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('search-browse-artist-UC-blue')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('search-browse-album-MPRE-blue')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('search-filter-type')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Artists').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Blue Artist'), findsOneWidget);
+    expect(find.text('Blue Album'), findsNothing);
+    expect(find.text('Blue Song'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('search-play-all-streaming')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('search-shuffle-streaming')),
+      findsNothing,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('search-filter-duration')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Under 3 min').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Blue Artist'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('search-filter-type')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Albums').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Blue Album'), findsOneWidget);
+    expect(find.text('Blue Artist'), findsNothing);
+    expect(find.text('Blue Song'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('search-filter-type')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Songs').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Blue Song'), findsOneWidget);
+    expect(find.text('Blue Artist'), findsNothing);
+    expect(find.text('Blue Album'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('search-play-all-streaming')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('search-play-all-streaming')));
+    await tester.pump();
+    expect(player.playedAll.last.map((song) => song['videoId']), ['yt-song']);
+  });
+
+  testWidgets('artist and album results open their browsing pages', (
+    tester,
+  ) async {
+    ytmusic.streamingArtist = {
+      'title': 'Blue Artist',
+      'type': 'ARTIST',
+      'endpoint': {'browseId': 'UC-blue'},
+    };
+    ytmusic.streamingAlbum = {
+      'title': 'Blue Album',
+      'type': 'ALBUM',
+      'endpoint': {'browseId': 'MPRE-blue'},
+    };
+    Object? browseExtra;
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const SearchPage()),
+        GoRoute(
+          path: '/browse',
+          builder: (context, state) {
+            browseExtra = state.extra;
+            return const Scaffold(body: Text('Browse page'));
+          },
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: router,
+        locale: const Locale('en'),
+        localizationsDelegates: const [
+          S.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        supportedLocales: S.delegate.supportedLocales,
+        theme: ThemeData.dark(useMaterial3: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await submitSearch(tester, 'blue');
+
+    await tester.tap(
+      find.byKey(const ValueKey('search-browse-artist-UC-blue')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Browse page'), findsOneWidget);
+    expect(browseExtra, {
+      'endpoint': {'browseId': 'UC-blue'},
+    });
+
+    router.pop();
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('search-browse-album-MPRE-blue')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Browse page'), findsOneWidget);
+    expect(browseExtra, {
+      'endpoint': {'browseId': 'MPRE-blue'},
+    });
+  });
+
   testWidgets('Play all uses only the filtered results', (tester) async {
     local.songs[0]['duration_seconds'] = 120;
     local.songs.add({
@@ -505,6 +752,36 @@ void main() {
     await tester.pump();
     expect(find.text('Downloaded'), findsOneWidget);
     expect(find.byKey(const ValueKey('search-download-yt-3')), findsNothing);
+  });
+
+  testWidgets('does not download an existing song and shows its path', (
+    tester,
+  ) async {
+    ytmusic.streamingSong = {
+      'videoId': 'yt-4',
+      'title': 'Blue Stream',
+      'subtitle': 'Stream Artist',
+    };
+    downloads.duplicate = const DownloadDuplicate(
+      kind: DownloadDuplicateKind.downloads,
+      path: '/music/Blue Stream.m4a',
+      videoId: 'yt-old',
+    );
+    await tester.pumpWidget(wrap());
+    await tester.pumpAndSettle();
+    await submitSearch(tester, 'blue');
+
+    expect(find.byIcon(Icons.download_done_rounded), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('search-download-yt-4')));
+    await tester.pump();
+
+    expect(downloads.downloadCalls, isEmpty);
+    expect(
+      find.text('Already in Downloads: /music/Blue Stream.m4a'),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('shows recent searches when the search box is empty', (
@@ -580,6 +857,32 @@ void main() {
     expect(find.text('Downloaded'), findsOneWidget);
     expect(find.text('Blue Stream'), findsOneWidget);
   });
+
+  testWidgets(
+    'Downloaded filter includes a result matched by title and artist',
+    (tester) async {
+      ytmusic.streamingSong = {
+        'videoId': 'yt-5',
+        'title': 'Blue Stream',
+        'subtitle': 'Stream Artist',
+      };
+      downloads.duplicate = const DownloadDuplicate(
+        kind: DownloadDuplicateKind.downloads,
+        path: '/music/Blue Stream.m4a',
+        videoId: 'yt-old',
+      );
+      await tester.pumpWidget(wrap());
+      await tester.pumpAndSettle();
+      await submitSearch(tester, 'blue');
+
+      await tester.tap(find.byKey(const ValueKey('search-filter-type')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Downloaded').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Blue Stream'), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'does not show a Downloaded badge for streaming songs not saved',

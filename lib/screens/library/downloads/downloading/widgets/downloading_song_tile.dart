@@ -6,6 +6,7 @@ import 'package:gyawun/generated/l10n.dart';
 import 'package:gyawun/services/download_manager.dart';
 import 'package:gyawun/utils/adaptive_widgets/listtile.dart';
 import 'package:gyawun/utils/extensions.dart';
+import 'package:gyawun/utils/url_policy.dart';
 
 class DownloadingSongTile extends StatelessWidget {
   const DownloadingSongTile({required this.song, super.key});
@@ -28,9 +29,7 @@ class DownloadingSongTile extends StatelessWidget {
     final thumbnailUrl = preferredThumbnails.isEmpty
         ? null
         : preferredThumbnails.first['url'];
-    final imageUrl = thumbnailUrl is String && thumbnailUrl.isNotEmpty
-        ? thumbnailUrl
-        : null;
+    final imageUrl = allowedNetworkUrl(thumbnailUrl);
     final aspectRatio = song['aspectRatio'];
     double height =
         aspectRatio is num && aspectRatio.isFinite && aspectRatio > 0
@@ -44,7 +43,7 @@ class DownloadingSongTile extends StatelessWidget {
       title: Text(song['title'] ?? "", maxLines: 1),
       leading: ClipRRect(
         borderRadius: BorderRadius.circular(3),
-        child: imageUrl != null
+        child: imageUrl.isNotEmpty
             ? CachedNetworkImage(
                 imageUrl: imageUrl,
                 height: height,

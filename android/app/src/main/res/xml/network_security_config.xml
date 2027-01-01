@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Music Jester allows plain http:// only for local servers (localhost and
-    private LAN addresses). See RemoteMusicService.normalizeServerUrl.
-    Android cannot list IP ranges here, so the OS must allow cleartext and the
-    app enforces the rule for every server URL.
+    Android network config for Music Jester.
+
+    The base level must allow cleartext because Android network config has no
+    CIDR or LAN address-range rule, and ExoPlayer needs cleartext for local
+    http:// servers and the app's own http://127.0.0.1 stream server.
+
+    The app limits plain http:// to local hosts in lib/utils/url_policy.dart.
+    This covers server addresses, saved logins, radio, streams and artwork.
+    Dart HTTP does not read this file, so the Dart rule is required. See
+    BUILD.md section "Android cleartext policy" for the full notes.
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="true" />

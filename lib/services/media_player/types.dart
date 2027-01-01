@@ -3,8 +3,13 @@ part of '../media_player.dart';
 class _PendingQueueRetry {
   final List<Map<String, dynamic>> songs;
   final int index;
+  final Duration position;
 
-  const _PendingQueueRetry({required this.songs, required this.index});
+  const _PendingQueueRetry({
+    required this.songs,
+    required this.index,
+    required this.position,
+  });
 }
 
 /// Checks that a queue change still belongs to the current playback session.

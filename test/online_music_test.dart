@@ -65,9 +65,29 @@ void main() {
     expect(tracks.single.artist, 'Rova');
     expect(tracks.single.durationSeconds, 176);
     expect(tracks.single.streamUrl, contains('/v1/tracks/abc/stream'));
+    expect(tracks.single.thumbnail, 'https://img.test/a.jpg');
     final song = tracks.single.toSong();
     expect(song['remote'], true);
     expect(song['videoId'], 'online:audius:abc');
+  });
+
+  test('drops plain http artwork from public hosts', () async {
+    final service = serviceWith((uri) {
+      return {
+        'results': [
+          {
+            'id': 'o1',
+            'title': 'Cat rock',
+            'creator': 'Nordgroove',
+            'url': 'https://audio.test/cat.mp3',
+            'thumbnail': 'http://img.test/cat.jpg',
+          },
+        ],
+      };
+    });
+    final tracks = await service.search(OnlineSource.openverse, 'rock');
+    expect(tracks.single.thumbnail, isNull);
+    expect(tracks.single.toSong().containsKey('thumbnails'), false);
   });
 
   test('searches Openverse and lets the player open openverse links', () async {

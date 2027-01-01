@@ -284,6 +284,9 @@ class LibraryHealthService {
     final duplicateGroups = <DuplicateSongGroup>[];
     final groups = <String, List<DuplicateSongEntry>>{};
     for (final song in localSongs) {
+      final path = song['filePath']?.toString() ?? '';
+      // A missing local file cannot keep another copy safe from removal.
+      if (!await exists(path)) continue;
       final key = _duplicateKey(song);
       if (key == null) continue;
       groups
@@ -292,13 +295,16 @@ class LibraryHealthService {
             DuplicateSongEntry(
               source: 'Local files',
               song: song,
-              path: song['filePath']?.toString() ?? '',
+              path: path,
               videoId: song['videoId']?.toString(),
             ),
           );
     }
     for (final song in downloads) {
       if (song['status'] != 'DOWNLOADED') continue;
+      final path = song['path']?.toString() ?? '';
+      // Only existing files count as a copy that can stay after cleanup.
+      if (!await exists(path)) continue;
       final key = _duplicateKey(song);
       if (key == null) continue;
       final videoId = song['videoId']?.toString();
@@ -308,7 +314,7 @@ class LibraryHealthService {
             DuplicateSongEntry(
               source: 'Downloads',
               song: song,
-              path: song['path']?.toString() ?? '',
+              path: path,
               videoId: videoId,
               downloadKey: videoId,
             ),
@@ -321,7 +327,7 @@ class LibraryHealthService {
         DuplicateSongGroup(
           key: entry.key,
           title: first['title']?.toString() ?? 'Unknown title',
-          artist: _artistText(first),
+          artist: songArtistText(first),
           entries: entry.value,
         ),
       );
@@ -367,35 +373,14 @@ class LibraryHealthService {
   }
 
   static String? _duplicateKey(Map<dynamic, dynamic> song) {
-    final title = _normalize(song['title']);
-    if (title.isNotEmpty) {
-      return 'song:$title|${_normalize(_artistText(song))}';
-    }
+    final key = songDuplicateKey(song);
+    if (key != null) return key;
     final videoId = song['videoId']?.toString().trim() ?? '';
     if (videoId.isNotEmpty) return 'id:$videoId';
     final path = song['filePath']?.toString() ?? song['path']?.toString() ?? '';
     final cleanPath = _normalize(path.replaceAll('\\', '/'));
     if (cleanPath.isNotEmpty) return 'file:$cleanPath';
     return null;
-  }
-
-  static String _artistText(Map<dynamic, dynamic> song) {
-    for (final key in const ['artist', 'artistName']) {
-      final value = song[key]?.toString().trim() ?? '';
-      if (value.isNotEmpty) return value;
-    }
-    final artists = song['artists'];
-    if (artists is List) {
-      return artists
-          .map((artist) => artist is Map ? artist['name'] : artist)
-          .where((name) => name != null && name.toString().trim().isNotEmpty)
-          .join(', ');
-    }
-    final subtitle = song['subtitle']?.toString() ?? '';
-    if (subtitle.isNotEmpty) {
-      return subtitle.split('•').first.trim();
-    }
-    return '';
   }
 
   static String _normalize(Object? value) {
@@ -409,7 +394,7 @@ class LibraryHealthService {
   static String songIdentityKey(Map<dynamic, dynamic> song) {
     final identity = songIdentity(song);
     if (identity != null) return identity;
-    return 'title:${_normalize(song['title'])}|${_normalize(_artistText(song))}';
+    return 'title:${_normalize(song['title'])}|${_normalize(songArtistText(song))}';
   }
 
   /// Returns a copy of [playlist] without the song entries in [missingKeys].

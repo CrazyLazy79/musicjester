@@ -76,10 +76,12 @@ class LastFmQueue {
   Future<int> flush(Future<bool> Function(Map<String, dynamic>) send) async {
     var sent = 0;
     while (_entries.isNotEmpty) {
-      final ok = await send(_entries.first);
+      final entry = _entries.first;
+      final ok = await send(entry);
       if (!ok) break;
-      _entries.removeAt(0);
-      sent++;
+      // The queue can change while send awaits. Remove only the entry that
+      // was sent, and ignore a newer entry that replaced it.
+      if (_entries.remove(entry)) sent++;
       await _save();
     }
     return sent;

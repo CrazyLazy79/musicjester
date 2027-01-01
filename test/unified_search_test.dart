@@ -118,6 +118,149 @@ void main() {
     });
   });
 
+  group('artistsFromYouTubeSearch and albumsFromYouTubeSearch', () {
+    final feed = {
+      'sections': [
+        {
+          'contents': [
+            {'videoId': 'yt-1', 'title': 'Song'},
+            {
+              'title': 'Blue Artist',
+              'subtitle': 'Artist',
+              'type': 'ARTIST',
+              'endpoint': {'browseId': 'UC1'},
+            },
+            {
+              'title': 'Blue Channel',
+              'type': 'PROFILE',
+              'endpoint': {'browseId': 'UC2'},
+            },
+            {
+              'title': 'Blue Album',
+              'subtitle': 'Blue Artist • 2020',
+              'type': 'ALBUM',
+              'endpoint': {'browseId': 'MPRE1'},
+            },
+            {'title': 'No endpoint', 'type': 'ARTIST'},
+            {'title': 'Empty endpoint', 'type': 'ALBUM', 'endpoint': {}},
+            {
+              'title': 'Playlist',
+              'type': 'PLAYLIST',
+              'endpoint': {'browseId': 'PL1'},
+            },
+          ],
+        },
+      ],
+    };
+
+    test('collects artists with browse endpoints', () {
+      final artists = artistsFromYouTubeSearch(feed);
+      expect(artists.map((item) => item['title']), [
+        'Blue Artist',
+        'Blue Channel',
+      ]);
+      expect(artists.first['type'], 'ARTIST');
+      expect(artists.last['type'], 'PROFILE');
+      expect(artists.first['endpoint'], {'browseId': 'UC1'});
+      expect(
+        artistsFromYouTubeSearch(feed, limit: 1).map((item) => item['title']),
+        ['Blue Artist'],
+      );
+      expect(artistsFromYouTubeSearch(const {}), isEmpty);
+    });
+
+    test('collects albums with browse endpoints', () {
+      final albums = albumsFromYouTubeSearch(feed);
+      expect(albums.map((item) => item['title']), ['Blue Album']);
+      expect(albums.single['type'], 'ALBUM');
+      expect(albums.single['endpoint'], {'browseId': 'MPRE1'});
+      expect(albumsFromYouTubeSearch(const {}), isEmpty);
+    });
+
+    test('fills the type when an item has none', () {
+      final albums = albumsFromYouTubeSearch({
+        'sections': [
+          {
+            'contents': [
+              {
+                'title': 'Untyped Album',
+                'endpoint': {'browseId': 'MPRE2'},
+              },
+            ],
+          },
+        ],
+      });
+      expect(albums.single['type'], 'ALBUM');
+    });
+  });
+
+  test('filters artists and albums separately from songs', () {
+    final results = UnifiedSearchResults(
+      results: {
+        SearchSource.streaming: [
+          {'videoId': 'yt-song', 'title': 'Stream Song', 'type': 'SONG'},
+          {
+            'title': 'Stream Artist',
+            'type': 'ARTIST',
+            'endpoint': {'browseId': 'UC1'},
+          },
+          {
+            'title': 'Stream Album',
+            'type': 'ALBUM',
+            'endpoint': {'browseId': 'MPRE1'},
+          },
+          {
+            'title': 'Stream Single',
+            'subtitle': 'Single • Artist • 2026',
+            'type': 'ALBUM',
+            'endpoint': {'browseId': 'MPRE2'},
+          },
+          {'videoId': 'yt-video', 'title': 'Stream Video', 'type': 'VIDEO'},
+        ],
+      },
+      errors: const {},
+    );
+    List<Object?> titles(
+      SearchTypeFilter type, {
+      SearchDurationFilter duration = SearchDurationFilter.any,
+      Set<String> downloadedIds = const {},
+    }) => filterUnifiedSearchResults(
+      results,
+      typeFilter: type,
+      durationFilter: duration,
+      downloadedIds: downloadedIds,
+    ).itemsFor(SearchSource.streaming).map((item) => item['title']).toList();
+
+    expect(titles(SearchTypeFilter.artists), ['Stream Artist']);
+    expect(titles(SearchTypeFilter.albums), ['Stream Album']);
+    expect(
+      titles(SearchTypeFilter.artists, duration: SearchDurationFilter.under3),
+      ['Stream Artist'],
+    );
+    expect(
+      titles(SearchTypeFilter.albums, duration: SearchDurationFilter.under3),
+      ['Stream Album'],
+    );
+    expect(titles(SearchTypeFilter.songs), ['Stream Song']);
+    expect(titles(SearchTypeFilter.all), [
+      'Stream Song',
+      'Stream Artist',
+      'Stream Album',
+      'Stream Single',
+      'Stream Video',
+    ]);
+    expect(titles(SearchTypeFilter.downloaded, downloadedIds: {'yt-song'}), [
+      'Stream Song',
+    ]);
+    expect(isPlayableSearchResult({'videoId': 'yt-song'}), isTrue);
+    expect(
+      isPlayableSearchResult({
+        'endpoint': {'browseId': 'UC1'},
+      }),
+      isFalse,
+    );
+  });
+
   group('UnifiedSearchService', () {
     Map<String, dynamic> song(String id) => {'videoId': id, 'title': id};
 
@@ -304,6 +447,75 @@ void main() {
       expect(results.itemsFor(SearchSource.local), hasLength(1));
       expect(results.itemsFor(SearchSource.streaming), isEmpty);
       expect(results.errorFor(SearchSource.streaming), isNull);
+    });
+
+    test('publishes a result set when each source finishes', () async {
+      final local = Completer<List<Map<String, dynamic>>>();
+      final streaming = Completer<List<Map<String, dynamic>>>();
+      final updates = <UnifiedSearchResults>[];
+      final service = UnifiedSearchService(
+        localSearch: (q) => local.future,
+        streamingSearch: (q) => streaming.future,
+        offlineCheck: () async => false,
+      );
+
+      final pending = service.search('blue', onUpdate: updates.add);
+      await Future<void>.delayed(Duration.zero);
+      local.complete([song('local-1')]);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(updates, hasLength(1));
+      expect(updates.single.itemsFor(SearchSource.local), hasLength(1));
+      expect(updates.single.isPending(SearchSource.streaming), isTrue);
+      expect(updates.single.itemsFor(SearchSource.streaming), isEmpty);
+
+      streaming.complete([song('stream-1')]);
+      final results = await pending;
+      expect(updates.last.isPending(SearchSource.streaming), isFalse);
+      expect(results.itemsFor(SearchSource.streaming), hasLength(1));
+    });
+
+    test('times out a slow source and keeps other results', () async {
+      final slow = Completer<List<Map<String, dynamic>>>();
+      final service = UnifiedSearchService(
+        localSearch: (q) => slow.future,
+        streamingSearch: (q) async => [song('stream-1')],
+        offlineCheck: () async => false,
+        sourceTimeout: const Duration(milliseconds: 20),
+      );
+
+      final results = await service.search('blue');
+
+      expect(results.itemsFor(SearchSource.streaming), hasLength(1));
+      expect(results.itemsFor(SearchSource.local), isEmpty);
+      expect(results.errorFor(SearchSource.local), isNotNull);
+      slow.complete([song('late-local')]);
+      await Future<void>.delayed(Duration.zero);
+    });
+
+    test('cancels updates after the token is cancelled', () async {
+      final slow = Completer<List<Map<String, dynamic>>>();
+      final updates = <UnifiedSearchResults>[];
+      final token = SearchCancelToken();
+      final service = UnifiedSearchService(
+        localSearch: (q) => slow.future,
+        offlineCheck: () async => false,
+      );
+
+      final pending = service.search(
+        'blue',
+        cancelToken: token,
+        onUpdate: updates.add,
+      );
+      await Future<void>.delayed(Duration.zero);
+      token.cancel();
+      final results = await pending;
+
+      expect(updates, isEmpty);
+      expect(results.itemsFor(SearchSource.local), isEmpty);
+      slow.complete([song('late-local')]);
+      await Future<void>.delayed(Duration.zero);
+      expect(updates, isEmpty);
     });
   });
 

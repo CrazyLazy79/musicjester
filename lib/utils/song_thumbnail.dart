@@ -1,13 +1,14 @@
 import 'dart:io';
 
-import 'package:audiotags/audiotags.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:gyawun/utils/enhanced_image.dart';
 
 import '../services/download_manager.dart';
+import 'local_cover_cache.dart';
 import 'song_source.dart';
+import 'url_policy.dart';
 
 class SongThumbnail extends StatefulWidget {
   final Map song;
@@ -39,6 +40,7 @@ class _SongThumbnailState extends State<SongThumbnail> {
   MemoryImage? _localImageProvider;
   bool _isCheckingLocal = true;
   ImageProvider? _lastNotifiedProvider;
+  int _checkId = 0;
 
   @override
   void initState() {
@@ -54,32 +56,26 @@ class _SongThumbnailState extends State<SongThumbnail> {
     final newId = widget.song['videoId'] ?? '';
 
     if (oldId != newId) {
+      _checkId++;
       _lastNotifiedProvider = null;
       _checkLocalThumbnail();
     }
   }
 
   Future<void> _checkLocalThumbnail() async {
+    final checkId = ++_checkId;
     if (!_isCheckingLocal) setState(() => _isCheckingLocal = true);
     MemoryImage? foundImage;
     final downloadSong = GetIt.I<DownloadManager>().getDownload(
       widget.song['videoId'],
     );
-    if (downloadSong != null &&
-        downloadSong['status'] == "DOWNLOADED" &&
-        downloadSong['path'] != null) {
-      try {
-        final Tag? tag = await AudioTags.read(downloadSong['path']);
-        if (tag?.pictures.isNotEmpty == true) {
-          foundImage = MemoryImage(tag!.pictures.first.bytes);
-        }
-      } catch (e) {
-        debugPrint("Errore lettura tag: $e");
-        _localImageProvider = null;
-        _isCheckingLocal = false;
+    if (downloadSong != null && downloadSong['status'] == "DOWNLOADED") {
+      final path = downloadSong['path']?.toString() ?? '';
+      if (path.isNotEmpty) {
+        foundImage = await LocalCoverCache.imageForPath(path);
       }
     }
-    if (!mounted) return;
+    if (!mounted || checkId != _checkId) return;
     setState(() {
       _localImageProvider = foundImage;
       _isCheckingLocal = false;
@@ -158,14 +154,12 @@ class _SongThumbnailState extends State<SongThumbnail> {
       );
     }
     final thumbnails = widget.song['thumbnails'];
-    final String baseUrl =
-        (thumbnails is List &&
-            thumbnails.isNotEmpty &&
-            thumbnails.first is Map &&
-            thumbnails.first['url'] != null)
-        ? thumbnails.first['url'].toString()
-        : '';
-    if (baseUrl.trim().isEmpty) {
+    final baseUrl = allowedNetworkUrl(
+      thumbnails is List && thumbnails.isNotEmpty && thumbnails.first is Map
+          ? thumbnails.first['url']
+          : null,
+    );
+    if (baseUrl.isEmpty) {
       return _fallbackIcon();
     }
     final List<String> urls = [

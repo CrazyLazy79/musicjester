@@ -33,4 +33,17 @@ mixin _MediaPlayerControls on _MediaPlayerBase {
   void setTimer(Duration duration) => _sleepTimer.start(duration);
 
   void cancelTimer() => _sleepTimer.cancel();
+
+  /// True when the player has at least one item in its queue.
+  bool get hasQueue => _player.sequence.isNotEmpty;
+
+  /// Pauses when playing. Otherwise plays only when the queue has an item,
+  /// so a stopped player with an empty queue does not wait on play forever.
+  Future<void> togglePlayPause() async {
+    if (_player.playing) {
+      await _player.pause();
+      return;
+    }
+    if (hasQueue) await _player.play();
+  }
 }

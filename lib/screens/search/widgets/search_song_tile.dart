@@ -58,6 +58,18 @@ class _UnifiedSongTile extends StatelessWidget {
     }
     final paused = status == 'PAUSED';
     final failed = status == 'FAILED' || status == 'DELETED';
+    final duplicate = manager.findDuplicate(Map<String, dynamic>.from(item));
+    if (duplicate != null &&
+        duplicate.kind != DownloadDuplicateKind.downloading) {
+      return IconButton(
+        key: ValueKey('search-download-$id'),
+        tooltip: DownloadActions.duplicateMessage(context, duplicate),
+        color: Theme.of(context).colorScheme.primary,
+        iconSize: 20,
+        onPressed: () => DownloadActions.startSong(context, item),
+        icon: const Icon(Icons.download_done_rounded),
+      );
+    }
     return IconButton(
       key: ValueKey('search-download-$id'),
       tooltip: paused
@@ -73,7 +85,7 @@ class _UnifiedSongTile extends StatelessWidget {
             manager.resumeDownload(Map<String, dynamic>.from(download ?? item)),
           );
         } else {
-          unawaited(manager.downloadSong(Map<String, dynamic>.from(item)));
+          DownloadActions.startSong(context, item);
         }
       },
       icon: Icon(
@@ -92,6 +104,7 @@ class _UnifiedSongTile extends StatelessWidget {
     final s = S.of(context);
     final subtitle = _subtitleText();
     final id = item['videoId']?.toString() ?? '';
+    final downloaded = _isDownloaded;
     return LibraryTile(
       onTap: () async {
         await GetIt.I<MediaPlayer>().playSong(Map<String, dynamic>.from(item));
@@ -102,6 +115,7 @@ class _UnifiedSongTile extends StatelessWidget {
       leading: ClipRRect(
         borderRadius: BorderRadius.circular(4),
         child: SongThumbnail(
+          key: ValueKey('${id}_${downloaded ? 'local' : 'remote'}'),
           song: item,
           height: 48,
           width: 48,

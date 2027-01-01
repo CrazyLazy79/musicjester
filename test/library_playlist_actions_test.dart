@@ -81,6 +81,40 @@ void main() {
     );
   });
 
+  test('sort playlist by artist handles empty and non-list artists', () async {
+    await library.createPlaylist(
+      'Mix',
+      'musicNoteList',
+      item: {
+        'videoId': 'a',
+        'title': 'Middle',
+        'artists': [
+          {'name': 'Beta'},
+        ],
+      },
+    );
+    final key = library.userPlaylists.keys.single as String;
+    await library.addToPlaylist(
+      item: {'videoId': 'b', 'title': 'First Empty', 'artists': const []},
+      key: key,
+    );
+    await library.addToPlaylist(
+      item: {'videoId': 'c', 'title': 'Last String', 'artists': 'Zeta'},
+      key: key,
+    );
+    await library.addToPlaylist(
+      item: {'videoId': 'd', 'title': 'Named', 'artist': 'Alpha'},
+      key: key,
+    );
+
+    await library.sortPlaylist(key, by: 'artist');
+
+    expect(
+      library.getPlaylist(key)!['songs'].map((song) => song['title']).toList(),
+      ['First Empty', 'Named', 'Middle', 'Last String'],
+    );
+  });
+
   test('updating one playlist keeps the other playlists', () async {
     await library.createPlaylist(
       'First',

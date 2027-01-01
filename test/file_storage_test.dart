@@ -15,6 +15,7 @@ void main() {
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('mj-file-storage-test');
     Hive.init('${tempDir.path}/hive');
+    FileStorage.debugApplicationSupportDirectory = null;
     await GetIt.I.reset();
     final settings = await SettingsManager.create();
     settings.appFolder = tempDir.path;
@@ -35,6 +36,23 @@ void main() {
     expect(FileStorage.isPathWithin(root, '${tempDir.path}/song.m4a'), false);
     expect(FileStorage.isPathWithin(root, root), false);
     expect(FileStorage.isPathWithin('', '$root/song.m4a'), false);
+  });
+
+  test('new Linux default folder uses the app support directory', () async {
+    if (!Platform.isLinux) return;
+    final support = Directory('${tempDir.path}/support');
+    FileStorage.debugApplicationSupportDirectory = () async => support;
+    addTearDown(() => FileStorage.debugApplicationSupportDirectory = null);
+    final settings = GetIt.I<SettingsManager>();
+    settings.appFolder = FileStorage.defaultPath;
+
+    final storage = await FileStorage.create();
+
+    final expected = '${support.path}/Music Jester';
+    expect(storage.musicPath, '$expected/Music');
+    expect(storage.backupPath, '$expected/Back Up');
+    expect(settings.appFolder, expected);
+    expect(Directory(storage.musicPath).existsSync(), isTrue);
   });
 
   test('concurrent saves with the same title get different files', () async {
@@ -62,6 +80,68 @@ void main() {
     expect(storage.isPathInMusicFolder(files[1]!.path), true);
     expect(await files[0]!.readAsBytes(), dataOne);
     expect(await files[1]!.readAsBytes(), dataTwo);
+  });
+
+  test('does not fetch public http cover art', () async {
+    final storage = await FileStorage.create();
+    var requests = 0;
+    final file = await HttpOverrides.runZoned(
+      () => storage.saveMusic(
+        <int>[0x1A, 0x45, 0xDF, 0xA3, 1, 2, 3, 4],
+        {
+          'videoId': 'plain-cover',
+          'title': 'Plain Cover',
+          'thumbnails': [
+            {'url': 'http://example.com/cover.jpg'},
+          ],
+        },
+      ),
+      createHttpClient: (context) {
+        requests++;
+        throw StateError('network request');
+      },
+    );
+
+    expect(file, isNotNull);
+    expect(await file!.exists(), true);
+    expect(requests, 0);
+  });
+
+  test('saveDownloadedFile moves a complete part file into the library',
+      () async {
+    final storage = await FileStorage.create();
+    final data = [0x1A, 0x45, 0xDF, 0xA3, 1, 2, 3, 4];
+    final part = File('${storage.musicPath}/.partials/move.part');
+    await part.parent.create(recursive: true);
+    await part.writeAsBytes(data, flush: true);
+
+    final file = await storage.saveDownloadedFile(
+      part,
+      {'videoId': 'move', 'title': 'Move Me'},
+      expectedBytes: data.length,
+    );
+
+    expect(file, isNotNull);
+    expect(await part.exists(), false);
+    expect(await file!.exists(), true);
+    expect(storage.isPathInMusicFolder(file.path), true);
+    expect((await file.readAsBytes()).length, greaterThanOrEqualTo(data.length));
+  });
+
+  test('saveDownloadedFile rejects an incomplete part file', () async {
+    final storage = await FileStorage.create();
+    final part = File('${storage.musicPath}/.partials/short.part');
+    await part.parent.create(recursive: true);
+    await part.writeAsBytes([0x1A, 0x45, 0xDF, 0xA3], flush: true);
+
+    final file = await storage.saveDownloadedFile(
+      part,
+      {'videoId': 'short', 'title': 'Short'},
+      expectedBytes: 8,
+    );
+
+    expect(file, isNull);
+    expect(await part.exists(), true);
   });
 
   test('an empty title gets a usable file name', () async {

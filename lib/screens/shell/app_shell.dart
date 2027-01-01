@@ -121,7 +121,7 @@ class _AppShellState extends State<AppShell> {
     final player = GetIt.I<MediaPlayer>().player;
     switch (event.logicalKey) {
       case LogicalKeyboardKey.space:
-        player.playing ? player.pause() : player.play();
+        unawaited(GetIt.I<MediaPlayer>().togglePlayPause());
         return true;
       case LogicalKeyboardKey.arrowRight:
         if (player.hasNext) player.seekToNext();

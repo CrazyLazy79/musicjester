@@ -26,7 +26,7 @@ void main() {
   Map<String, dynamic> stationJson({
     String uuid = 'abc-123',
     String name = 'Jazz FM',
-    String url = 'http://stream.example.com/jazz',
+    String url = 'https://stream.example.com/jazz',
     String urlResolved = '',
     String favicon = 'https://example.com/icon.png',
     String homepage = 'https://example.com',
@@ -73,7 +73,7 @@ void main() {
 
     test('uses the plain URL when the resolved URL is empty', () {
       final stations = RadioService.parseStations([stationJson()]);
-      expect(stations.single.url, 'http://stream.example.com/jazz');
+      expect(stations.single.url, 'https://stream.example.com/jazz');
     });
 
     test('skips entries without a name, id or stream URL', () {
@@ -87,22 +87,30 @@ void main() {
       expect(stations.map((station) => station.uuid), ['good']);
     });
 
-    test('accepts only http and https stream URLs', () {
+    test('accepts https URLs and local http URLs only', () {
       final stations = RadioService.parseStations([
         stationJson(uuid: 'file-url', url: 'file:///etc/passwd'),
         stationJson(uuid: 'script-url', url: 'javascript:alert(1)'),
         stationJson(
-          uuid: 'fallback-url',
+          uuid: 'remote-http',
           url: 'http://plain.example.com/live',
           urlResolved: 'ftp://bad.example.com/live',
         ),
+        stationJson(
+          uuid: 'https-fallback',
+          url: 'https://secure.example.com/live',
+          urlResolved: 'http://plain.example.com/live',
+        ),
+        stationJson(uuid: 'local-http', url: 'http://192.168.1.5:8000/live'),
         stationJson(uuid: 'https-url', url: 'https://secure.example.com/live'),
       ]);
       expect(stations.map((station) => station.uuid), [
-        'fallback-url',
+        'https-fallback',
+        'local-http',
         'https-url',
       ]);
-      expect(stations.first.url, 'http://plain.example.com/live');
+      expect(stations[0].url, 'https://secure.example.com/live');
+      expect(stations[1].url, 'http://192.168.1.5:8000/live');
       expect(stations.last.url, 'https://secure.example.com/live');
     });
 
@@ -123,7 +131,7 @@ void main() {
       expect(song['videoId'], 'radio:abc-123');
       expect(song['radio'], true);
       expect(song['radioUuid'], 'abc-123');
-      expect(song['streamUrl'], 'http://stream.example.com/jazz');
+      expect(song['streamUrl'], 'https://stream.example.com/jazz');
       expect(song['title'], 'Jazz FM');
       expect(song['subtitle'], 'Germany • jazz, smooth jazz, lounge');
       expect(song['thumbnails'], [
@@ -150,6 +158,30 @@ void main() {
       expect(station.homepage, '');
       expect(station.favicon, '');
       expect(station.toSong().containsKey('thumbnails'), false);
+    });
+
+    test('drops a public http favicon and keeps a local http favicon', () {
+      final publicStation = RadioService.parseStations([
+        stationJson(
+          homepage: 'http://plain.example.com',
+          favicon: 'http://plain.example.com/icon.png',
+        ),
+      ]).single;
+      expect(publicStation.homepage, '');
+      expect(publicStation.favicon, '');
+      expect(publicStation.toSong().containsKey('thumbnails'), false);
+
+      final localStation = RadioService.parseStations([
+        stationJson(
+          homepage: 'http://192.168.1.5',
+          favicon: 'http://192.168.1.5/icon.png',
+        ),
+      ]).single;
+      expect(localStation.homepage, 'http://192.168.1.5');
+      expect(localStation.favicon, 'http://192.168.1.5/icon.png');
+      expect(localStation.toSong()['thumbnails'], [
+        {'url': 'http://192.168.1.5/icon.png'},
+      ]);
     });
   });
 

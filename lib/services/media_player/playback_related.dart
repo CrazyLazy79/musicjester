@@ -9,12 +9,10 @@ mixin _MediaPlayerRelatedPlayback on _MediaPlayerBase {
   }) async {
     final session = _startSession();
     try {
-      await _player.clearAudioSources();
-      if (!isArtist) {
-        final source = await _getAudioSource(song);
-        if (!_isSessionValid(session)) return;
-        await _player.setAudioSource(source);
-      }
+      final AudioSource? seedSource = isArtist
+          ? null
+          : await _getAudioSource(song);
+      if (!_isSessionValid(session)) return;
       List songs = await _fetchAndQueueSongs(
         videoId: song['videoId'],
         playlistId: song['playlistRadioId'],
@@ -25,7 +23,23 @@ mixin _MediaPlayerRelatedPlayback on _MediaPlayerBase {
       );
       if (!_isSessionValid(session)) return;
       if (songs.isNotEmpty) songs.removeAt(0);
-      await _addSongListToQueue(songs, session: session);
+      final relatedSources = songs.isEmpty
+          ? <AudioSource>[]
+          : await _getAudioSources(songs);
+      if (!_isSessionValid(session)) return;
+      if (seedSource == null && relatedSources.isEmpty) {
+        throw Exception('No related songs found.');
+      }
+      // Replace the old queue only after the new sources are ready.
+      await _player.clearAudioSources();
+      if (seedSource != null) {
+        await _player.setAudioSource(seedSource);
+        if (relatedSources.isNotEmpty) {
+          await _player.addAudioSources(relatedSources);
+        }
+      } else {
+        await _player.setAudioSources(relatedSources);
+      }
       if (!_isSessionValid(session)) return;
       await _player.play();
     } catch (e, s) {
@@ -43,7 +57,6 @@ mixin _MediaPlayerRelatedPlayback on _MediaPlayerBase {
   Future<void> startPlaylistSongs(Map endpoint, {bool shuffle = false}) async {
     final session = _startSession();
     try {
-      await _player.clearAudioSources();
       List songs = await _fetchAndQueueSongs(
         playlistId: endpoint['playlistId'],
         params: endpoint['params'],
@@ -51,11 +64,27 @@ mixin _MediaPlayerRelatedPlayback on _MediaPlayerBase {
         session: session,
       );
       if (!_isSessionValid(session)) return;
+      if (songs.isEmpty) {
+        throw Exception('No songs found for this playlist.');
+      }
       if (shuffle && songs.length > 1) {
         songs = List.of(songs)..shuffle();
       }
-      await _addSongListToQueue(songs, session: session);
+      // Build the sources before clearing the queue that is playing.
+      final sources = await _getAudioSources(songs);
       if (!_isSessionValid(session)) return;
+      if (sources.isEmpty) {
+        throw Exception('No songs found for this playlist.');
+      }
+      await _player.clearAudioSources();
+      await _player.setAudioSources(sources);
+      if (!_isSessionValid(session)) return;
+      final pending = _pendingContinuations.remove(session);
+      if (pending != null) {
+        for (final start in pending) {
+          if (_isSessionValid(session)) unawaited(start(null));
+        }
+      }
       await _player.play();
     } catch (e, s) {
       if (!_isSessionValid(session)) return;

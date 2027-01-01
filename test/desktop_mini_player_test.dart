@@ -71,6 +71,15 @@ class _FakeMediaPlayer extends ChangeNotifier implements MediaPlayer {
   AudioPlayer get player => _player;
 
   @override
+  Future<void> togglePlayPause() async {
+    if (_player.playing) {
+      await _player.pause();
+    } else {
+      await _player.play();
+    }
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

@@ -9,6 +9,8 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'song_search_index.dart';
+
 /// A problem while reading the chosen local music folder.
 class LocalMusicException implements Exception {
   final String message;
@@ -89,6 +91,7 @@ class LocalMusicService extends ChangeNotifier {
   bool _rescanPending = false;
   int _scanGeneration = 0;
   _ScanRequest? _queuedScan;
+  final SongSearchIndex _songSearchIndex = SongSearchIndex();
 
   /// Replaces the folder scan body in tests that need to simulate failure.
   @visibleForTesting
@@ -156,6 +159,17 @@ class LocalMusicService extends ChangeNotifier {
         .whereType<Map>()
         .map((song) => Map<String, dynamic>.from(song))
         .toList();
+  }
+
+  /// Searches the local library with cached searchable text.
+  List<Map<String, dynamic>> searchSongs(String query, {int limit = 25}) {
+    if (!_canUseBox) return const [];
+    if (query.trim().isEmpty || limit <= 0) return const [];
+    if (!_songSearchIndex.isLoaded) {
+      final raw = _box.get('songs');
+      _songSearchIndex.rebuild(raw is List ? raw.whereType<Map>() : const []);
+    }
+    return _songSearchIndex.search(query, limit: limit);
   }
 
   /// Songs whose files are missing but whose metadata is still cached.
@@ -403,6 +417,7 @@ class LocalMusicService extends ChangeNotifier {
       'fileIndex': nextIndex,
       'missingIndex': nextMissing,
     });
+    _songSearchIndex.clear();
     if (generation != _scanGeneration || _disposed) return this.songs.length;
     await _deleteUnusedArt(songs, _missingSongMaps(nextMissing));
     if (_autoRefresh && !_disposed && generation == _scanGeneration) {
@@ -527,6 +542,7 @@ class LocalMusicService extends ChangeNotifier {
     await _box.delete('songs');
     await _box.delete('fileIndex');
     await _box.delete('missingIndex');
+    _songSearchIndex.clear();
     await _deleteUnusedArt(const []);
     notifyListeners();
   }

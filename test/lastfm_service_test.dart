@@ -199,6 +199,34 @@ void main() {
       );
     });
 
+    test('keeps new failed scrobbles unless the entry is permanently bad', () {
+      for (final code in const [4, 9, 10, 13, 26]) {
+        expect(
+          LastFmService.shouldQueueScrobbleOnError(
+            LastFmApiException(code: code, message: 'Session error'),
+          ),
+          true,
+          reason: 'error $code affects the whole session',
+        );
+      }
+      expect(
+        LastFmService.shouldQueueScrobbleOnError(const SocketException('down')),
+        true,
+      );
+      expect(
+        LastFmService.shouldQueueScrobbleOnError(
+          const LastFmHttpException(503),
+        ),
+        true,
+      );
+      expect(
+        LastFmService.shouldQueueScrobbleOnError(
+          const LastFmApiException(code: 6, message: 'Invalid parameters'),
+        ),
+        false,
+      );
+    });
+
     test('error code 8 is retryable', () {
       expect(
         LastFmService.isRetryableError(

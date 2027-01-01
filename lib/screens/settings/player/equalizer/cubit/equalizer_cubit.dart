@@ -7,23 +7,30 @@ import 'equalizer_state.dart';
 class EqualizerCubit extends Cubit<EqualizerState> {
   final MediaPlayer _mediaPlayer = GetIt.I<MediaPlayer>();
 
+  final Map<int, double> _pendingBandGains = {};
+  bool _flushingBandGains = false;
+  int _parametersRequest = 0;
+
   EqualizerCubit() : super(const EqualizerLoading()) {
     _getEqualizerParameters();
   }
 
   Future<void> _getEqualizerParameters() async {
     if (isClosed) return;
+    final request = ++_parametersRequest;
     if (!_mediaPlayer.supportsEqualizer) {
-      emit(const EqualizerUnsupported());
+      if (request == _parametersRequest) emit(const EqualizerUnsupported());
       return;
     }
     try {
       final parameters = await _mediaPlayer.getEqualizerParameters();
-      if (isClosed) return;
+      if (isClosed || request != _parametersRequest) return;
       final loaded = _parse(parameters);
       emit(loaded ?? const EqualizerUnsupported());
     } catch (_) {
-      if (!isClosed) emit(const EqualizerUnsupported());
+      if (!isClosed && request == _parametersRequest) {
+        emit(const EqualizerUnsupported());
+      }
     }
   }
 
@@ -66,14 +73,59 @@ class EqualizerCubit extends Cubit<EqualizerState> {
   }
 
   Future<void> toggle(bool enabled) async {
-    if (state is! EqualizerLoaded) return;
+    if (isClosed || state is! EqualizerLoaded) return;
     await _mediaPlayer.setEqualizerEnabled(enabled);
+    if (isClosed) return;
     await _getEqualizerParameters();
   }
 
+  void _showBandGain(int index, double gain) {
+    final current = state;
+    if (current is! EqualizerLoaded) return;
+    final bands = <Map<String, dynamic>>[];
+    for (final raw in current.bands) {
+      final band = raw is Map
+          ? Map<String, dynamic>.from(raw)
+          : <String, dynamic>{};
+      if (band['index'] == index) band['gain'] = gain;
+      bands.add(band);
+    }
+    emit(
+      EqualizerLoaded(
+        enabled: current.enabled,
+        minDb: current.minDb,
+        maxDb: current.maxDb,
+        bands: bands,
+      ),
+    );
+  }
+
   Future<void> setBandGain(int index, double gain) async {
-    if (state is! EqualizerLoaded) return;
-    await _mediaPlayer.setEqualizerBandGain(index, gain);
-    await _getEqualizerParameters();
+    if (isClosed || state is! EqualizerLoaded) return;
+    // Update the shown value at once. Only the latest gain for each band
+    // stays in the write queue, so older slider events cannot win later.
+    _showBandGain(index, gain);
+    _pendingBandGains[index] = gain;
+    // Invalidate a parameter fetch that started before this gain change so
+    // its older platform values cannot overwrite the optimistic slider value.
+    _parametersRequest++;
+    if (_flushingBandGains) return;
+    _flushingBandGains = true;
+    try {
+      while (!isClosed) {
+        while (!isClosed && _pendingBandGains.isNotEmpty) {
+          final entry = _pendingBandGains.entries.first;
+          _pendingBandGains.remove(entry.key);
+          await _mediaPlayer.setEqualizerBandGain(entry.key, entry.value);
+        }
+        if (isClosed) return;
+        await _getEqualizerParameters();
+        if (isClosed || _pendingBandGains.isEmpty) return;
+      }
+    } catch (_) {
+      // Keep the last shown values when the platform rejects an update.
+    } finally {
+      _flushingBandGains = false;
+    }
   }
 }

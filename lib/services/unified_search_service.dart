@@ -9,6 +9,9 @@ import 'package:yt_music/ytmusic.dart';
 
 import '../utils/song_identity.dart';
 
+export 'song_search_index.dart'
+    show SongSearchIndex, filterSongsByQuery;
+
 /// Shown in a section when the device is offline and the source was skipped.
 const String offlineSkippedMessage = 'Skipped while offline.';
 
@@ -47,11 +50,30 @@ enum SearchSourceFilter {
 enum SearchTypeFilter {
   all('All types'),
   songs('Songs'),
+  artists('Artists'),
+  albums('Albums'),
   videos('Videos'),
   downloaded('Downloaded');
 
   final String label;
   const SearchTypeFilter(this.label);
+}
+
+/// True when [item] has a video id and can be played.
+bool isPlayableSearchResult(Map item) =>
+    (item['videoId']?.toString() ?? '').isNotEmpty;
+
+bool _isBrowseKind(String? kind) =>
+    kind == 'ARTIST' ||
+    kind == 'PROFILE' ||
+    kind == 'ALBUM' ||
+    kind == 'PLAYLIST';
+
+bool _isSingleRelease(Map item) {
+  if (item['type']?.toString().toUpperCase() == 'SINGLE') return true;
+  final subtitle = item['subtitle']?.toString() ?? '';
+  if (subtitle.isEmpty) return false;
+  return subtitle.split('•').first.trim().toLowerCase() == 'single';
 }
 
 /// The length of result to show.
@@ -183,11 +205,15 @@ bool matchesSearchFilters(
       (id.isNotEmpty && downloadedIds.contains(id));
   final matchesType = switch (type) {
     SearchTypeFilter.all => true,
-    SearchTypeFilter.songs => kind != 'VIDEO',
+    SearchTypeFilter.songs => kind != 'VIDEO' && !_isBrowseKind(kind),
+    SearchTypeFilter.artists => kind == 'ARTIST' || kind == 'PROFILE',
+    SearchTypeFilter.albums => kind == 'ALBUM' && !_isSingleRelease(item),
     SearchTypeFilter.videos => kind == 'VIDEO',
-    SearchTypeFilter.downloaded => isDownloaded,
+    SearchTypeFilter.downloaded => isDownloaded && !_isBrowseKind(kind),
   };
   if (!matchesType) return false;
+  // Artists and albums have no length, so a length filter does not apply.
+  if (_isBrowseKind(kind)) return true;
   return duration.matches(searchDurationSeconds(item));
 }
 
@@ -239,6 +265,7 @@ UnifiedSearchResults filterUnifiedSearchResults(
     results: filtered,
     errors: results.errors,
     skipped: results.skipped,
+    pending: results.pending,
   );
 }
 
@@ -247,11 +274,13 @@ class UnifiedSearchResults {
   final Map<SearchSource, List<Map<String, dynamic>>> results;
   final Map<SearchSource, String> errors;
   final Set<SearchSource> skipped;
+  final Set<SearchSource> pending;
 
   const UnifiedSearchResults({
     required this.results,
     required this.errors,
     this.skipped = const {},
+    this.pending = const {},
   });
 
   static const empty = UnifiedSearchResults(results: {}, errors: {});
@@ -262,56 +291,8 @@ class UnifiedSearchResults {
   String? errorFor(SearchSource source) => errors[source];
 
   bool isSkipped(SearchSource source) => skipped.contains(source);
-}
 
-/// Finds songs whose title, artist, album or subtitle contains every word
-/// of [query]. Title matches come first. A blank query returns no songs.
-List<Map<String, dynamic>> filterSongsByQuery(
-  List songs,
-  String query, {
-  int limit = 25,
-}) {
-  final text = query.trim().toLowerCase();
-  if (text.isEmpty || limit <= 0) return [];
-  final words = text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-  final candidates = songs
-      .whereType<Map>()
-      .map((song) => Map<String, dynamic>.from(song))
-      .toList();
-  final matches = <({int index, int score, Map<String, dynamic> song})>[];
-  for (var i = 0; i < candidates.length; i++) {
-    final song = candidates[i];
-    final title = (song['title']?.toString() ?? '').toLowerCase();
-    final searchable = [
-      title,
-      _artistsText(song),
-      _albumText(song),
-      song['artist']?.toString() ?? '',
-      song['artistName']?.toString() ?? '',
-      song['albumName']?.toString() ?? '',
-      song['subtitle']?.toString() ?? '',
-    ].join(' ').toLowerCase();
-    if (!words.every(searchable.contains)) continue;
-    var score = 0;
-    if (title == text) {
-      score = 100;
-    } else if (title.startsWith(text)) {
-      score = 80;
-    } else if (title.contains(text)) {
-      score = 60;
-    } else if (searchable.contains(text)) {
-      score = 40;
-    } else {
-      score = 10;
-    }
-    score += words.where(title.contains).length * 5;
-    matches.add((index: i, score: score, song: song));
-  }
-  matches.sort((a, b) {
-    final byScore = b.score.compareTo(a.score);
-    return byScore != 0 ? byScore : a.index.compareTo(b.index);
-  });
-  return matches.take(limit).map((match) => match.song).toList();
+  bool isPending(SearchSource source) => pending.contains(source);
 }
 
 List<Map<String, dynamic>> _itemsFromYouTubeSearch(
@@ -349,21 +330,56 @@ List<Map<String, dynamic>> videosFromYouTubeSearch(Map feed, {int limit = 20}) {
   return _itemsFromYouTubeSearch(feed, limit: limit, defaultType: 'VIDEO');
 }
 
-String _artistsText(Map song) {
-  final artists = song['artists'];
-  if (artists is List) {
-    return artists
-        .map((artist) => artist is Map ? artist['name'] : artist)
-        .where((name) => name != null)
-        .join(' ');
+List<Map<String, dynamic>> _browseItemsFromYouTubeSearch(
+  Map feed, {
+  required Set<String> kinds,
+  required String defaultKind,
+  int limit = 20,
+}) {
+  final items = <Map<String, dynamic>>[];
+  final sections = feed['sections'];
+  if (sections is! List) return items;
+  for (final section in sections) {
+    if (section is! Map) continue;
+    final contents = section['contents'];
+    if (contents is! List) continue;
+    for (final item in contents) {
+      if (item is! Map) continue;
+      final endpoint = item['endpoint'];
+      if (endpoint is! Map || endpoint.isEmpty) continue;
+      final rawType = item['type']?.toString().toUpperCase() ?? '';
+      final type = rawType.isEmpty ? defaultKind : rawType;
+      if (!kinds.contains(type)) continue;
+      final browse = Map<String, dynamic>.from(item);
+      browse['type'] = type;
+      items.add(browse);
+      if (items.length >= limit) return items;
+    }
   }
-  return '';
+  return items;
 }
 
-String _albumText(Map song) {
-  final album = song['album'];
-  if (album is Map) return album['name']?.toString() ?? '';
-  return '';
+/// Pulls artist results out of a YouTube Music search feed.
+List<Map<String, dynamic>> artistsFromYouTubeSearch(
+  Map feed, {
+  int limit = 20,
+}) {
+  return _browseItemsFromYouTubeSearch(
+    feed,
+    kinds: const {'ARTIST', 'PROFILE'},
+    defaultKind: 'ARTIST',
+    limit: limit,
+  );
+}
+
+/// Pulls album results out of a YouTube Music search feed.
+List<Map<String, dynamic>> albumsFromYouTubeSearch(Map feed, {int limit = 20}) {
+  return _browseItemsFromYouTubeSearch(
+    feed,
+    kinds: const {'ALBUM'},
+    defaultKind: 'ALBUM',
+    limit: limit,
+  );
 }
 
 String _normalizeText(Object? value) {
@@ -446,6 +462,89 @@ List<Map<String, dynamic>> deduplicateLocalSongs(
 typedef UnifiedSearchCallback =
     Future<List<Map<String, dynamic>>> Function(String query);
 
+typedef UnifiedTypedSearchCallback =
+    Future<List<Map<String, dynamic>>> Function(
+      String query,
+      SearchTypeFilter type,
+    );
+
+/// Lets a caller stop a running search when it starts a newer one.
+class SearchCancelToken {
+  bool _cancelled = false;
+  final List<void Function()> _listeners = [];
+
+  bool get isCancelled => _cancelled;
+
+  void onCancel(void Function() listener) {
+    if (_cancelled) {
+      listener();
+      return;
+    }
+    _listeners.add(listener);
+  }
+
+  void cancel() {
+    if (_cancelled) return;
+    _cancelled = true;
+    final listeners = List<void Function()>.of(_listeners);
+    _listeners.clear();
+    for (final listener in listeners) {
+      listener();
+    }
+  }
+}
+
+const Map<SearchTypeFilter, Set<String>> _youTubeFiltersByType = {
+  SearchTypeFilter.all: {'songs', 'videos', 'artists', 'albums'},
+  SearchTypeFilter.songs: {'songs'},
+  SearchTypeFilter.artists: {'artists'},
+  SearchTypeFilter.albums: {'albums'},
+  SearchTypeFilter.videos: {'videos'},
+  SearchTypeFilter.downloaded: {'songs', 'videos'},
+};
+
+/// The YouTube Music search filters needed for [type].
+Set<String> youTubeSearchFiltersFor(SearchTypeFilter type) =>
+    Set<String>.unmodifiable(_youTubeFiltersByType[type] ?? const {'songs'});
+
+class _SearchCancelled implements Exception {
+  const _SearchCancelled();
+}
+
+Future<List<Map<String, dynamic>>> _awaitSearchSource(
+  Future<List<Map<String, dynamic>>> future,
+  SearchCancelToken? cancelToken,
+  Duration timeout,
+) {
+  if (cancelToken == null) return future.timeout(timeout);
+  if (cancelToken.isCancelled) {
+    future.ignore();
+    return Future.error(const _SearchCancelled());
+  }
+  final completer = Completer<List<Map<String, dynamic>>>();
+  future.then(
+    (value) {
+      if (!completer.isCompleted) completer.complete(value);
+    },
+    onError: (Object error, StackTrace stackTrace) {
+      if (!completer.isCompleted) completer.completeError(error, stackTrace);
+    },
+  );
+  cancelToken.onCancel(() {
+    if (!completer.isCompleted) {
+      completer.completeError(const _SearchCancelled());
+    }
+  });
+  final timer = Timer(timeout, () {
+    if (!completer.isCompleted) {
+      completer.completeError(
+        TimeoutException('Search source timed out.', timeout),
+      );
+    }
+  });
+  return completer.future.whenComplete(timer.cancel);
+}
+
 Future<({List<Map<String, dynamic>> items, Object? error})>
 _searchYouTubeFilter(
   YTMusic yt,
@@ -461,24 +560,90 @@ _searchYouTubeFilter(
   }
 }
 
+Future<List<Map<String, dynamic>>> _searchStreaming(
+  YTMusic yt,
+  String query,
+  SearchTypeFilter type,
+) async {
+  final filters = _youTubeFiltersByType[type] ?? const {'songs'};
+  final found = await Future.wait([
+    if (filters.contains('songs'))
+      _searchYouTubeFilter(
+        yt,
+        query,
+        filter: 'songs',
+        fromFeed: songsFromYouTubeSearch,
+      ),
+    if (filters.contains('videos'))
+      _searchYouTubeFilter(
+        yt,
+        query,
+        filter: 'videos',
+        fromFeed: videosFromYouTubeSearch,
+      ),
+    if (filters.contains('artists'))
+      _searchYouTubeFilter(
+        yt,
+        query,
+        filter: 'artists',
+        fromFeed: artistsFromYouTubeSearch,
+      ),
+    if (filters.contains('albums'))
+      _searchYouTubeFilter(
+        yt,
+        query,
+        filter: 'albums',
+        fromFeed: albumsFromYouTubeSearch,
+      ),
+  ]);
+  final items = <Map<String, dynamic>>[];
+  Object? firstError;
+  for (final result in found) {
+    if (result.error != null) firstError ??= result.error;
+    items.addAll(result.items);
+  }
+  if (items.isEmpty && firstError != null) throw firstError;
+  final seen = <String>{};
+  final deduped = <Map<String, dynamic>>[];
+  for (final item in items) {
+    final id = item['videoId']?.toString() ?? '';
+    final key = id.isNotEmpty
+        ? 'video:$id'
+        : () {
+            final endpoint = item['endpoint'];
+            if (endpoint is Map) {
+              return '${item['type']}:${endpoint['browseId'] ?? ''}:${endpoint['params'] ?? ''}';
+            }
+            return '${item['type']}:${item['title']}';
+          }();
+    if (seen.add(key)) deduped.add(item);
+  }
+  return deduped;
+}
+
 /// Searches several Music Jester sources at the same time.
 ///
 /// Each source runs on its own. A failure in one source does not stop the
 /// others; it is saved in [UnifiedSearchResults.errors] for that source.
+/// [onUpdate] receives a new result set after each source finishes.
 class UnifiedSearchService {
   const UnifiedSearchService({
     this.localSearch,
     this.downloadsSearch,
     this.streamingSearch,
+    this.streamingTypeSearch,
     this.remoteSearch,
     this.offlineCheck,
+    this.sourceTimeout = const Duration(seconds: 8),
   });
 
   final UnifiedSearchCallback? localSearch;
   final UnifiedSearchCallback? downloadsSearch;
   final UnifiedSearchCallback? streamingSearch;
+  final UnifiedTypedSearchCallback? streamingTypeSearch;
   final UnifiedSearchCallback? remoteSearch;
   final Future<bool> Function()? offlineCheck;
+  final Duration sourceTimeout;
 
   /// Uses the app's local library, downloads, YouTube Music and the connected
   /// remote server when they are registered.
@@ -486,45 +651,23 @@ class UnifiedSearchService {
     return UnifiedSearchService(
       localSearch: (query) async {
         if (!GetIt.I.isRegistered<LocalMusicService>()) return const [];
-        return filterSongsByQuery(GetIt.I<LocalMusicService>().songs, query);
+        return GetIt.I<LocalMusicService>().searchSongs(query);
       },
       downloadsSearch: (query) async {
         if (!GetIt.I.isRegistered<DownloadManager>()) return const [];
-        final songs =
-            GetIt.I<DownloadManager>().getDownloadedSongs(null) ?? const [];
-        return filterSongsByQuery(songs, query);
+        return GetIt.I<DownloadManager>().searchDownloadedSongs(query);
+      },
+      streamingTypeSearch: (query, type) async {
+        if (!GetIt.I.isRegistered<YTMusic>()) return const [];
+        return _searchStreaming(GetIt.I<YTMusic>(), query, type);
       },
       streamingSearch: (query) async {
         if (!GetIt.I.isRegistered<YTMusic>()) return const [];
-        final yt = GetIt.I<YTMusic>();
-        final found = await Future.wait([
-          _searchYouTubeFilter(
-            yt,
-            query,
-            filter: 'songs',
-            fromFeed: songsFromYouTubeSearch,
-          ),
-          _searchYouTubeFilter(
-            yt,
-            query,
-            filter: 'videos',
-            fromFeed: videosFromYouTubeSearch,
-          ),
-        ]);
-        final items = <Map<String, dynamic>>[];
-        Object? firstError;
-        for (final result in found) {
-          if (result.error != null) firstError ??= result.error;
-          items.addAll(result.items);
-        }
-        if (items.isEmpty && firstError != null) throw firstError;
-        final seen = <String>{};
-        return [
-          for (final item in items)
-            if ((item['videoId']?.toString() ?? '').isEmpty ||
-                seen.add(item['videoId'].toString()))
-              item,
-        ];
+        return _searchStreaming(
+          GetIt.I<YTMusic>(),
+          query,
+          SearchTypeFilter.all,
+        );
       },
       remoteSearch: (query) async {
         if (!GetIt.I.isRegistered<RemoteMusicService>()) return const [];
@@ -539,6 +682,9 @@ class UnifiedSearchService {
   Future<UnifiedSearchResults> search(
     String query, {
     Set<SearchSource>? enabled,
+    SearchTypeFilter type = SearchTypeFilter.all,
+    SearchCancelToken? cancelToken,
+    void Function(UnifiedSearchResults partial)? onUpdate,
   }) async {
     final term = query.trim();
     final active = enabled ?? SearchSource.values.toSet();
@@ -547,54 +693,108 @@ class UnifiedSearchService {
     final results = <SearchSource, List<Map<String, dynamic>>>{};
     final errors = <SearchSource, String>{};
     final skipped = <SearchSource>{};
+    final pending = <SearchSource>{};
+    UnifiedSearchResults? lastSnapshot;
+
+    UnifiedSearchResults snapshot() {
+      final visible = <SearchSource, List<Map<String, dynamic>>>{
+        for (final entry in results.entries) entry.key: entry.value,
+      };
+      if (visible.containsKey(SearchSource.local) &&
+          visible.containsKey(SearchSource.downloads)) {
+        visible[SearchSource.local] = deduplicateLocalSongs(
+          visible[SearchSource.local] ?? const [],
+          visible[SearchSource.downloads] ?? const [],
+        );
+      }
+      return UnifiedSearchResults(
+        results: visible,
+        errors: Map<SearchSource, String>.from(errors),
+        skipped: Set<SearchSource>.from(skipped),
+        pending: Set<SearchSource>.from(pending),
+      );
+    }
+
+    void publish() {
+      if (cancelToken?.isCancelled == true) return;
+      final current = snapshot();
+      lastSnapshot = current;
+      onUpdate?.call(current);
+    }
+
     final offline = await (offlineCheck ?? NetworkStatus.isOffline)();
+    if (cancelToken?.isCancelled == true) return snapshot();
+
+    final sources = <(SearchSource, UnifiedSearchCallback?)>[
+      (SearchSource.local, localSearch),
+      (SearchSource.downloads, downloadsSearch),
+      (SearchSource.streaming, streamingSearch),
+      (SearchSource.remote, remoteSearch),
+    ];
+
+    bool hasCallback(SearchSource source, UnifiedSearchCallback? callback) {
+      if (source == SearchSource.streaming) {
+        return streamingTypeSearch != null || callback != null;
+      }
+      return callback != null;
+    }
+
+    final runnable = <(SearchSource, UnifiedSearchCallback?)>[];
+    for (final item in sources) {
+      final source = item.$1;
+      if (!active.contains(source)) continue;
+      final skipOffline =
+          offline &&
+          (source == SearchSource.streaming ||
+              source == SearchSource.remote);
+      if (skipOffline) {
+        skipped.add(source);
+        results[source] = const [];
+        continue;
+      }
+      if (!hasCallback(source, item.$2)) {
+        results[source] = const [];
+        continue;
+      }
+      pending.add(source);
+      runnable.add(item);
+    }
 
     Future<void> run(
       SearchSource source,
       UnifiedSearchCallback? callback,
     ) async {
-      if (!active.contains(source)) return;
-      if (offline &&
-          (source == SearchSource.streaming || source == SearchSource.remote)) {
-        skipped.add(source);
-        results[source] = const [];
-        return;
-      }
-      if (callback == null) {
-        results[source] = const [];
-        return;
-      }
       try {
-        final items = await callback(term);
+        final future = source == SearchSource.streaming &&
+                streamingTypeSearch != null
+            ? streamingTypeSearch!(term, type)
+            : callback!(term);
+        final items = await _awaitSearchSource(
+          future,
+          cancelToken,
+          sourceTimeout,
+        );
+        if (cancelToken?.isCancelled == true) return;
         results[source] = items
             .whereType<Map>()
             .map((item) => Map<String, dynamic>.from(item))
             .toList();
+      } on _SearchCancelled {
+        return;
       } catch (_) {
+        if (cancelToken?.isCancelled == true) return;
         results[source] = const [];
         errors[source] = 'Could not search ${source.label.toLowerCase()}.';
       }
+      if (cancelToken?.isCancelled == true) return;
+      pending.remove(source);
+      publish();
     }
 
     await Future.wait([
-      run(SearchSource.local, localSearch),
-      run(SearchSource.downloads, downloadsSearch),
-      run(SearchSource.streaming, streamingSearch),
-      run(SearchSource.remote, remoteSearch),
+      for (final item in runnable) run(item.$1, item.$2),
     ]);
-
-    if (results.containsKey(SearchSource.local) &&
-        results.containsKey(SearchSource.downloads)) {
-      results[SearchSource.local] = deduplicateLocalSongs(
-        results[SearchSource.local] ?? const [],
-        results[SearchSource.downloads] ?? const [],
-      );
-    }
-
-    return UnifiedSearchResults(
-      results: results,
-      errors: errors,
-      skipped: skipped,
-    );
+    if (cancelToken?.isCancelled == true) return snapshot();
+    return lastSnapshot ?? snapshot();
   }
 }

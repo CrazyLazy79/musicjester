@@ -5,9 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gyawun/services/network_status.dart';
 
 void main() {
+  setUp(() {
+    NetworkStatus.debugReset();
+  });
+
   tearDown(() {
     NetworkStatus.debugCheck = null;
     NetworkStatus.debugChanges = null;
+    NetworkStatus.debugReset();
   });
 
   test('detects offline connectivity results', () {
@@ -53,4 +58,70 @@ void main() {
     await sub.cancel();
     await changes.close();
   });
+
+  test('app resume sends a reconnect event only when online', () async {
+    NetworkStatus.debugChanges = const Stream.empty();
+    final events = <void>[];
+    final sub = NetworkStatus.onReconnect.listen(events.add);
+
+    NetworkStatus.debugCheck = () async => [ConnectivityResult.none];
+    await NetworkStatus.refreshAfterAppResume();
+    NetworkStatus.debugCheck = () async => [ConnectivityResult.wifi];
+    await NetworkStatus.refreshAfterAppResume();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(events.length, 1);
+    await sub.cancel();
+  });
+
+  test('an online check after offline sends a reconnect event', () async {
+    NetworkStatus.debugChanges = const Stream.empty();
+    final events = <void>[];
+    final sub = NetworkStatus.onReconnect.listen(events.add);
+
+    NetworkStatus.debugCheck = () async => [ConnectivityResult.none];
+    expect(await NetworkStatus.isOffline(), true);
+    await Future<void>.delayed(Duration.zero);
+    expect(events, isEmpty);
+
+    NetworkStatus.debugCheck = () async => [ConnectivityResult.wifi];
+    expect(await NetworkStatus.isOffline(), false);
+    await Future<void>.delayed(Duration.zero);
+    expect(events.length, 1);
+
+    expect(await NetworkStatus.isOffline(), false);
+    await Future<void>.delayed(Duration.zero);
+    expect(events.length, 1);
+
+    await sub.cancel();
+  });
+
+  test('notifyReconnected sends a reconnect event', () async {
+    NetworkStatus.debugChanges = const Stream.empty();
+    final events = <void>[];
+    final sub = NetworkStatus.onReconnect.listen(events.add);
+
+    NetworkStatus.notifyReconnected();
+    await Future<void>.delayed(Duration.zero);
+    expect(events.length, 1);
+
+    await sub.cancel();
+  });
+
+  test(
+    'app resume does not send a reconnect event when already online',
+    () async {
+      NetworkStatus.debugChanges = const Stream.empty();
+      NetworkStatus.debugCheck = () async => [ConnectivityResult.wifi];
+      await NetworkStatus.isOffline();
+      final events = <void>[];
+      final sub = NetworkStatus.onReconnect.listen(events.add);
+
+      await NetworkStatus.refreshAfterAppResume();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(events, isEmpty);
+      await sub.cancel();
+    },
+  );
 }

@@ -36,6 +36,7 @@ import 'services/lastfm_service.dart';
 import 'services/local_music_service.dart';
 import 'services/lyrics.dart';
 import 'services/media_player.dart';
+import 'services/network_status.dart';
 import 'services/online_music_service.dart';
 import 'services/playlist_import_service.dart';
 import 'services/radio_service.dart';
@@ -44,6 +45,8 @@ import 'services/settings_manager.dart';
 import 'services/yt_audio_stream.dart';
 import 'services/ytmusic_config.dart';
 import 'utils/router.dart';
+
+StreamSubscription<dynamic>? _mprisStopSubscription;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -78,6 +81,7 @@ void main() async {
   // On Linux this registers the MPRIS service, so desktop media keys work.
   // On Android a custom handler adds Android Auto browsing to the service.
   MusicJesterAudioHandler? androidAutoHandler;
+  var backgroundAudioReady = false;
   if (Platform.isLinux) {
     try {
       await JustAudioBackground.init(
@@ -85,6 +89,7 @@ void main() async {
         androidNotificationChannelName: 'Audio playback',
         androidNotificationOngoing: true,
       );
+      backgroundAudioReady = true;
     } catch (e, s) {
       AppLogger.error(
         'playback',
@@ -194,6 +199,13 @@ void main() async {
 
   MediaPlayer mediaPlayer = MediaPlayer();
   GetIt.I.registerSingleton<MediaPlayer>(mediaPlayer);
+  if (Platform.isLinux && backgroundAudioReady) {
+    // MPRIS Stop arrives as a custom action. Stop the app player so the
+    // queue, UI and MPRIS state stay in sync.
+    _mprisStopSubscription = JustAudioBackground.customEvents.listen((event) {
+      if (event == 'mprisStop') unawaited(mediaPlayer.stop());
+    });
+  }
   AndroidWidgetService.attach(mediaPlayer);
   if (Platform.isLinux || Platform.isWindows) {
     DesktopWindowService.instance.init(player: mediaPlayer);
@@ -202,6 +214,7 @@ void main() async {
   androidAutoHandler?.attach(mediaPlayer);
 
   AppLifecycleListener(
+    onResume: () => unawaited(NetworkStatus.refreshAfterAppResume()),
     onDetach: () => unawaited(_closeAppServices()),
     onExitRequested: () async {
       await _closeAppServices();
@@ -222,6 +235,13 @@ void main() async {
 }
 
 final AppShutdown _appShutdown = AppShutdown([
+  (
+    'mpris',
+    () async {
+      await _mprisStopSubscription?.cancel();
+      _mprisStopSubscription = null;
+    },
+  ),
   (
     'playback',
     () async {

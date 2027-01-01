@@ -21,36 +21,51 @@ bool playbackEndedEarly(
 
 /// Retries a failed playback load and asks the user when retries fail.
 class PlaybackRecovery {
+  static const Object _cancelled = Object();
+
   /// Reloads the player and stops the attempt on the first playback error.
   ///
   /// just_audio reports some failures only on its error stream, and a failed
   /// load does not always finish. So the attempt also races the load against
-  /// [errors], and checks for a late error for [lateErrorWindow].
+  /// [errors] and against [isActive] becoming false, and checks for a late
+  /// error for [lateErrorWindow].
   static Future<void> reloadOnce({
     required Future<void> Function() load,
     required Stream<Object> errors,
     required bool Function() isActive,
     Duration lateErrorWindow = const Duration(milliseconds: 600),
+    Duration activeCheckInterval = const Duration(milliseconds: 50),
   }) async {
     Object? error;
     final firstError = Completer<Object>();
+    final cancelled = Completer<void>();
     final errorSub = errors.listen((e) {
       error ??= e;
       if (!firstError.isCompleted) firstError.complete(e);
     });
+    final activeTimer = Timer.periodic(activeCheckInterval, (_) {
+      if (!isActive() && !cancelled.isCompleted) cancelled.complete();
+    });
     try {
+      if (!isActive()) return;
       final loadFuture = load();
       unawaited(loadFuture.catchError((Object _) {}));
-      final streamedError = await Future.any<Object?>([
+      final outcome = await Future.any<Object?>([
         loadFuture.then((_) => null),
         firstError.future,
+        cancelled.future.then((_) => _cancelled),
       ]);
-      if (streamedError != null) throw streamedError;
+      if (identical(outcome, _cancelled) || !isActive()) return;
+      if (outcome != null) throw outcome;
       // Wait a moment for a late error from the player.
-      await Future<void>.delayed(lateErrorWindow);
+      await Future.any<void>([
+        Future<void>.delayed(lateErrorWindow),
+        cancelled.future,
+      ]);
       if (!isActive()) return;
       if (error != null) throw error!;
     } finally {
+      activeTimer.cancel();
       await errorSub.cancel();
     }
   }

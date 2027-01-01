@@ -1,5 +1,7 @@
 import 'package:audio_service/audio_service.dart';
 
+import '../utils/url_policy.dart';
+
 /// What to play when Android Auto sends a media ID from the browse tree.
 class AutoPlayTarget {
   final List<Map<String, dynamic>> songs;
@@ -172,15 +174,9 @@ class AndroidAutoBrowse {
     final thumbnails = song['thumbnails'];
     if (thumbnails is List && thumbnails.isNotEmpty) {
       final first = thumbnails.first;
-      final url = first is Map ? first['url'] : first;
-      if (url != null && url.toString().isNotEmpty) {
-        return Uri.tryParse(url.toString());
-      }
+      final uri = allowedNetworkUri(first is Map ? first['url'] : first);
+      if (uri != null) return uri;
     }
-    final thumbnail = song['thumbnail'];
-    if (thumbnail != null && thumbnail.toString().isNotEmpty) {
-      return Uri.tryParse(thumbnail.toString());
-    }
-    return null;
+    return allowedNetworkUri(song['thumbnail']);
   }
 }

@@ -56,6 +56,18 @@ bool FlutterWindow::OnCreate() {
           result->Success(flutter::EncodableValue(mini_mode_));
         } else if (call.method_name() == "getMiniMode") {
           result->Success(flutter::EncodableValue(mini_mode_));
+        } else if (call.method_name() == "setMediaKeysEnabled") {
+          bool enabled = false;
+          if (const bool* value = std::get_if<bool>(call.arguments())) {
+            enabled = *value;
+          }
+          if (enabled) {
+            RegisterMediaKeys();
+          } else {
+            UnregisterMediaKeys();
+          }
+          result->Success(
+              flutter::EncodableValue(media_keys_hwnd_ != nullptr));
         } else {
           result->NotImplemented();
         }
@@ -66,7 +78,6 @@ bool FlutterWindow::OnCreate() {
           flutter_controller_->engine()->messenger(),
           "app.musicjester/media_keys",
           &flutter::StandardMethodCodec::GetInstance());
-  RegisterMediaKeys();
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
@@ -118,10 +129,21 @@ void FlutterWindow::SetMiniMode(bool enabled) {
 void FlutterWindow::RegisterMediaKeys() {
   HWND hwnd = GetHandle();
   if (!hwnd || media_keys_hwnd_) return;
-  RegisterHotKey(hwnd, kHotkeyPlayPause, MOD_NOREPEAT, VK_MEDIA_PLAY_PAUSE);
-  RegisterHotKey(hwnd, kHotkeyNext, MOD_NOREPEAT, VK_MEDIA_NEXT_TRACK);
-  RegisterHotKey(hwnd, kHotkeyPrevious, MOD_NOREPEAT, VK_MEDIA_PREV_TRACK);
-  RegisterHotKey(hwnd, kHotkeyStop, MOD_NOREPEAT, VK_MEDIA_STOP);
+  // Register all keys together, or none. A partial grab would take some media
+  // keys from other players while leaving the app unable to answer them all.
+  if (!RegisterHotKey(hwnd, kHotkeyPlayPause, MOD_NOREPEAT,
+                       VK_MEDIA_PLAY_PAUSE) ||
+      !RegisterHotKey(hwnd, kHotkeyNext, MOD_NOREPEAT,
+                      VK_MEDIA_NEXT_TRACK) ||
+      !RegisterHotKey(hwnd, kHotkeyPrevious, MOD_NOREPEAT,
+                      VK_MEDIA_PREV_TRACK) ||
+      !RegisterHotKey(hwnd, kHotkeyStop, MOD_NOREPEAT, VK_MEDIA_STOP)) {
+    UnregisterHotKey(hwnd, kHotkeyPlayPause);
+    UnregisterHotKey(hwnd, kHotkeyNext);
+    UnregisterHotKey(hwnd, kHotkeyPrevious);
+    UnregisterHotKey(hwnd, kHotkeyStop);
+    return;
+  }
   media_keys_hwnd_ = hwnd;
 }
 

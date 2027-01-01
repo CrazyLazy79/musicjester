@@ -91,7 +91,10 @@ class MusicJesterAudioHandler extends BaseAudioHandler
   }
 
   @override
-  Future<void> play() async => _player?.play();
+  Future<void> play() async {
+    final player = _player;
+    if (player != null && player.sequence.isNotEmpty) await player.play();
+  }
 
   @override
   Future<void> pause() async => _player?.pause();

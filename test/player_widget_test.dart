@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -97,6 +98,11 @@ class _FakeMediaPlayer extends ChangeNotifier implements MediaPlayer {
   AudioPlayer get player => _player;
 
   @override
+  Future<void> togglePlayPause() {
+    return _player.playing ? _player.pause() : _player.play();
+  }
+
+  @override
   void changeLoopMode() {
     loopChanges++;
     loopMode.value = loopMode.value == LoopMode.off
@@ -148,12 +154,16 @@ class _FakeFavouritesManager implements FavouritesManager {
 class _FakeDownloadManager implements DownloadManager {
   final ValueNotifier<int> _changes = ValueNotifier(0);
   final List<Object?> requested = [];
+  DownloadDuplicate? duplicate;
 
   @override
   Listenable songListenable(String songId) => _changes;
 
   @override
   Map? getDownload(String songId) => null;
+
+  @override
+  DownloadDuplicate? findDuplicate(Map song) => duplicate;
 
   @override
   Future<void> downloadSong(Map song) async {
@@ -340,9 +350,10 @@ void main() {
       expect(find.byType(PlayPauseButton), findsOneWidget);
       expect(find.byIcon(Icons.skip_previous), findsOneWidget);
       expect(find.byIcon(Icons.skip_next), findsOneWidget);
-      // The download button needs a song, so it is hidden.
+      // Buttons that need a song are hidden when playback is empty.
       expect(find.byIcon(Icons.download), findsNothing);
-      expect(find.byIcon(Icons.more_vert), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.heart), findsNothing);
+      expect(find.byIcon(Icons.more_vert), findsNothing);
     });
   });
 
@@ -407,6 +418,53 @@ void main() {
     expect(downloads.requested, ['yt-1']);
   });
 
+  testWidgets('download button shows where an existing copy is', (
+    tester,
+  ) async {
+    final item = _itemFor(_youtubeExtras, artist: 'The Tests');
+    mediaPlayer.currentSongNotifier.value = item;
+    await pumpControls(tester, item);
+    downloads.duplicate = const DownloadDuplicate(
+      kind: DownloadDuplicateKind.localFiles,
+      path: '/music/local/Test Song.mp3',
+      videoId: 'local:1',
+    );
+
+    await tester.tap(find.byIcon(Icons.download));
+    await tester.pump();
+
+    expect(downloads.requested, isEmpty);
+    expect(
+      find.text('Already in Local files: /music/local/Test Song.mp3'),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('download button reports a song that is already downloading', (
+    tester,
+  ) async {
+    final item = _itemFor(_youtubeExtras, artist: 'The Tests');
+    mediaPlayer.currentSongNotifier.value = item;
+    await pumpControls(tester, item);
+    downloads.duplicate = const DownloadDuplicate(
+      kind: DownloadDuplicateKind.downloading,
+      videoId: 'yt-1',
+    );
+
+    await tester.tap(find.byIcon(Icons.download));
+    await tester.pump();
+
+    expect(downloads.requested, isEmpty);
+    expect(
+      find.text('This song is already downloading in Downloads.'),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('more button opens the player options sheet', (tester) async {
     final item = _itemFor(_radioExtras);
     mediaPlayer.currentSongNotifier.value = item;
@@ -459,6 +517,17 @@ void main() {
       await pumpThumbnail(tester, _localExtras);
       expect(find.byIcon(Icons.music_note), findsOneWidget);
       expect(find.byIcon(Icons.radio), findsNothing);
+    });
+
+    testWidgets('public http cover art uses the fallback icon', (tester) async {
+      await pumpThumbnail(tester, {
+        ..._youtubeExtras,
+        'thumbnails': [
+          {'url': 'http://example.com/cover.jpg'},
+        ],
+      });
+      expect(find.byIcon(Icons.music_note), findsOneWidget);
+      expect(find.byType(CachedNetworkImage), findsNothing);
     });
   });
 

@@ -70,6 +70,23 @@ void main() {
       await errors.close();
     });
 
+    test('stops a hanging load when the playback session changes', () async {
+      final errors = StreamController<Object>.broadcast();
+      final neverFinishes = Completer<void>();
+      var active = true;
+      final reload = PlaybackRecovery.reloadOnce(
+        load: () => neverFinishes.future,
+        errors: errors.stream,
+        isActive: () => active,
+        lateErrorWindow: const Duration(milliseconds: 10),
+        activeCheckInterval: const Duration(milliseconds: 10),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+      active = false;
+      await expectLater(reload, completes);
+      await errors.close();
+    }, timeout: const Timeout(Duration(seconds: 2)));
+
     test('ignores a late error when the session has changed', () async {
       final errors = StreamController<Object>.broadcast();
       var active = true;

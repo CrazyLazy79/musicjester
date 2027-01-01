@@ -195,6 +195,64 @@ void main() {
     });
   });
 
+  group('Streaming to a file', () {
+    late Directory tempDir;
+
+    setUp(() async {
+      tempDir = await Directory.systemTemp.createTemp('mj-stream-test');
+    });
+
+    tearDown(() async {
+      if (await tempDir.exists()) await tempDir.delete(recursive: true);
+    });
+
+    test('writes chunks to disk and resumes after a drop', () async {
+      final file = File('${tempDir.path}/song.part');
+      final starts = <int>[];
+      final progress = <int>[];
+      await DownloadTransfer.downloadToFileWithRetry(
+        file: file,
+        totalBytes: data.length,
+        retryDelay: Duration.zero,
+        ensureActive: () {},
+        onProgress: progress.add,
+        openStream: (start, end) {
+          starts.add(start);
+          final call = starts.length;
+          return () async* {
+            if (call == 1) {
+              yield data.sublist(start, 4);
+              throw Exception('connection dropped');
+            }
+            yield data.sublist(start, end);
+          }();
+        },
+      );
+
+      expect(starts, [0, 4]);
+      expect(progress, [4, 8]);
+      expect(await file.readAsBytes(), data);
+    });
+
+    test('continues from bytes already in the part file', () async {
+      final file = File('${tempDir.path}/resume.part');
+      await file.writeAsBytes(data.sublist(0, 4), flush: true);
+      final starts = <int>[];
+      await DownloadTransfer.downloadToFileWithRetry(
+        file: file,
+        totalBytes: data.length,
+        ensureActive: () {},
+        openStream: (start, end) {
+          starts.add(start);
+          return Stream.value(data.sublist(start, end));
+        },
+      );
+
+      expect(starts, [4]);
+      expect(await file.readAsBytes(), data);
+    });
+  });
+
   group('Saved file size check', () {
     late Directory tempDir;
 

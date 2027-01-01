@@ -77,6 +77,79 @@ void main() {
       expect(saved.last.map((entry) => entry['title']), ['Second']);
     });
 
+    test('clear during a send does not throw or delete a new entry', () async {
+      final queue = LastFmQueue(persist: (_) async {});
+      await queue.add(artist: 'Artist', title: 'First');
+      final started = Completer<void>();
+      final gate = Completer<bool>();
+      final flushing = queue.flush((entry) async {
+        if (entry['title'] == 'First') {
+          started.complete();
+          return gate.future;
+        }
+        return false;
+      });
+      await started.future;
+      await queue.clear();
+      await queue.add(artist: 'Artist', title: 'Second');
+      gate.complete(true);
+
+      expect(await flushing, 0);
+      expect(queue.entries.map((entry) => entry['title']), ['Second']);
+    });
+
+    test(
+      'removing the oldest entry during a send keeps the next entry',
+      () async {
+        final queue = LastFmQueue(persist: (_) async {});
+        await queue.add(artist: 'Artist', title: 'First');
+        await queue.add(artist: 'Artist', title: 'Second');
+        final started = Completer<void>();
+        final gate = Completer<bool>();
+        final flushing = queue.flush((entry) async {
+          if (entry['title'] == 'First') {
+            started.complete();
+            return gate.future;
+          }
+          return false;
+        });
+        await started.future;
+        expect(await queue.removeOldest(), true);
+        gate.complete(true);
+
+        expect(await flushing, 0);
+        expect(queue.entries.map((entry) => entry['title']), ['Second']);
+      },
+    );
+
+    test(
+      'adding at the limit during a send does not delete the next entry',
+      () async {
+        final initial = List.generate(
+          LastFmQueue.maxEntries,
+          (i) => {'artist': 'Artist', 'title': 'Track $i', 'timestamp': i},
+        );
+        final queue = LastFmQueue(initial: initial, persist: (_) async {});
+        final started = Completer<void>();
+        final gate = Completer<bool>();
+        final flushing = queue.flush((entry) async {
+          if (entry['title'] == 'Track 0') {
+            started.complete();
+            return gate.future;
+          }
+          return false;
+        });
+        await started.future;
+        await queue.add(artist: 'Artist', title: 'Newest');
+        gate.complete(true);
+
+        expect(await flushing, 0);
+        expect(queue.length, LastFmQueue.maxEntries);
+        expect(queue.entries.first['title'], 'Track 1');
+        expect(queue.entries.last['title'], 'Newest');
+      },
+    );
+
     test('skips duplicate timestamps and removes the oldest entry', () async {
       final queue = LastFmQueue(persist: (_) async {});
       final playedAt = DateTime.utc(2023, 11, 14, 22, 13, 20);

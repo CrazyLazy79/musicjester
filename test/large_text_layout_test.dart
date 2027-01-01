@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -181,6 +183,14 @@ void main() {
   for (final code in const ['es', 'fr', 'hi', 'tr', 'ur']) {
     testWidgets('library health page fits large text in $code', (tester) async {
       await GetIt.I.reset();
+      final tempDir = Directory.systemTemp.createTempSync('mj-health-layout');
+      addTearDown(() {
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      });
+      final localDup = File('${tempDir.path}/local-dup.mp3');
+      localDup.writeAsBytesSync(const [1]);
+      final downloadDup = File('${tempDir.path}/download-dup.m4a');
+      downloadDup.writeAsBytesSync(const [1]);
       final local = _FakeLocalMusicService(
         [
           {
@@ -189,6 +199,13 @@ void main() {
             'title': 'Una cancion local con un titulo muy largo para probar',
             'artist': 'Artista',
             'filePath': '/music/missing-1.mp3',
+          },
+          {
+            'videoId': 'local:dup-1',
+            'local': true,
+            'title': 'Una cancion local con un titulo muy largo para probar',
+            'artist': 'Artista',
+            'filePath': localDup.path,
           },
         ],
         missingSongs: [
@@ -223,7 +240,7 @@ void main() {
             'videoId': 'yt-dup',
             'title': 'Una cancion local con un titulo muy largo para probar',
             'artist': 'Artista',
-            'path': '/music/missing-download.m4a',
+            'path': downloadDup.path,
             'status': 'DOWNLOADED',
           },
         ]),

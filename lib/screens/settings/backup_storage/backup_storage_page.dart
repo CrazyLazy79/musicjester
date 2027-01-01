@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gyawun/core/widgets/expressive_app_bar.dart';
@@ -259,13 +261,15 @@ class _BackupSelectorSheetState extends State<_BackupSelectorSheet> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _backupActionButton(
-                    context,
-                    label: S.of(context).Share,
-                    action: 'Share',
-                    items: items,
-                  ),
-                  const SizedBox(width: 20),
+                  if (!Platform.isLinux) ...[
+                    _backupActionButton(
+                      context,
+                      label: S.of(context).Share,
+                      action: 'Share',
+                      items: items,
+                    ),
+                    const SizedBox(width: 20),
+                  ],
                   _backupActionButton(
                     context,
                     label: S.of(context).Save,

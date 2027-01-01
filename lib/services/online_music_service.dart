@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../utils/url_policy.dart';
+
 /// A problem while reading a free music source.
 class OnlineMusicException implements Exception {
   final String message;
@@ -167,7 +169,9 @@ class OnlineMusicService {
         id: id,
         title: item['title']?.toString() ?? 'Unknown title',
         artist: user is Map ? (user['name']?.toString() ?? '') : '',
-        thumbnail: artwork is Map ? artwork['150x150']?.toString() : null,
+        thumbnail: artwork is Map
+            ? _safeThumbnail(artwork['150x150'])
+            : null,
         durationSeconds: _intValue(item['duration']),
         streamUrl: '$audiusBaseUrl/v1/tracks/$id/stream?app_name=MusicJester',
       );
@@ -189,7 +193,7 @@ class OnlineMusicService {
         title: item['title']?.toString() ?? 'Unknown title',
         artist: item['creator']?.toString() ?? '',
         streamUrl: url,
-        thumbnail: item['thumbnail']?.toString(),
+        thumbnail: _safeThumbnail(item['thumbnail']),
         durationSeconds: duration == null ? null : duration ~/ 1000,
       );
     });
@@ -236,7 +240,7 @@ class OnlineMusicService {
         title: item['title']?.toString() ?? 'Unknown title',
         artist: artist is Map ? (artist['name']?.toString() ?? '') : '',
         album: album is Map ? (album['title']?.toString() ?? '') : '',
-        thumbnail: album is Map ? album['cover_small']?.toString() : null,
+        thumbnail: album is Map ? _safeThumbnail(album['cover_small']) : null,
         durationSeconds: _intValue(item['duration']),
         streamUrl: url,
       );
@@ -311,11 +315,16 @@ class OnlineMusicService {
         title: item['name']?.toString() ?? 'Unknown title',
         artist: item['artist_name']?.toString() ?? '',
         album: item['album_name']?.toString() ?? '',
-        thumbnail: item['image']?.toString(),
+        thumbnail: _safeThumbnail(item['image']),
         durationSeconds: _intValue(item['duration']),
         streamUrl: url,
       );
     });
+  }
+
+  String? _safeThumbnail(Object? raw) {
+    final url = allowedNetworkUrl(raw);
+    return url.isEmpty ? null : url;
   }
 
   String? _archiveMp3Url(String id, dynamic files) {

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:gyawun/services/backup_codec.dart';
+import 'package:gyawun/services/backup_restore.dart';
 import 'package:gyawun/services/download_manager.dart';
 import 'package:gyawun/services/favourites_manager.dart';
 import 'package:gyawun/services/file_storage.dart';
@@ -248,13 +249,49 @@ void main() {
     }
   });
 
+  test('invalid settings backup is rejected before changing data', () async {
+    final env = await createEnv();
+    await populateOld(env);
+
+    final restored = await env.storage.applyBackup({
+      'favourites': {
+        'new-favourite': {'videoId': 'new-favourite', 'title': 'New'},
+      },
+      'settings': {
+        'THEME_MODE': 999,
+        'SEARCH_SOURCES': ['streaming'],
+      },
+    });
+
+    expect(restored, isFalse);
+    expect(env.favourites.songs.keys, ['old-favourite']);
+    expect(env.settings.savedSearchSources, {'local'});
+  });
+
   test(
-    'failed restore rolls back all earlier sections and private settings',
+    'failed restore after downloads rolls back data and unsticks downloads',
     () async {
       final env = await createEnv();
       await populateOld(env);
+      await env.downloads.setDownloads({
+        'old-download': {
+          'videoId': 'old-download',
+          'title': 'Old download',
+          'status': 'DOWNLOADING',
+        },
+      });
+      final service = BackupRestoreService(
+        settings: env.settings,
+        favourites: env.favourites,
+        library: env.library,
+        history: env.history.songs,
+        downloads: env.downloads,
+        debugAfterDownloads: () async {
+          throw StateError('simulated write failure');
+        },
+      );
 
-      final restored = await env.storage.applyBackup({
+      final restored = await service.applyBackup({
         'favourites': {
           'new-favourite': {'videoId': 'new-favourite', 'title': 'New'},
         },
@@ -275,12 +312,8 @@ void main() {
             'status': 'DELETED',
           },
         },
-        // Valid shape but not a valid theme index. Applying settings fails
-        // after the other sections were already replaced.
         'settings': {
-          'THEME_MODE': 999,
           'SEARCH_SOURCES': ['streaming'],
-          'THEME_MODE_EXTRA': true,
         },
       });
 
@@ -289,11 +322,35 @@ void main() {
       expect(env.library.playlists.keys, ['CSTMPLold']);
       expect(env.history.songs.all.keys, ['old-history']);
       expect(env.downloads.downloads.keys, ['old-download']);
+      final oldDownload = env.downloads.getDownload('old-download')!;
+      expect(oldDownload['status'], isNot(anyOf('DOWNLOADING', 'QUEUED')));
+      expect(
+        env.downloads.downloadsNotifier.value.map((song) => song['videoId']),
+        contains('old-download'),
+      );
       expect(env.settings.savedSearchSources, {'local'});
       expect(env.settings.lastFmApiKey, 'old-key');
       expect(env.settings.lastFmApiSecret, 'old-secret');
     },
   );
+
+  test('restore fills a missing song history videoId', () async {
+    final env = await createEnv();
+
+    final restored = await env.storage.applyBackup({
+      'song_history': {
+        'history-id': {'title': 'History song'},
+      },
+    });
+
+    expect(restored, isTrue);
+    final entry = Map<String, dynamic>.from(
+      env.history.songs.all['history-id'] as Map,
+    );
+    expect(entry['videoId'], 'history-id');
+    await env.history.songs.remove(entry);
+    expect(env.history.songs.all, isEmpty);
+  });
 
   test('restore stops active and queued downloads from old data', () async {
     final env = await createEnv();

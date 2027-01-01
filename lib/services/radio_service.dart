@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../utils/url_policy.dart';
+
 /// A problem while talking to the Radio Browser directory.
 class RadioException implements Exception {
   final String message;
@@ -192,11 +194,10 @@ class RadioService {
       if (raw is! Map) continue;
       final uuid = raw['stationuuid']?.toString().trim() ?? '';
       final name = raw['name']?.toString().trim() ?? '';
-      final resolved = raw['url_resolved']?.toString().trim() ?? '';
-      final plain = raw['url']?.toString().trim() ?? '';
-      final url = _isHttpUrl(resolved)
+      final resolved = allowedNetworkUrl(raw['url_resolved']);
+      final url = resolved.isNotEmpty
           ? resolved
-          : (_isHttpUrl(plain) ? plain : '');
+          : allowedNetworkUrl(raw['url']);
       if (uuid.isEmpty || name.isEmpty || url.isEmpty) continue;
       final tags = (raw['tags']?.toString() ?? '')
           .split(',')
@@ -208,8 +209,8 @@ class RadioService {
           uuid: uuid,
           name: name,
           url: url,
-          homepage: _httpUrlOrEmpty(raw['homepage']),
-          favicon: _httpUrlOrEmpty(raw['favicon']),
+          homepage: allowedNetworkUrl(raw['homepage']),
+          favicon: allowedNetworkUrl(raw['favicon']),
           country: raw['country']?.toString().trim() ?? '',
           language: raw['language']?.toString().trim() ?? '',
           codec: raw['codec']?.toString().trim() ?? '',
@@ -220,18 +221,6 @@ class RadioService {
       );
     }
     return stations;
-  }
-
-  static bool _isHttpUrl(String value) {
-    final uri = Uri.tryParse(value);
-    return uri != null &&
-        (uri.scheme == 'http' || uri.scheme == 'https') &&
-        uri.host.isNotEmpty;
-  }
-
-  static String _httpUrlOrEmpty(Object? raw) {
-    final value = raw?.toString().trim() ?? '';
-    return _isHttpUrl(value) ? value : '';
   }
 
   /// Reads a country, genre or language list from a Radio Browser answer.

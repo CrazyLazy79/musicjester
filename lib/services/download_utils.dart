@@ -168,6 +168,133 @@ class DownloadTransfer {
     throw StateError('Download loop ended without a result.');
   }
 
+  /// Downloads into [file] without keeping the audio in memory.
+  ///
+  /// Bytes already in [file] are kept, and a retry continues after them.
+  /// Each chunk is written when it arrives. The file is flushed only when an
+  /// attempt ends, the download stops, or it finishes.
+  static Future<void> downloadToFileWithRetry({
+    required File file,
+    required int totalBytes,
+    required Stream<List<int>> Function(int start, int end) openStream,
+    required void Function() ensureActive,
+    void Function(int receivedBytes)? onProgress,
+    int maxAttempts = 3,
+    Duration retryDelay = const Duration(seconds: 2),
+    Duration inactivityTimeout = const Duration(seconds: 30),
+    void Function(Object error, StackTrace stackTrace, int attempt)?
+    onAttemptError,
+  }) async {
+    if (totalBytes <= 0) {
+      throw const DownloadPermanentException('Audio stream has no data.');
+    }
+    if (maxAttempts < 1) {
+      throw ArgumentError.value(maxAttempts, 'maxAttempts');
+    }
+    await file.parent.create(recursive: true);
+    var existing = 0;
+    if (await file.exists()) {
+      existing = await file.length();
+      if (existing > totalBytes) {
+        await file.delete();
+        existing = 0;
+      }
+    }
+    if (existing == totalBytes) {
+      ensureActive();
+      onProgress?.call(existing);
+      return;
+    }
+    RandomAccessFile? raf;
+    var received = existing;
+    try {
+      raf = await file.open(
+        mode: existing == 0 ? FileMode.write : FileMode.append,
+      );
+      if (existing > 0) {
+        await raf.setPosition(existing);
+        onProgress?.call(existing);
+      }
+      for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+          ensureActive();
+          if (attempt > 1) {
+            await Future.delayed(retryDelay * (1 << (attempt - 2)));
+            ensureActive();
+          }
+          final actual = await raf.length();
+          if (actual > totalBytes) {
+            throw const DownloadPermanentException(
+              'Download received too many bytes.',
+            );
+          }
+          received = actual;
+          if (received == totalBytes) {
+            await raf.flush();
+            return;
+          }
+          final source = openStream(received, totalBytes);
+          final stream = source.timeout(
+            inactivityTimeout,
+            onTimeout: (sink) {
+              sink.addError(
+                TimeoutException(
+                  'Download made no progress for '
+                  '${inactivityTimeout.inSeconds} seconds.',
+                ),
+              );
+              sink.close();
+            },
+          );
+          await for (final data in stream) {
+            ensureActive();
+            if (data.isEmpty) continue;
+            if (received + data.length > totalBytes) {
+              throw const DownloadPermanentException(
+                'Download received too many bytes.',
+              );
+            }
+            await raf.writeFrom(data);
+            received += data.length;
+            onProgress?.call(received);
+          }
+          if (received != totalBytes) {
+            throw Exception(
+              'Download stopped early: $received/$totalBytes bytes',
+            );
+          }
+          await raf.flush();
+          return;
+        } on DownloadCanceledException {
+          rethrow;
+        } catch (e, s) {
+          ensureActive();
+          onAttemptError?.call(e, s, attempt);
+          if (attempt == maxAttempts || !isRetryableDownloadError(e)) {
+            Error.throwWithStackTrace(e, s);
+          }
+          try {
+            await raf.flush();
+            final actual = await raf.length();
+            if (actual <= totalBytes) received = actual;
+          } catch (_) {
+            // The next attempt reads the real length again.
+          }
+        }
+      }
+      throw StateError('Download loop ended without a result.');
+    } finally {
+      if (raf != null) {
+        try {
+          await raf.flush();
+        } catch (_) {}
+        try {
+          await raf.close();
+        } catch (_) {}
+      }
+    }
+  }
+
   /// Checks the saved file size. Deletes a short or long file and throws.
   static Future<void> verifySavedFile(File file, int expectedBytes) async {
     final actual = await file.length();

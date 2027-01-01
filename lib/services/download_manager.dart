@@ -12,15 +12,97 @@ import 'package:path/path.dart' as p;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 import 'package:yt_music/ytmusic.dart';
 
+import '../utils/local_cover_cache.dart';
+import '../utils/song_identity.dart';
 import 'app_logger.dart';
 import 'download_utils.dart';
 import 'file_storage.dart';
+import 'local_music_service.dart';
 import 'settings_manager.dart';
 import 'favourites_manager.dart';
+import 'song_search_index.dart';
 import 'stream_client.dart';
 import 'youtube_clients.dart';
 
 export 'download_utils.dart' show DownloadCanceledException;
+
+/// Where a copy of a song already exists.
+enum DownloadDuplicateKind { downloads, localFiles, downloading }
+
+/// An existing copy that stopped a new download.
+class DownloadDuplicate {
+  final DownloadDuplicateKind kind;
+  final String path;
+  final String? videoId;
+
+  const DownloadDuplicate({required this.kind, this.path = '', this.videoId});
+}
+
+/// The result from one playlist download request.
+class DownloadPlaylistResult {
+  final int started;
+  final List<DownloadDuplicate> skipped;
+
+  const DownloadPlaylistResult({required this.started, required this.skipped});
+}
+
+class _IndexedCopy {
+  final int order;
+  final String id;
+  final String? key;
+  final String status;
+  final String path;
+
+  const _IndexedCopy({
+    required this.order,
+    required this.id,
+    required this.key,
+    required this.status,
+    required this.path,
+  });
+}
+
+class _CopyIndex {
+  final Map<String, List<_IndexedCopy>> _byId = {};
+  final Map<String, List<_IndexedCopy>> _byKey = {};
+
+  void add(_IndexedCopy copy) {
+    if (copy.id.isNotEmpty) {
+      (_byId[copy.id] ??= []).add(copy);
+    }
+    final key = copy.key;
+    if (key != null) {
+      (_byKey[key] ??= []).add(copy);
+    }
+  }
+
+  List<_IndexedCopy> matching(String id, String? key) {
+    final byId = id.isEmpty ? null : _byId[id];
+    final byKey = key == null ? null : _byKey[key];
+    if (byId == null || byId.isEmpty) return byKey ?? const [];
+    if (byKey == null || byKey.isEmpty) return byId;
+    final result = <_IndexedCopy>[];
+    var i = 0;
+    var j = 0;
+    while (i < byId.length && j < byKey.length) {
+      if (byId[i].order < byKey[j].order) {
+        result.add(byId[i++]);
+      } else if (byKey[j].order < byId[i].order) {
+        result.add(byKey[j++]);
+      } else {
+        result.add(byId[i++]);
+        j++;
+      }
+    }
+    while (i < byId.length) {
+      result.add(byId[i++]);
+    }
+    while (j < byKey.length) {
+      result.add(byKey[j++]);
+    }
+    return result;
+  }
+}
 
 YoutubeExplode ytExplode = YoutubeExplode();
 
@@ -31,7 +113,7 @@ class DownloadManager {
   ValueNotifier<Map<String, Map>> playlistsNotifier = ValueNotifier({});
   final Map<String, ValueNotifier<double>> _activeDownloadProgress = {};
   static const String songsPlaylistId = 'SNGS';
-  final int maxConcurrentDownloads = 3; // Limit concurrent downloads
+  static const int maxConcurrentDownloads = 3; // Limit concurrent downloads
   final Queue<String> _activeDownloads =
       Queue<String>(); // Currently active downloads
   final Map<String, Object> _downloadTokens = {};
@@ -40,12 +122,28 @@ class DownloadManager {
   final Map<String, AudioStreamClient> _activeStreamClients = {};
   final Set<String> _pausedDownloads = {};
   final Queue<Map> _downloadQueue = Queue<Map>(); // Queue for pending downloads
+  final Map<String, String> _pendingDownloads = {};
   int _downloadEpoch = 0;
+  _CopyIndex? _downloadCopyIndex;
+  _CopyIndex? _localCopyIndex;
+  LocalMusicService? _watchedLocalMusicService;
+  final SongSearchIndex _downloadedSearchIndex = SongSearchIndex();
+  final Map<String, Future<AudioOnlyStreamInfo?>> _prefetchedStreamInfo = {};
+  final Map<String, DateTime> _lastProgressUpdate = {};
+  Timer? _refreshTimer;
+  bool _refreshPending = false;
+
+  static const Duration _progressUpdateInterval = Duration(milliseconds: 100);
+  static const Duration _refreshDelay = Duration(milliseconds: 40);
 
   /// Test hook: replaces the YouTube stream lookup with local test bytes.
   @visibleForTesting
   ({int totalBytes, Stream<List<int>> Function(int start, int end) openStream})?
   debugTransferSource;
+
+  /// Test hook: counts rebuilds of the duplicate lookup index.
+  @visibleForTesting
+  int debugDuplicateIndexBuilds = 0;
 
   Map get downloads => _box.toMap();
 
@@ -102,15 +200,49 @@ class DownloadManager {
         .toList();
   }
 
+  /// Searches downloaded songs with cached searchable text.
+  List<Map<String, dynamic>> searchDownloadedSongs(
+    String query, {
+    int limit = 25,
+  }) {
+    if (query.trim().isEmpty || limit <= 0) return const [];
+    if (!_downloadedSearchIndex.isLoaded) {
+      final songs = <Map<String, dynamic>>[];
+      for (final raw in _box.values) {
+        if (raw is! Map || raw['status'] != 'DOWNLOADED') continue;
+        songs.add(Map<String, dynamic>.from(getCleanSong(raw)));
+      }
+      _downloadedSearchIndex.rebuild(songs);
+    }
+    return _downloadedSearchIndex.search(query, limit: limit);
+  }
+
   DownloadManager._(this._box) {
-    _box.listenable().addListener(() {
-      _refreshData();
+    _box.listenable().addListener(_onBoxChanged);
+  }
+
+  void _onBoxChanged() {
+    _downloadCopyIndex = null;
+    _downloadedSearchIndex.clear();
+    _refreshPending = true;
+    _refreshTimer ??= Timer(_refreshDelay, () {
+      _refreshTimer = null;
+      if (!_refreshPending) return;
+      _refreshPending = false;
+      unawaited(_refreshData());
     });
+  }
+
+  Future<void> _flushRefresh() async {
+    _refreshTimer?.cancel();
+    _refreshTimer = null;
+    _refreshPending = false;
+    await _refreshData();
   }
 
   Future<void> reInit() async {
     await _cleanAndMigrateData();
-    await _refreshData();
+    await _flushRefresh();
   }
 
   static Future<DownloadManager> create() async {
@@ -118,7 +250,7 @@ class DownloadManager {
     await Hive.openBox(boxName);
     final instance = DownloadManager._(Hive.box(boxName));
     await instance._cleanAndMigrateData();
-    await instance._refreshData();
+    await instance._flushRefresh();
     return instance;
   }
 
@@ -185,6 +317,8 @@ class DownloadManager {
   }
 
   Future<void> _refreshData() async {
+    _downloadCopyIndex = null;
+    _downloadedSearchIndex.clear();
     // 1) LOAD DOWNLOADS FROM HIVE
     downloadsNotifier.value = _box.values.whereType<Map>().toList();
 
@@ -256,13 +390,27 @@ class DownloadManager {
   void _startTrackingProgress(String videoId) {
     _activeDownloadProgress[videoId]?.dispose();
     _activeDownloadProgress[videoId] = ValueNotifier(0.0);
+    _lastProgressUpdate.remove(videoId);
   }
 
   void _updateTrackingProgress(String videoId, double value) {
-    _activeDownloadProgress[videoId]?.value = value;
+    final notifier = _activeDownloadProgress[videoId];
+    if (notifier == null) return;
+    final clamped = value.clamp(0.0, 1.0).toDouble();
+    if (clamped >= 1.0) {
+      if (notifier.value != clamped) notifier.value = clamped;
+      return;
+    }
+    final now = DateTime.now();
+    final last = _lastProgressUpdate[videoId];
+    if (last == null || now.difference(last) >= _progressUpdateInterval) {
+      _lastProgressUpdate[videoId] = now;
+      if (notifier.value != clamped) notifier.value = clamped;
+    }
   }
 
   void _stopTrackingProgress(String videoId) {
+    _lastProgressUpdate.remove(videoId);
     if (_activeDownloadProgress.containsKey(videoId)) {
       _activeDownloadProgress[videoId]!.dispose();
       _activeDownloadProgress.remove(videoId);
@@ -280,7 +428,10 @@ class DownloadManager {
             status == 'DOWNLOADED' &&
             (path is! String || !(await File(path).exists()));
         if (isRetryableStatus(status) || isFileMissing) {
-          downloadSong(Map<String, dynamic>.from(storedSong));
+          _downloadSongRequested(
+            Map<String, dynamic>.from(storedSong),
+            checkLocalDuplicates: false,
+          );
         }
       }
     }
@@ -310,10 +461,13 @@ class DownloadManager {
   }
 
   Future<void> _replaceDownloadsRaw(Map downloads) async {
+    _prefetchedStreamInfo.clear();
     await _box.clear();
     for (final entry in downloads.entries) {
       await _box.put(entry.key, entry.value);
     }
+    _downloadCopyIndex = null;
+    await _flushRefresh();
   }
 
   Future<void> _stopDownloadsForRestore() async {
@@ -325,6 +479,8 @@ class DownloadManager {
     _activeDownloads.clear();
     _downloadTokens.clear();
     _pausedDownloads.clear();
+    _pendingDownloads.clear();
+    _prefetchedStreamInfo.clear();
     for (final id in _activeDownloadProgress.keys.toList()) {
       _stopTrackingProgress(id);
     }
@@ -417,6 +573,7 @@ class DownloadManager {
             !keep.contains(path) &&
             _isAllowedDownloadPath(path)) {
           try {
+            LocalCoverCache.remove(path);
             final file = File(path);
             if (await file.exists()) await file.delete();
           } catch (e) {
@@ -434,7 +591,204 @@ class DownloadManager {
     }
   }
 
-  Future<void> downloadSong(Map songToDownaload) async {
+  /// Returns an existing copy of [song] in Downloads, Local files or an
+  /// active download, or null when the song is not in the library.
+  DownloadDuplicate? findDuplicate(Map song) {
+    return _findDuplicate(
+      song,
+      includeLocalFiles: true,
+      allowSameIdInProgress: false,
+    );
+  }
+
+  /// Returns a downloaded or local copy whose file exists on disk, ignoring
+  /// active downloads. Playback and filters use this to know when a song can
+  /// play offline.
+  DownloadDuplicate? findExistingCopy(Map song) {
+    return _findDuplicate(
+      song,
+      includeLocalFiles: true,
+      allowSameIdInProgress: true,
+      includeInProgress: false,
+    );
+  }
+
+  DownloadDuplicate? _findDuplicate(
+    Map song, {
+    required bool includeLocalFiles,
+    required bool allowSameIdInProgress,
+    bool includeInProgress = true,
+  }) {
+    final id = song['videoId']?.toString().trim() ?? '';
+    final key = songDuplicateKey(song);
+    if (includeInProgress &&
+        !allowSameIdInProgress &&
+        id.isNotEmpty &&
+        _isSameIdActiveOrQueued(id)) {
+      return DownloadDuplicate(
+        kind: DownloadDuplicateKind.downloading,
+        videoId: id,
+      );
+    }
+    final pendingId = includeInProgress && key != null
+        ? _pendingDownloads[key]
+        : null;
+    if (pendingId != null) {
+      return DownloadDuplicate(
+        kind: DownloadDuplicateKind.downloading,
+        videoId: pendingId,
+      );
+    }
+    final downloads = _downloadCopyIndex ??= _buildDownloadCopyIndex();
+    for (final entry in downloads.matching(id, key)) {
+      final sameId = id.isNotEmpty && entry.id == id;
+      final status = entry.status;
+      if (sameId && allowSameIdInProgress && status != 'DOWNLOADED') {
+        continue;
+      }
+      if (status == 'DOWNLOADED') {
+        if (entry.path.trim().isNotEmpty && _fileExistsSync(entry.path)) {
+          return DownloadDuplicate(
+            kind: DownloadDuplicateKind.downloads,
+            path: entry.path,
+            videoId: entry.id,
+          );
+        }
+        continue;
+      }
+      if (!includeInProgress) continue;
+      if (status == 'DOWNLOADING' || status == 'QUEUED') {
+        return DownloadDuplicate(
+          kind: DownloadDuplicateKind.downloading,
+          videoId: entry.id,
+        );
+      }
+      if (status == 'PAUSED') {
+        if (sameId) continue;
+        return DownloadDuplicate(
+          kind: DownloadDuplicateKind.downloading,
+          videoId: entry.id,
+        );
+      }
+    }
+    if (!includeLocalFiles) return null;
+    final localService = _localMusicForDuplicateCache();
+    if (localService != null) {
+      final local = _localCopyIndex ??= _buildLocalCopyIndex(localService);
+      for (final entry in local.matching(id, key)) {
+        if (_fileExistsSync(entry.path)) {
+          return DownloadDuplicate(
+            kind: DownloadDuplicateKind.localFiles,
+            path: entry.path,
+            videoId: entry.id,
+          );
+        }
+      }
+    }
+    return null;
+  }
+
+  _CopyIndex _buildDownloadCopyIndex() {
+    debugDuplicateIndexBuilds++;
+    final index = _CopyIndex();
+    var order = 0;
+    for (final raw in _box.values) {
+      if (raw is! Map) continue;
+      index.add(
+        _IndexedCopy(
+          order: order++,
+          id: raw['videoId']?.toString() ?? '',
+          key: songDuplicateKey(raw),
+          status: raw['status']?.toString() ?? '',
+          path: raw['path']?.toString() ?? '',
+        ),
+      );
+    }
+    return index;
+  }
+
+  _CopyIndex _buildLocalCopyIndex(LocalMusicService service) {
+    final index = _CopyIndex();
+    var order = 0;
+    for (final local in service.songs) {
+      final path = local['filePath']?.toString() ?? '';
+      if (path.trim().isEmpty) continue;
+      index.add(
+        _IndexedCopy(
+          order: order++,
+          id: local['videoId']?.toString() ?? '',
+          key: songDuplicateKey(local),
+          status: '',
+          path: path,
+        ),
+      );
+    }
+    return index;
+  }
+
+  LocalMusicService? _localMusicForDuplicateCache() {
+    final LocalMusicService? service = GetIt.I.isRegistered<LocalMusicService>()
+        ? GetIt.I<LocalMusicService>()
+        : null;
+    if (!identical(service, _watchedLocalMusicService)) {
+      _watchedLocalMusicService?.removeListener(_onLocalMusicChanged);
+      _watchedLocalMusicService = service;
+      service?.addListener(_onLocalMusicChanged);
+      _localCopyIndex = null;
+    }
+    return service;
+  }
+
+  void _onLocalMusicChanged() {
+    _localCopyIndex = null;
+  }
+
+  bool _isSameIdActiveOrQueued(String id) {
+    return _activeDownloads.contains(id) ||
+        _downloadTokens.containsKey(id) ||
+        _downloadQueue.any((item) => item['videoId']?.toString() == id);
+  }
+
+  bool _fileExistsSync(String path) {
+    try {
+      return File(path).existsSync();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _attachRequestToDuplicate(
+    Map song,
+    String id,
+    DownloadDuplicate duplicate,
+  ) async {
+    if (duplicate.kind == DownloadDuplicateKind.localFiles) return;
+    final existingId = duplicate.videoId;
+    if (existingId == null || existingId.isEmpty) return;
+    if (existingId == id) {
+      if (duplicate.kind == DownloadDuplicateKind.downloads) {
+        await _updateSongMetadata(id, {...song, 'status': 'DOWNLOADED'});
+      } else if (song['playlists'] is Map) {
+        await _updateSongMetadata(id, {'playlists': song['playlists']});
+      }
+      return;
+    }
+    final playlists = song['playlists'];
+    if (playlists is Map) {
+      await _updateSongMetadata(existingId, <String, dynamic>{
+        'playlists': playlists,
+      });
+    }
+  }
+
+  Future<void> downloadSong(Map songToDownaload) {
+    return _downloadSongRequested(songToDownaload, checkLocalDuplicates: true);
+  }
+
+  Future<void> _downloadSongRequested(
+    Map songToDownaload, {
+    required bool checkLocalDuplicates,
+  }) async {
     final rawId = songToDownaload['videoId'];
     if (rawId is! String || rawId.trim().isEmpty) return;
     // Added "songs" playlist if needed
@@ -450,7 +804,6 @@ class DownloadManager {
           },
     };
     final id = rawId;
-    final Map? existing = _box.get(id);
     final queueSong = _downloadQueue.firstWhereOrNull(
       (item) => item['videoId'] == id,
     );
@@ -462,25 +815,37 @@ class DownloadManager {
       _downloadNext();
       return;
     }
-    if (existing != null && existing['status'] == 'DOWNLOADED') {
-      final rawPath = existing['path'];
-      final String? path = rawPath is String ? rawPath : null;
-      // A relinked file may live outside the app music folder. Only a record
-      // marked DOWNLOADED may reuse its path; a failed or paused record must
-      // not turn another existing file into a finished download.
-      if (path != null && path.trim().isNotEmpty) {
-        final file = File(path);
-        final exists = await file.exists();
-        if (exists) {
-          await _updateSongMetadata(id, {...song, 'status': 'DOWNLOADED'});
-          _downloadNext();
-          return;
-        }
+    final duplicate = _findDuplicate(
+      song,
+      includeLocalFiles: checkLocalDuplicates,
+      allowSameIdInProgress: true,
+    );
+    if (duplicate != null) {
+      await _attachRequestToDuplicate(song, id, duplicate);
+      final stored = _box.get(id);
+      if (stored is Map && stored['status'] == 'QUEUED') {
+        await _box.delete(id);
+        await _deletePart(id);
       }
+      _downloadNext();
+      await _flushRefresh();
+      return;
+    }
+    final pendingKey = songDuplicateKey(song);
+    if (pendingKey != null) _pendingDownloads[pendingKey] = id;
+    Object? token;
+    try {
+      token = await _downloadStart(song);
+    } catch (_) {
+      if (pendingKey != null) _pendingDownloads.remove(pendingKey);
+      rethrow;
+    }
+    if (token == null) {
+      if (pendingKey != null) _pendingDownloads.remove(pendingKey);
+      await _flushRefresh();
+      return;
     }
     // Execute download process
-    final token = await _downloadStart(song);
-    if (token == null) return;
     final epoch = _downloadEpoch;
     final cancelCompleter = Completer<void>();
     _downloadCancelSignals[id] = cancelCompleter;
@@ -489,6 +854,7 @@ class DownloadManager {
     try {
       await run;
     } finally {
+      if (pendingKey != null) _pendingDownloads.remove(pendingKey);
       if (identical(_downloadCancelSignals[id], cancelCompleter)) {
         _downloadCancelSignals.remove(id);
       }
@@ -499,6 +865,7 @@ class DownloadManager {
       } else if (identical(_downloadRuns[id], run)) {
         _downloadRuns.remove(id);
       }
+      await _flushRefresh();
     }
   }
 
@@ -514,6 +881,7 @@ class DownloadManager {
     final isQueued = _downloadQueue.any((item) => item['videoId'] == videoId);
     if (!isActive && !isQueued) return; // Already done or not started yet.
     _pausedDownloads.add(videoId);
+    _dropPrefetchedStreamInfo(videoId);
     _downloadQueue.removeWhere((item) => item['videoId'] == videoId);
     if (isActive) {
       _cancelDownloadActivity(videoId);
@@ -521,7 +889,9 @@ class DownloadManager {
       _downloadTokens.remove(videoId);
     }
     await _updateSongMetadata(videoId, {'status': 'PAUSED', 'error': null});
+    _prefetchNextQueuedSongs();
     _downloadNext();
+    await _flushRefresh();
   }
 
   Future<void> resumeDownload(Map song) async {
@@ -537,7 +907,7 @@ class DownloadManager {
     final source = stored is Map
         ? Map<String, dynamic>.from(stored)
         : Map<String, dynamic>.from(song);
-    await downloadSong(source);
+    await _downloadSongRequested(source, checkLocalDuplicates: false);
   }
 
   String _downloadErrorText(Object error) {
@@ -582,7 +952,6 @@ class DownloadManager {
     Future<void> cancelSignal,
   ) async {
     final id = song['videoId'] as String;
-    IOSink? partSink;
     bool isCurrent() => _downloadEpoch == epoch && _downloadTokens[id] == token;
     Future<void> writeMetadata(Map<String, dynamic> metadata) async {
       if (!isCurrent()) throw DownloadCanceledException();
@@ -593,9 +962,13 @@ class DownloadManager {
       await writeMetadata({...song, 'status': 'DOWNLOADING', 'error': null});
       _startTrackingProgress(id);
 
-      if (!(await GetIt.I<FileStorage>().requestPermissions())) {
+      final storage = GetIt.I<FileStorage>();
+      if (!(await storage.requestPermissions())) {
         throw Exception('Storage permissions not granted.');
       }
+
+      // Fetch cover art while the audio downloads.
+      final coverFuture = _fetchCoverArtSafely(storage, song);
 
       final testSource = debugTransferSource;
       AudioOnlyStreamInfo? audioSource;
@@ -603,10 +976,9 @@ class DownloadManager {
       if (testSource != null) {
         total = testSource.totalBytes;
       } else {
-        final info = await _getSongInfo(
+        final info = await _getSongInfoWithPrefetch(
           id,
-          quality: GetIt.I<SettingsManager>().downloadQuality.name
-              .toLowerCase(),
+          GetIt.I<SettingsManager>().downloadQuality.name.toLowerCase(),
         );
         audioSource = info;
         total = info.size.totalBytes;
@@ -619,26 +991,9 @@ class DownloadManager {
       await _ensureFreeSpace(total);
 
       final partFile = await _partFile(id);
-      Uint8List? existingBytes;
-      if (await partFile.exists()) {
-        final length = await partFile.length();
-        if (length > 0 && length <= total) {
-          existingBytes = await partFile.readAsBytes();
-        } else if (length > total) {
-          await partFile.delete();
-        }
-      }
-      if (existingBytes == null || existingBytes.length < total) {
-        partSink = partFile.openWrite(
-          mode: existingBytes == null || existingBytes.isEmpty
-              ? FileMode.write
-              : FileMode.append,
-        );
-      }
-
-      final bytes = await DownloadTransfer.downloadWithRetry(
+      await DownloadTransfer.downloadToFileWithRetry(
+        file: partFile,
         totalBytes: total,
-        initialBytes: existingBytes,
         openStream: (start, end) {
           if (testSource != null) {
             return _cancelableStream(
@@ -666,12 +1021,11 @@ class DownloadManager {
           );
         },
         ensureActive: () => _ensureActive(song, token),
-        onChunk: (data) async {
-          partSink?.add(data);
-          await partSink?.flush();
-        },
         onProgress: (receivedBytes) {
-          _updateTrackingProgress(id, (receivedBytes / total).clamp(0.0, 1.0));
+          _updateTrackingProgress(
+            id,
+            (receivedBytes / total).clamp(0.0, 1.0).toDouble(),
+          );
         },
         onAttemptError: (error, stackTrace, attempt) {
           AppLogger.error(
@@ -682,12 +1036,24 @@ class DownloadManager {
           );
         },
       );
-      await partSink?.flush();
-      await partSink?.close();
-      partSink = null;
       _ensureActive(song, token);
 
-      final file = await GetIt.I<FileStorage>().saveMusic(bytes, song);
+      // Do not hold the finished audio for a slow cover request.
+      Uint8List? coverArt;
+      try {
+        coverArt = await coverFuture.timeout(
+          const Duration(milliseconds: 500),
+          onTimeout: () => null,
+        );
+      } catch (_) {
+        coverArt = null;
+      }
+      final file = await storage.saveDownloadedFile(
+        partFile,
+        song,
+        expectedBytes: total,
+        coverArt: coverArt,
+      );
       if (file == null) {
         throw Exception('File saving failed');
       }
@@ -700,7 +1066,7 @@ class DownloadManager {
         rethrow;
       }
       try {
-        // The size is checked before tags are added, inside saveMusic.
+        // The size is checked before tags are added, inside saveDownloadedFile.
         await DownloadTransfer.verifyAudioHeader(file);
       } catch (_) {
         await _deletePart(id);
@@ -731,9 +1097,6 @@ class DownloadManager {
         });
       }
     } finally {
-      try {
-        await partSink?.close();
-      } catch (_) {}
       // A restored or newer run may now own the stream client for this ID.
       if (_downloadTokens[id] == token) {
         final client = _activeStreamClients.remove(id);
@@ -743,6 +1106,14 @@ class DownloadManager {
           (_downloadTokens[id] == null || _downloadTokens[id] == token)) {
         _stopTrackingProgress(id);
       }
+    }
+  }
+
+  Future<Uint8List?> _fetchCoverArtSafely(FileStorage storage, Map song) async {
+    try {
+      return await storage.fetchCoverArt(song);
+    } catch (_) {
+      return null;
     }
   }
 
@@ -831,6 +1202,7 @@ class DownloadManager {
       await _box.put(entry.key, merged);
       applied++;
     }
+    await _flushRefresh();
     return applied;
   }
 
@@ -871,6 +1243,7 @@ class DownloadManager {
     }
     if (_activeDownloads.length >= maxConcurrentDownloads) {
       _downloadQueue.add(song);
+      _prefetchNextQueuedSongs();
       await _updateSongMetadata(id, {
         ...song,
         'status': 'QUEUED',
@@ -899,9 +1272,13 @@ class DownloadManager {
   }
 
   void _downloadNext() {
+    _prefetchNextQueuedSongs();
     if (_downloadQueue.isNotEmpty &&
         _activeDownloads.length < maxConcurrentDownloads) {
-      downloadSong(_downloadQueue.removeFirst());
+      _downloadSongRequested(
+        _downloadQueue.removeFirst(),
+        checkLocalDuplicates: false,
+      );
     }
   }
 
@@ -912,6 +1289,7 @@ class DownloadManager {
     if (id.isEmpty) return;
     song['videoId'] = id;
     _pausedDownloads.remove(id);
+    _dropPrefetchedStreamInfo(id);
     _cancelDownloadActivity(id);
     // Remove Song from Queue
     if (song['status'] == "QUEUED") {
@@ -937,6 +1315,7 @@ class DownloadManager {
         rawPath.trim().isNotEmpty &&
         _isAllowedDownloadPath(rawPath)) {
       try {
+        LocalCoverCache.remove(rawPath);
         final file = File(rawPath);
         if (await file.exists()) await file.delete();
       } catch (e) {
@@ -961,6 +1340,7 @@ class DownloadManager {
     final rawPlaylists = song['playlists'];
     if (rawPlaylists is! Map) {
       await _deleteSongInstance(song);
+      await _flushRefresh();
       return 'Song deleted successfully.';
     }
     final playlists = Map<String, dynamic>.from(rawPlaylists);
@@ -982,6 +1362,7 @@ class DownloadManager {
       }
       await _box.put(key, song);
     }
+    await _flushRefresh();
     return 'Song deleted successfully.';
   }
 
@@ -997,6 +1378,7 @@ class DownloadManager {
       }
       await _deleteSongInstance(song);
     }
+    await _flushRefresh();
   }
 
   Future<void> deleteAllSongs() async {
@@ -1004,6 +1386,7 @@ class DownloadManager {
     for (final song in songs) {
       await _deleteSongInstance(song);
     }
+    await _flushRefresh();
   }
 
   Future<void> updateStatus(String key, String status) async {
@@ -1037,25 +1420,112 @@ class DownloadManager {
     return songs;
   }
 
-  Future<void> downloadPlaylist(Map playlist) async {
-    List songs = playlist['isPredefined'] == false
+  Future<DownloadPlaylistResult> downloadPlaylist(Map playlist) async {
+    final rawSongs = playlist['isPredefined'] == false
         ? playlist['songs']
         : await _getSongs(
             playlistId: playlist['playlistId'],
             maxContinuations: playlist['type'] == 'ARTIST' ? 0 : 50,
           );
+    final songs = rawSongs is List ? rawSongs : const [];
     int timestamp = DateTime.now().millisecondsSinceEpoch;
-    for (Map song in songs) {
-      downloadSong({
-        ...song,
+    var started = 0;
+    final skipped = <DownloadDuplicate>[];
+    for (final raw in songs) {
+      if (raw is! Map) continue;
+      final song = <String, dynamic>{
+        ...raw,
         'playlists': {
           playlist['playlistId']: {
             'title': playlist['title'],
             'timestamp': timestamp++,
           },
         },
-      }); // Queue each song download
+      };
+      final id = song['videoId']?.toString().trim() ?? '';
+      if (id.isEmpty) continue;
+      final duplicate = findDuplicate(song);
+      if (duplicate != null) {
+        skipped.add(duplicate);
+        await _attachRequestToDuplicate(song, id, duplicate);
+        continue;
+      }
+      started++;
+      unawaited(downloadSong(song));
     }
+    await _flushRefresh();
+    return DownloadPlaylistResult(started: started, skipped: skipped);
+  }
+
+  String _streamInfoKey(String videoId, String quality) =>
+      '$videoId|$quality';
+
+  Future<AudioOnlyStreamInfo> _getSongInfoWithPrefetch(
+    String videoId,
+    String quality,
+  ) async {
+    final key = _streamInfoKey(videoId, quality);
+    final prefetched = _prefetchedStreamInfo.remove(key);
+    if (prefetched != null) {
+      final info = await prefetched;
+      if (info != null) return info;
+    }
+    return _getSongInfo(videoId, quality: quality);
+  }
+
+  /// Returns the queued songs that should start a stream lookup now.
+  ///
+  /// Songs that are already prefetched use one of the limited slots, so a
+  /// long queue only looks up the next songs that can start soon.
+  @visibleForTesting
+  static List<Map> prefetchCandidates(
+    Iterable<Map> queue, {
+    required bool Function(String videoId) isPrefetched,
+    int limit = maxConcurrentDownloads,
+  }) {
+    final result = <Map>[];
+    var count = 0;
+    for (final queued in queue) {
+      if (count >= limit) break;
+      final id = queued['videoId']?.toString() ?? '';
+      if (id.isEmpty) continue;
+      count++;
+      if (!isPrefetched(id)) result.add(queued);
+    }
+    return result;
+  }
+
+  void _prefetchNextQueuedSongs() {
+    if (debugTransferSource != null) return;
+    if (!GetIt.I.isRegistered<SettingsManager>()) return;
+    final quality = GetIt.I<SettingsManager>().downloadQuality.name
+        .toLowerCase();
+    final candidates = prefetchCandidates(
+      _downloadQueue,
+      isPrefetched: (id) =>
+          _prefetchedStreamInfo.containsKey(_streamInfoKey(id, quality)),
+    );
+    for (final queued in candidates) {
+      final id = queued['videoId'].toString();
+      final key = _streamInfoKey(id, quality);
+      late final Future<AudioOnlyStreamInfo?> entry;
+      entry = _getSongInfo(id, quality: quality).then<AudioOnlyStreamInfo?>(
+        (info) => info,
+        onError: (Object error, StackTrace stackTrace) {
+          if (identical(_prefetchedStreamInfo[key], entry)) {
+            _prefetchedStreamInfo.remove(key);
+          }
+          return null;
+        },
+      );
+      _prefetchedStreamInfo[key] = entry;
+    }
+  }
+
+  void _dropPrefetchedStreamInfo(String videoId) {
+    _prefetchedStreamInfo.removeWhere(
+      (key, _) => key.startsWith('$videoId|'),
+    );
   }
 
   Future<AudioOnlyStreamInfo> _getSongInfo(

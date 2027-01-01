@@ -121,6 +121,34 @@ void main() {
     },
   );
 
+  test('song history fills and checks the videoId from its box key', () async {
+    final box = Hive.box('SONG_HISTORY');
+    await box.put('keyed-id', {'title': 'Keyed song'});
+
+    final loaded = history.songs.getList();
+    expect(loaded.single['videoId'], 'keyed-id');
+    await history.songs.remove(loaded.single);
+    expect(history.songs.all, isEmpty);
+
+    await history.songs.setHistory({
+      'keyed-id': {'title': 'Keyed song'},
+    });
+    expect((history.songs.all['keyed-id'] as Map)['videoId'], 'keyed-id');
+
+    await expectLater(
+      history.songs.setHistory({
+        'keyed-id': {'videoId': 'other-id', 'title': 'Mismatch'},
+      }),
+      throwsArgumentError,
+    );
+    await expectLater(
+      history.songs.setHistory({
+        'keyed-id': {'videoId': '', 'title': 'Empty id'},
+      }),
+      throwsArgumentError,
+    );
+  });
+
   test(
     'corrupt song history values are replaced and normalized safely',
     () async {

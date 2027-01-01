@@ -29,6 +29,7 @@ import '../../themes/dark.dart';
 import '../../themes/text_styles.dart';
 import '../../utils/adaptive_widgets/adaptive_widgets.dart';
 import '../../utils/bottom_modals.dart';
+import '../../utils/download_actions.dart';
 import 'widgets/lyrics_box.dart';
 import 'widgets/queue_list.dart';
 
@@ -602,12 +603,13 @@ class NameAndControls extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    if (songSourceOf(song?.extras).supportsFavourites)
+                    if (song != null &&
+                        songSourceOf(song!.extras).supportsFavourites)
                       ListenableBuilder(
                         listenable: GetIt.I<FavouritesManager>().listenable,
                         builder: (context, child) {
                           final favourite = GetIt.I<FavouritesManager>()
-                              .isFavourite(song?.extras);
+                              .isFavourite(song!.extras);
                           return AdaptiveIconButton(
                             tooltip: favourite
                                 ? l10n.Remove_From_Favourites
@@ -620,7 +622,7 @@ class NameAndControls extends StatelessWidget {
                             ),
                             onPressed: () async {
                               GetIt.I<FavouritesManager>().addOrRemove(
-                                song?.extras,
+                                song!.extras,
                               );
                             },
                           );
@@ -706,9 +708,7 @@ class NameAndControls extends StatelessWidget {
                         return AdaptiveIconButton(
                           tooltip: l10n.Download_Song,
                           onPressed: () {
-                            GetIt.I<DownloadManager>().downloadSong(
-                              song!.extras!,
-                            );
+                            DownloadActions.startSong(context, song!.extras!);
                           },
                           icon: Icon(AdaptiveIcons.download, size: 30),
                         );
@@ -746,14 +746,13 @@ class NameAndControls extends StatelessWidget {
                           icon: const Icon(Icons.play_circle_outline, size: 30),
                         ),
                       ),
-                    if (songSourceOf(song?.extras).supportsPlayerOptions)
+                    if (song != null &&
+                        song!.extras != null &&
+                        songSourceOf(song!.extras).supportsPlayerOptions)
                       AdaptiveIconButton(
                         tooltip: l10n.More_Options,
                         onPressed: () {
-                          Modals.showPlayerOptionsModal(
-                            context,
-                            mediaPlayer.currentSongNotifier.value!.extras!,
-                          );
+                          Modals.showPlayerOptionsModal(context, song!.extras!);
                         },
                         icon: Icon(AdaptiveIcons.more_vertical, size: 30),
                       ),

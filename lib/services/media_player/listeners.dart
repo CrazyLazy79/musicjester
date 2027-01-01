@@ -171,12 +171,9 @@ mixin _MediaPlayerListeners on _MediaPlayerBase {
           _startFadeIn(fadeBase);
         }
         _currentIndex.value = index;
-        _currentSongNotifier.value =
-            index != null && _songList.isNotEmpty && index < _songList.length
-            ? _songList[index].tag
-            : null;
-        if (_songList.isNotEmpty && _currentIndex.value != null) {
-          final MediaItem item = _songList[_currentIndex.value!].tag;
+        if (index != null && index >= 0 && index < _songList.length) {
+          _currentSongNotifier.value = _songList[index].tag;
+          final MediaItem item = _songList[index].tag;
           if (shouldAddPlaybackHistory(
             songSourceOf(item.extras),
             restoringSavedQueue: _suppressHistory,
@@ -184,6 +181,8 @@ mixin _MediaPlayerListeners on _MediaPlayerBase {
             addHistory(item.extras!);
           }
           _scrobble.start(item);
+        } else {
+          _currentSongNotifier.value = null;
         }
         _latePrefetchVideoId = null;
         _savePlaybackState(force: true, positionMs: 0);

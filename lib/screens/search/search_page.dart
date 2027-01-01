@@ -17,6 +17,7 @@ import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/services/unified_search_service.dart';
 import 'package:gyawun/utils/adaptive_widgets/adaptive_widgets.dart';
 import 'package:gyawun/utils/bottom_modals.dart';
+import 'package:gyawun/utils/download_actions.dart';
 import 'package:gyawun/utils/song_thumbnail.dart';
 import 'package:loading_indicator_m3e/loading_indicator_m3e.dart';
 
@@ -24,6 +25,7 @@ part 'widgets/search_recent_searches_view.dart';
 part 'widgets/search_filter_bar.dart';
 part 'widgets/search_results_view.dart';
 part 'widgets/search_song_tile.dart';
+part 'widgets/search_browse_tile.dart';
 part 'widgets/search_list_tile.dart';
 
 class SearchPage extends StatelessWidget {
@@ -271,6 +273,7 @@ class _SearchPageState extends State<_SearchPage> with WidgetsBindingObserver {
       ),
       body: Column(
         children: [
+          const _SearchTypeBar(),
           _sourceChips(context),
           Expanded(
             child: BlocBuilder<SearchCubit, SearchState>(

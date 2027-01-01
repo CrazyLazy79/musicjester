@@ -18,6 +18,8 @@ finish-args:
   - --filesystem=xdg-pictures:ro
   - --talk-name=org.freedesktop.Notifications
   - --talk-name=org.freedesktop.secrets
+  # audio_service_mpris owns a per-instance org.mpris.MediaPlayer2.* name.
+  - --own-name=org.mpris.MediaPlayer2.*
   - --system-talk-name=org.freedesktop.NetworkManager
 cleanup:
   - /include

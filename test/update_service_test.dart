@@ -253,6 +253,23 @@ void main() {
       );
     });
 
+    test('offers jester12 to jester11 users', () {
+      final body = jsonEncode([
+        release(
+          'v2.0.18-jester12',
+          apk: 'music-jester-v2.0.18-jester12-arm64-v8a.apk',
+        ),
+      ]);
+      final update = UpdateService.parseUpdateRelease(
+        body,
+        currentVersion: '2.0.18-jester11',
+        android: true,
+        linux: false,
+      );
+      expect(update!.version, '2.0.18-jester12');
+      expect(update.downloadUrl, endsWith('arm64-v8a.apk'));
+    });
+
     test('offers jester11 to jester10 users', () {
       final body = jsonEncode([
         release(

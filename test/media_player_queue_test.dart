@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:gyawun/services/download_manager.dart';
+import 'package:gyawun/services/history_manager.dart';
 import 'package:gyawun/services/media_player.dart';
 import 'package:gyawun/services/network_status.dart';
 import 'package:gyawun/services/settings_manager.dart';
@@ -36,13 +38,21 @@ class _FakeAudioPlayerPlatform extends AudioPlayerPlatform {
   _FakeAudioPlayerPlatform(super.id);
 
   final _events = StreamController<PlaybackEventMessage>.broadcast();
+  final loadPositions = <Duration?>[];
+
+  void emitPlaybackEvent(PlaybackEventMessage event) => _events.add(event);
 
   @override
   Stream<PlaybackEventMessage> get playbackEventMessageStream => _events.stream;
 
   @override
   Future<LoadResponse> load(LoadRequest request) async {
-    const duration = Duration(seconds: 3);
+    loadPositions.add(request.initialPosition);
+    final duration =
+        request.initialPosition != null &&
+            request.initialPosition! > const Duration(seconds: 3)
+        ? const Duration(seconds: 120)
+        : const Duration(seconds: 3);
     _events.add(
       PlaybackEventMessage(
         processingState: ProcessingStateMessage.ready,
@@ -157,6 +167,17 @@ class _FakeYTMusic extends YTMusic {
     continuations.add(continuation);
     return onNext(continuation, playlistId);
   }
+}
+
+class _FakeDownloadManager implements DownloadManager {
+  @override
+  Map? getDownload(String songId) => null;
+
+  @override
+  DownloadDuplicate? findExistingCopy(Map song) => null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 Future<void> _waitFor(
@@ -423,6 +444,215 @@ void main() {
     expect(ytmusic.continuations, ['', 'bad']);
     expect(queueIds(player), ['local:a']);
   });
+
+  test('empty playlist keeps the current queue and does not play it', () async {
+    GetIt.I.registerSingleton<YTMusic>(
+      _FakeYTMusic(
+        onNext: (continuation, playlistId) async {
+          return {'contents': [], 'continuation': null};
+        },
+      ),
+    );
+    final player = await openPlayer();
+    await player.playSong(localSong('a', fileA));
+    await _waitFor(
+      () => player.currentSongNotifier.value?.id == 'local:a',
+      reason: 'first song',
+    );
+
+    await player.startPlaylistSongs({'playlistId': 'PL1'});
+
+    expect(queueIds(player), ['local:a']);
+  });
+
+  test('failed playlist fetch keeps the current queue', () async {
+    GetIt.I.registerSingleton<YTMusic>(
+      _FakeYTMusic(
+        onNext: (continuation, playlistId) async =>
+            throw Exception('playlist failed'),
+      ),
+    );
+    final player = await openPlayer();
+    await player.playSong(localSong('a', fileA));
+    await _waitFor(
+      () => player.currentSongNotifier.value?.id == 'local:a',
+      reason: 'first song',
+    );
+
+    await player.startPlaylistSongs({'playlistId': 'PL1'});
+
+    expect(queueIds(player), ['local:a']);
+  });
+
+  test('empty artist radio keeps the current queue', () async {
+    GetIt.I.registerSingleton<YTMusic>(
+      _FakeYTMusic(
+        onNext: (continuation, playlistId) async {
+          return {'contents': [], 'continuation': null};
+        },
+      ),
+    );
+    final player = await openPlayer();
+    await player.playSong(localSong('a', fileA));
+    await _waitFor(
+      () => player.currentSongNotifier.value?.id == 'local:a',
+      reason: 'first song',
+    );
+
+    await player.startRelated({
+      'videoId': 'artist-1',
+      'title': 'Artist',
+    }, isArtist: true);
+
+    expect(queueIds(player), ['local:a']);
+  });
+
+  test('empty autofetch keeps the finished queue', () async {
+    GetIt.I.registerSingleton<DownloadManager>(_FakeDownloadManager());
+    GetIt.I.registerSingleton<HistoryManager>(await HistoryManager.create());
+    settings.personalisedContent = false;
+    GetIt.I.registerSingleton<YTMusic>(
+      _FakeYTMusic(
+        onNext: (continuation, playlistId) async {
+          return {'contents': [], 'continuation': null};
+        },
+      ),
+    );
+    final player = await openPlayer();
+    await player.playSong({'videoId': 'yt-1', 'title': 'YT Track'});
+    await _waitFor(
+      () => player.currentSongNotifier.value?.id == 'yt-1',
+      reason: 'YouTube song',
+    );
+    final platform = (JustAudioPlatform.instance as _FakeJustAudioPlatform)
+        .players
+        .values
+        .single;
+    platform.emitPlaybackEvent(
+      PlaybackEventMessage(
+        processingState: ProcessingStateMessage.completed,
+        updateTime: DateTime.now(),
+        updatePosition: const Duration(seconds: 3),
+        bufferedPosition: const Duration(seconds: 3),
+        duration: const Duration(seconds: 3),
+        icyMetadata: null,
+        currentIndex: 0,
+        androidAudioSessionId: null,
+      ),
+    );
+    final ytmusic = GetIt.I<YTMusic>() as _FakeYTMusic;
+    await _waitFor(
+      () => ytmusic.continuations.isNotEmpty,
+      reason: 'autofetch request',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(queueIds(player), ['yt-1']);
+  });
+
+  test('offline recovery resumes at the current position', () async {
+    final networkChanges =
+        StreamController<List<ConnectivityResult>>.broadcast();
+    addTearDown(networkChanges.close);
+    final previousChanges = NetworkStatus.debugChanges;
+    NetworkStatus.debugChanges = networkChanges.stream;
+    addTearDown(() {
+      NetworkStatus.debugChanges = previousChanges;
+    });
+    final reconnects = <void>[];
+    final reconnectSub = NetworkStatus.onReconnect.listen(reconnects.add);
+    addTearDown(reconnectSub.cancel);
+    final player = await openPlayer();
+    await player.playSong(localSong('a', fileA));
+    await _waitFor(
+      () =>
+          player.currentSongNotifier.value?.id == 'local:a' &&
+          player.currentIndex.value == 0,
+      reason: 'first song',
+    );
+    final platform = (JustAudioPlatform.instance as _FakeJustAudioPlatform)
+        .players
+        .values
+        .single;
+    platform.emitPlaybackEvent(
+      PlaybackEventMessage(
+        processingState: ProcessingStateMessage.ready,
+        updateTime: DateTime.now(),
+        updatePosition: const Duration(seconds: 42),
+        bufferedPosition: const Duration(seconds: 42),
+        duration: const Duration(seconds: 60),
+        icyMetadata: null,
+        currentIndex: 0,
+        androidAudioSessionId: null,
+      ),
+    );
+    await _waitFor(
+      () => player.player.position >= const Duration(seconds: 42),
+      reason: 'position at 42 seconds',
+    );
+
+    NetworkStatus.debugCheck = () async => [ConnectivityResult.none];
+    platform.emitPlaybackEvent(
+      PlaybackEventMessage(
+        processingState: ProcessingStateMessage.ready,
+        updateTime: DateTime.now(),
+        updatePosition: const Duration(seconds: 42),
+        bufferedPosition: const Duration(seconds: 42),
+        duration: const Duration(seconds: 60),
+        icyMetadata: null,
+        currentIndex: 0,
+        androidAudioSessionId: null,
+        errorCode: 1,
+        errorMessage: 'offline',
+      ),
+    );
+    await _waitFor(
+      () => !player.player.playing,
+      reason: 'paused while offline',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    NetworkStatus.debugCheck = () async => [ConnectivityResult.wifi];
+    networkChanges.add([ConnectivityResult.wifi]);
+    await _waitFor(
+      () => reconnects.isNotEmpty,
+      reason: 'reconnect event delivered',
+    );
+    await _waitFor(
+      () =>
+          player.player.playing &&
+          player.player.position >= const Duration(seconds: 42),
+      reason: 'reload at the saved position',
+      tries: 800,
+    );
+    // Let the late-error window finish so no timer remains after the test.
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    expect(
+      player.player.position,
+      greaterThanOrEqualTo(const Duration(seconds: 42)),
+    );
+  });
+
+  test(
+    'togglePlayPause ignores an empty queue and toggles a loaded song',
+    () async {
+      final player = await openPlayer();
+      await player.togglePlayPause();
+      expect(player.player.playing, false);
+
+      await player.playSong(localSong('a', fileA));
+      await _waitFor(
+        () => player.currentSongNotifier.value?.id == 'local:a',
+        reason: 'first song',
+      );
+      await player.player.pause();
+      expect(player.player.playing, false);
+      await player.togglePlayPause();
+      expect(player.player.playing, true);
+      await player.togglePlayPause();
+      expect(player.player.playing, false);
+    },
+  );
 
   test('playNext and addToQueue keep the active playlist queue id', () async {
     final player = await openPlayer();

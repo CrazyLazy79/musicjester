@@ -42,6 +42,8 @@ class SearchCubit extends Cubit<SearchState> {
   int _searchRequestId = 0;
   bool _hasSkipped = false;
   StreamSubscription<void>? _reconnectSubscription;
+  SearchCancelToken? _searchCancelToken;
+  Set<String> _coveredYouTubeFilters = {};
   SearchSourceFilter _sourceFilter = SearchSourceFilter.all;
   SearchTypeFilter _typeFilter = SearchTypeFilter.all;
   SearchDurationFilter _durationFilter = SearchDurationFilter.any;
@@ -70,6 +72,9 @@ class SearchCubit extends Cubit<SearchState> {
 
   void clearSearch() {
     _searchRequestId++;
+    _searchCancelToken?.cancel();
+    _searchCancelToken = null;
+    _coveredYouTubeFilters = {};
     _query = '';
     _hasSkipped = false;
     if (!isClosed) emit(const SearchInitial());
@@ -81,8 +86,24 @@ class SearchCubit extends Cubit<SearchState> {
   }
 
   void setTypeFilter(SearchTypeFilter value) {
+    if (_typeFilter == value) return;
     _typeFilter = value;
-    _emitFilters();
+    if (_query.isEmpty) {
+      _emitFilters();
+      return;
+    }
+    // A narrower earlier search may not have asked YouTube for this type.
+    final needsStreamingFilters =
+        _enabledSources.contains(SearchSource.streaming) &&
+        !youTubeSearchFiltersFor(
+          value,
+        ).every(_coveredYouTubeFilters.contains);
+    if (needsStreamingFilters) {
+      final requestId = ++_searchRequestId;
+      unawaited(_runSearch(requestId));
+    } else {
+      _emitFilters();
+    }
   }
 
   void setDurationFilter(SearchDurationFilter value) {
@@ -109,14 +130,18 @@ class SearchCubit extends Cubit<SearchState> {
     _query = query.trim();
     final requestId = ++_searchRequestId;
     if (_query.isNotEmpty) {
-      try {
-        await _searchHistory.add(_query);
-      } catch (_) {
-        // Search must still work when history cannot be saved.
-      }
+      // Saving history must not delay the first search request.
+      unawaited(_saveHistory(_query));
     }
-    if (isClosed || requestId != _searchRequestId) return;
     await _runSearch(requestId);
+  }
+
+  Future<void> _saveHistory(String query) async {
+    try {
+      await _searchHistory.add(query);
+    } catch (_) {
+      // Search must still work when history cannot be saved.
+    }
   }
 
   /// Turns one search source on or off and runs the last query again.
@@ -135,21 +160,48 @@ class SearchCubit extends Cubit<SearchState> {
   Future<void> _runSearch(int requestId) async {
     if (isClosed || requestId != _searchRequestId) return;
     final query = _query;
+    _searchCancelToken?.cancel();
+    final token = SearchCancelToken();
+    _searchCancelToken = token;
+    _coveredYouTubeFilters = _enabledSources.contains(SearchSource.streaming)
+        ? youTubeSearchFiltersFor(_typeFilter)
+        : {};
     emit(const SearchLoading());
+    UnifiedSearchResults? lastEmitted;
     final results = await _unifiedSearch.search(
       query,
       enabled: _enabledSources,
+      type: _typeFilter,
+      cancelToken: token,
+      onUpdate: (partial) {
+        if (isClosed || requestId != _searchRequestId || token.isCancelled) {
+          return;
+        }
+        _hasSkipped = partial.skipped.isNotEmpty;
+        lastEmitted = partial;
+        emit(
+          SearchSuccess(
+            partial,
+            sourceFilter: _sourceFilter,
+            typeFilter: _typeFilter,
+            durationFilter: _durationFilter,
+          ),
+        );
+      },
     );
-    if (isClosed || requestId != _searchRequestId) return;
+    if (isClosed || requestId != _searchRequestId || token.isCancelled) return;
+    if (identical(_searchCancelToken, token)) _searchCancelToken = null;
     _hasSkipped = results.skipped.isNotEmpty;
-    emit(
-      SearchSuccess(
-        results,
-        sourceFilter: _sourceFilter,
-        typeFilter: _typeFilter,
-        durationFilter: _durationFilter,
-      ),
-    );
+    if (!identical(lastEmitted, results)) {
+      emit(
+        SearchSuccess(
+          results,
+          sourceFilter: _sourceFilter,
+          typeFilter: _typeFilter,
+          durationFilter: _durationFilter,
+        ),
+      );
+    }
   }
 
   Future<void> _refreshSkippedOnReconnect() async {
@@ -161,6 +213,8 @@ class SearchCubit extends Cubit<SearchState> {
 
   @override
   Future<void> close() async {
+    _searchCancelToken?.cancel();
+    _searchCancelToken = null;
     await _reconnectSubscription?.cancel();
     return super.close();
   }
