@@ -15,6 +15,7 @@ import '../../../services/update_service/models/update_info.dart';
 import '../../../services/update_service/update_service.dart';
 import '../../../services/update_service/widgets/update_dialog.dart';
 import '../widgets/color_icon.dart';
+import 'last_error_section.dart';
 
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key});
@@ -225,6 +226,10 @@ class _AboutPageState extends State<AboutPage> {
 
                 const SizedBox(height: 16),
 
+                const LastErrorSection(),
+
+                const SizedBox(height: 16),
+
                 ExpressiveListGroup(
                   title: "Music Jester",
                   children: [
@@ -249,7 +254,7 @@ class _AboutPageState extends State<AboutPage> {
                       leading: const SettingsColorIcon(icon: Icons.share_outlined),
                       title: const Text('Share logs'),
                       subtitle: const Text(
-                        'Copy app version, device info and recent log lines',
+                        'Copy app version, device info, last error and recent logs',
                       ),
                       trailing: const Icon(FluentIcons.chevron_right_24_filled),
                       onTap: _shareLogs,

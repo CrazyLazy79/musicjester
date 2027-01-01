@@ -217,9 +217,27 @@ class SecretBox {
   }
 }
 
+/// Header names whose values must not appear in logs.
+const String redactedHeaderKeys =
+    'authorization|proxy-authorization|proxy_authorization|'
+    'cookie|set-cookie|set_cookie';
+
+/// Parameter and field names whose values must not appear in logs.
+const String redactedSecretKeys =
+    'api_key|apikey|api_sig|apisig|api_secret|apisecret|client_id|clientid|'
+    'client_secret|clientsecret|access_token|accesstoken|refresh_token|'
+    'refreshtoken|id_token|idtoken|session_key|sessionkey|token|password|'
+    'passwd|secret|auth|key|$redactedHeaderKeys';
+
+/// Query keys with short names that are not safe to match in free text.
+const String _shortQueryKeys = 't|s|p';
+
+/// Query parameter names that can carry a user name or email address.
+const String privateQueryKeys =
+    'u|user|username|email|login|visitordata|visitor_data';
+
 final RegExp _secretQueryPattern = RegExp(
-  r'([?&](?:api_key|apikey|t|s|token|access_token|accesstoken|p|password)=)[^&\s"'
-  '<>]+',
+  '([?&](?:$redactedSecretKeys|$_shortQueryKeys)=)[^&\\s"\'<>]+',
   caseSensitive: false,
 );
 

@@ -4,6 +4,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'app_logger.dart';
+import 'last_error.dart';
 
 /// How many recent log lines the shared text includes.
 const int sharedLogLineLimit = 200;
@@ -17,6 +18,7 @@ String buildShareLogs({
   required String device,
   required String osVersion,
   required String log,
+  LastErrorRecord? lastError,
   int maxLines = sharedLogLineLimit,
 }) {
   final allLines = log
@@ -32,7 +34,8 @@ String buildShareLogs({
     ..writeln('Build: ${buildNumber.isEmpty ? 'unknown' : buildNumber}')
     ..writeln('Platform: $platform')
     ..writeln('Device: $device')
-    ..writeln('OS: $osVersion');
+    ..writeln('OS: $osVersion')
+    ..writeln('Last app error: ${lastError?.shareLine ?? 'none'}');
   if (lines.isEmpty) {
     header.writeln('Recent log lines: none');
   } else {
@@ -48,6 +51,7 @@ String buildShareLogs({
 Future<String> collectShareLogs() async {
   final info = await PackageInfo.fromPlatform();
   final log = await AppLogger.read();
+  final lastError = await AppLogger.readLastError();
   return buildShareLogs(
     version: info.version,
     buildNumber: info.buildNumber,
@@ -55,6 +59,7 @@ Future<String> collectShareLogs() async {
     device: await _deviceSummary(),
     osVersion: Platform.operatingSystemVersion,
     log: log,
+    lastError: lastError,
   );
 }
 
